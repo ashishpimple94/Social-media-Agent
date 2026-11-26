@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
+import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
+import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
 import { PromptStudio } from "../../components/PromptStudio";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
 import { PromptLibraryView } from "../../components/PromptLibraryView";
@@ -12,13 +13,12 @@ import { BrandKitView } from "../../components/BrandKitView";
 import { TemplatesView } from "../../components/TemplatesView";
 import { SettingsView } from "../../components/SettingsView";
 import { EnterpriseAdminSuite } from "../../components/EnterpriseAdminSuite";
+import { CommandPaletteModal } from "../../components/CommandPaletteModal";
 import { LogoConfig, DEFAULT_LOGO_CONFIG, sanitizeLogoConfig } from "../../components/BrandLogo";
-import { UserNav } from "../../components/UserNav";
 import { useAuth } from "../../context/AuthContext";
 import { useGeneration } from "../../hooks/useGeneration";
 import { useHistory } from "../../hooks/useHistory";
 import { loadSavedImages } from "../../lib/favoritesStorage";
-import { GenerationRequest, JobResponse } from "../../lib/api";
 
 type ExtendedTab = ActiveNavTab | "admin";
 
@@ -26,8 +26,14 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  // Active view state
-  const [activeTab, setActiveTab] = useState<ExtendedTab>("create");
+  // Active view state (defaults to Overview Dashboard)
+  const [activeTab, setActiveTab] = useState<ExtendedTab>("dashboard");
+
+  // Left Drawer collapsible state
+  const [isDrawerCollapsed, setIsDrawerCollapsed] = useState<boolean>(false);
+
+  // Command palette modal state
+  const [isCommandModalOpen, setIsCommandModalOpen] = useState<boolean>(false);
 
   // Studio initial selection overrides from other views
   const [studioTopicId, setStudioTopicId] = useState<string | undefined>(undefined);
@@ -64,6 +70,18 @@ export default function DashboardPage() {
       router.push("/login?redirect=/dashboard");
     }
   }, [user, authLoading, router]);
+
+  // Global Ctrl+K shortcut listener
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setIsCommandModalOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   // History hook
   const {
@@ -144,7 +162,7 @@ export default function DashboardPage() {
           }}
         />
         <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
-          Opening PostPulse AI Creative Studio...
+          Opening PostPulse Enterprise Studio...
         </p>
       </div>
     );
@@ -154,79 +172,60 @@ export default function DashboardPage() {
     return null;
   }
 
-  // Titles for top bar header
+  // Titles for top navbar
   const VIEW_TITLES: Record<ExtendedTab, { title: string; badge: string }> = {
+    dashboard: { title: "Command Dashboard", badge: "Live Metrics" },
     create: { title: "AI Creative Studio", badge: "2-Column Workspace" },
     library: { title: "AI Prompt Library", badge: "70+ Curated Prompts" },
     history: { title: "My Generations", badge: `${history.length} Assets` },
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
-    templates: { title: "Campaign Templates", badge: "Instant Launch" },
-    brandkit: { title: "Brand Kit & Identity Studio", badge: "Brand Consistency" },
+    templates: { title: "Campaign Templates", badge: "Instant Blueprints" },
+    brandkit: { title: "Brand Kit & Identity Studio", badge: "Brand Alignment" },
     settings: { title: "Studio Settings & API Health", badge: "OpenRouter Active" },
     admin: { title: "Enterprise Admin Console", badge: "Live Monitoring" },
   };
 
   return (
-    <div className="app-studio-layout">
-      {/* 1. LEFT SIDEBAR */}
+    <div className={`app-studio-layout ${isDrawerCollapsed ? "drawer-collapsed" : ""}`}>
+      {/* 1. COLLAPSIBLE LEFT DRAWER / SIDEBAR */}
       <Sidebar
-        activeTab={activeTab === "admin" ? "create" : activeTab}
+        activeTab={activeTab === "admin" ? "dashboard" : activeTab}
         onSelectTab={(tab) => {
           setActiveTab(tab);
           refreshSavedCount();
         }}
         savedCount={savedCount}
+        isCollapsed={isDrawerCollapsed}
+        onToggleCollapse={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
       />
 
       {/* 2. MAIN CONTENT AREA */}
       <div className="studio-main-content">
-        {/* Top Executive App Bar */}
-        <header className="studio-top-bar">
-          <div className="topbar-left">
-            <h1 className="topbar-page-title">{VIEW_TITLES[activeTab].title}</h1>
-            <span className="badge-pill">{VIEW_TITLES[activeTab].badge}</span>
-          </div>
-
-          <div className="topbar-right">
-            {/* Live Engine Indicator */}
-            <div className="admin-header-status-pill">
-              <span className="status-pulsing-dot" />
-              <span>OpenRouter + FLUX.1 Diffusion Active</span>
-            </div>
-
-            {/* Admin Console Toggle for privileged users */}
-            {(user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish")) && (
-              <button
-                type="button"
-                className={`logo-backdrop-btn ${activeTab === "admin" ? "active" : ""}`}
-                onClick={() => setActiveTab(activeTab === "admin" ? "create" : "admin")}
-                title="Toggle Enterprise Admin Suite"
-              >
-                {activeTab === "admin" ? "← Back to Studio" : "🛡️ Admin Console"}
-              </button>
-            )}
-
-            <Link
-              href="/"
-              className="btn-ghost"
-              style={{
-                textDecoration: "none",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              ← Website
-            </Link>
-
-            <UserNav />
-          </div>
-        </header>
+        {/* Enterprise Top Navbar */}
+        <EnterpriseNavbar
+          activeTabTitle={VIEW_TITLES[activeTab].title}
+          activeTabBadge={VIEW_TITLES[activeTab].badge}
+          isDrawerCollapsed={isDrawerCollapsed}
+          onToggleDrawer={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
+          onOpenCommandSearch={() => setIsCommandModalOpen(true)}
+          onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
+          isAdminActive={activeTab === "admin"}
+        />
 
         {/* Dynamic Content Views */}
-        <main style={{ flex: 1, minWidth: 0 }}>
+        <main style={{ flex: 1, minWidth: 0, paddingBottom: 40 }}>
+          {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
+          {activeTab === "dashboard" && (
+            <ExecutiveDashboardView
+              historyJobs={history}
+              onNavigateTab={(tab, topicId, subId) => {
+                if (topicId) setStudioTopicId(topicId);
+                if (subId) setStudioSubId(subId);
+                setActiveTab(tab as ExtendedTab);
+              }}
+            />
+          )}
+
           {/* VIEW 1: 2-COLUMN CREATION WORKSPACE */}
           {activeTab === "create" && (
             <div className="studio-workspace-split">
@@ -307,6 +306,14 @@ export default function DashboardPage() {
           )}
         </main>
       </div>
+
+      {/* Global Command Palette Modal (Ctrl+K) */}
+      <CommandPaletteModal
+        isOpen={isCommandModalOpen}
+        onClose={() => setIsCommandModalOpen(false)}
+        onSelectTopic={handleUsePromptInStudio}
+        onNavigateTab={(tab) => setActiveTab(tab as ExtendedTab)}
+      />
     </div>
   );
 }

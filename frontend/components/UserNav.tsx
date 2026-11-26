@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
+import { LogOut } from "./Icons";
 
 export function UserNav() {
   const { user, loading, logout } = useAuth();
@@ -18,11 +19,19 @@ export function UserNav() {
 
   if (!user) {
     return (
-      <div className="user-nav-actions">
-        <Link href="/login" className="btn-ghost" style={{ textDecoration: "none" }}>
+      <div className="user-nav-actions" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <Link
+          href="/login"
+          className="btn-website-ghost"
+          style={{ textDecoration: "none" }}
+        >
           Sign In
         </Link>
-        <Link href="/signup" className="btn-accent-sm" style={{ textDecoration: "none" }}>
+        <Link
+          href="/signup"
+          className="btn-accent-sm"
+          style={{ textDecoration: "none", padding: "6px 14px" }}
+        >
           Sign Up
         </Link>
       </div>
@@ -49,82 +58,34 @@ export function UserNav() {
     }
   };
 
-  const roleTag =
-    user.role === "admin"
-      ? { label: "👑 Admin", color: "#dc5309", bg: "rgba(220, 83, 9, 0.12)" }
-      : user.role === "manager"
-      ? { label: "💼 Manager", color: "#0284c7", bg: "rgba(2, 132, 199, 0.12)" }
-      : user.role === "viewer"
-      ? { label: "👀 Viewer", color: "#64748b", bg: "rgba(100, 116, 139, 0.12)" }
-      : { label: "🎨 Creator", color: "#157a4b", bg: "rgba(21, 122, 75, 0.12)" };
-
-  const tierTag =
-    user.tier === "enterprise"
-      ? "Enterprise"
-      : user.tier === "medium_business"
-      ? "Medium Biz"
-      : user.tier === "individual"
-      ? "Individual"
-      : "SMB";
-
   return (
-    <div className="user-profile-badge">
-      <div className="user-avatar" title={user.email}>
+    <div className="user-profile-pill-badge">
+      <div className="user-avatar-dot" title={user.email}>
         {initials}
       </div>
-      <div className="user-info">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span className="user-name" title={user.email}>
+
+      <div className="user-meta-compact">
+        <div className="user-name-line">
+          <span className="user-name-text" title={user.email}>
             {displayName}
           </span>
-          <span
-            style={{
-              fontSize: "0.68rem",
-              background: roleTag.bg,
-              color: roleTag.color,
-              padding: "1px 6px",
-              borderRadius: 999,
-              fontWeight: 700,
-            }}
-          >
-            {roleTag.label}
+          <span className="user-tag-admin">
+            {user.role === "admin" ? "Admin" : "Pro"}
           </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.7rem", color: "#8c7a6e" }}>
-          <span>{user.email}</span>
-          <span>•</span>
-          <span style={{ fontWeight: 600, color: "#dc5309" }}>{tierTag}</span>
-        </div>
+        <span className="user-email-micro" title={user.email}>
+          {user.email}
+        </span>
       </div>
-      {(user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish")) && (
-        <Link
-          href="/admin"
-          style={{
-            background: "#ea580c",
-            color: "#ffffff",
-            borderRadius: 6,
-            padding: "4px 8px",
-            fontSize: "0.74rem",
-            fontWeight: 700,
-            textDecoration: "none",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            whiteSpace: "nowrap",
-          }}
-          title="Open Master Admin Console"
-        >
-          👑 Admin Console
-        </Link>
-      )}
+
       <button
         type="button"
-        className="btn-logout"
+        className="btn-user-signout-mini"
         onClick={handleLogout}
         disabled={loggingOut}
-        title="Sign out of your account"
+        title="Sign Out"
       >
-        {loggingOut ? "..." : "Sign Out"}
+        <LogOut size={14} />
       </button>
     </div>
   );

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { GenerationRequest, enhancePromptApi, EnhancePromptResult } from "../lib/api";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import { LogoUploadSection } from "./LogoUploadSection";
+import { Sparkles } from "./Icons";
 
 interface PromptFormProps {
   onSubmit: (params: GenerationRequest) => Promise<void>;
@@ -937,7 +938,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         className="btn-primary-large submit-campaign-btn"
         disabled={busy || !prompt.trim()}
       >
-        <span>{busy ? "⚡" : "🚀"}</span>
+        <Sparkles size={18} color="#ffffff" />
         <span>{busy ? "Synthesizing Multi-Agent Campaign..." : "Generate Full Campaign (1-Click Strategy + 8K Visuals + Platform Copy)"}</span>
       </button>
 

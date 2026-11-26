@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { renderCategoryIcon, LayoutTemplate, ArrowRight } from "./Icons";
 
 interface TemplatesViewProps {
   onLoadTemplate: (topicId: string, subId: string) => void;
@@ -157,7 +158,7 @@ export function TemplatesView({ onLoadTemplate }: TemplatesViewProps) {
         {CAMPAIGN_TEMPLATES.map((tpl) => (
           <div key={tpl.id} className="template-card">
             <div className="template-header">
-              <span className="template-icon">{tpl.icon}</span>
+              <span className="template-icon">{renderCategoryIcon(tpl.topicId, 22)}</span>
               <span className="template-badge">{tpl.badge}</span>
             </div>
 

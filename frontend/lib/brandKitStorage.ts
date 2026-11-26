@@ -29,7 +29,7 @@ export function loadBrandKit(): BrandKitData {
   if (typeof window === "undefined") return DEFAULT_BRAND_KIT;
   try {
     const raw = localStorage.getItem(BRAND_KIT_KEY);
-    if (raw) {
+    if (raw && raw.trim().startsWith("{")) {
       return { ...DEFAULT_BRAND_KIT, ...JSON.parse(raw) };
     }
   } catch (e) {

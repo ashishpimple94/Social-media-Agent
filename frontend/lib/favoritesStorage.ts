@@ -18,7 +18,7 @@ export function loadSavedImages(): SavedImageItem[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
-    if (raw) {
+    if (raw && raw.trim().startsWith("[")) {
       return JSON.parse(raw);
     }
   } catch (e) {

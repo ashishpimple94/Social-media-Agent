@@ -6,6 +6,18 @@ import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } 
 import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
 import { transformPromptClientSide, PromptTransformAction } from "../lib/promptEngine";
 import { GenerationRequest, enhancePromptApi } from "../lib/api";
+import {
+  Sparkles,
+  Wand2,
+  RefreshCw,
+  Eye,
+  Star,
+  Zap,
+  Tag,
+  SlidersHorizontal,
+  renderPlatformPresetIcon,
+  renderCategoryIcon,
+} from "./Icons";
 
 interface PromptStudioProps {
   onSubmit: (request: GenerationRequest) => Promise<void>;
@@ -181,7 +193,7 @@ export function PromptStudio({
       <div className="studio-card">
         <div className="card-header-row">
           <div className="header-icon-title">
-            <span className="card-icon">🎯</span>
+            <Sparkles size={20} color="#ea580c" />
             <div>
               <h3 className="card-title">Select Content Category</h3>
               <p className="card-desc">{selectedCategory.description}</p>
@@ -201,7 +213,7 @@ export function PromptStudio({
                 className={`category-tab-btn ${isSelected ? "selected" : ""}`}
                 onClick={() => handleSelectCategory(cat)}
               >
-                <span className="cat-tab-emoji">{cat.emoji}</span>
+                <span className="cat-tab-icon">{renderCategoryIcon(cat.id, 16)}</span>
                 <span className="cat-tab-name">{cat.name}</span>
               </button>
             );
@@ -221,7 +233,6 @@ export function PromptStudio({
                   className={`sub-chip-btn ${isSelected ? "selected" : ""}`}
                   onClick={() => handleSelectSubcategory(sub)}
                 >
-                  <span>{sub.emoji}</span>
                   <span>{sub.name}</span>
                 </button>
               );
@@ -234,7 +245,7 @@ export function PromptStudio({
       <div className="studio-card">
         <div className="card-header-row">
           <div className="header-icon-title">
-            <span className="card-icon">📱</span>
+            <SlidersHorizontal size={20} color="#ea580c" />
             <div>
               <h3 className="card-title">Social Media Platform & Dimensions</h3>
               <p className="card-desc">Automatically calibrated aspect ratios for in-feed dwell time.</p>
@@ -258,7 +269,7 @@ export function PromptStudio({
                 onClick={() => setSelectedPreset(preset)}
               >
                 <div className="preset-top-row">
-                  <span className="preset-icon">{preset.icon}</span>
+                  <span className="preset-icon">{renderPlatformPresetIcon(preset.id, 20)}</span>
                   <span className="preset-ratio-pill">{preset.aspectRatio}</span>
                 </div>
                 <div className="preset-name">{preset.name}</div>
@@ -358,7 +369,7 @@ export function PromptStudio({
       <div className="studio-card highlight-border">
         <div className="prompt-header-row">
           <div className="header-icon-title">
-            <span className="card-icon">⚡</span>
+            <Wand2 size={20} color="#ea580c" />
             <div>
               <h3 className="card-title">Intelligent AI Prompt Engine</h3>
               <p className="card-desc">Context-aware lighting, composition, camera angles, and art direction.</p>
@@ -376,7 +387,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("generate")}
             title="Reset to category master prompt"
           >
-            💡 Generate Prompt
+            <Sparkles size={13} color="#ea580c" />
+            <span>Generate Prompt</span>
           </button>
           <button
             type="button"
@@ -385,7 +397,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("improve")}
             title="Enhance lighting, clarity, and medium format details"
           >
-            ⚡ Improve Prompt
+            <Zap size={13} color="#ffffff" />
+            <span>Improve Prompt</span>
           </button>
           <button
             type="button"
@@ -394,7 +407,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("rewrite")}
             title="Re-frame with an alternative agency angle"
           >
-            🔄 Rewrite Prompt
+            <RefreshCw size={13} color="#64748b" />
+            <span>Rewrite Prompt</span>
           </button>
           <button
             type="button"
@@ -403,7 +417,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("creative")}
             title="Add dramatic volumetric lighting and optical depth"
           >
-            🎨 Make More Creative
+            <Sparkles size={13} color="#8b5cf6" />
+            <span>Make Creative</span>
           </button>
           <button
             type="button"
@@ -412,7 +427,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("realistic")}
             title="Enforce Phase One 150MP studio realism"
           >
-            📸 Make More Realistic
+            <Eye size={13} color="#0284c7" />
+            <span>Make Realistic</span>
           </button>
           <button
             type="button"
@@ -421,7 +437,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("premium")}
             title="Infuse luxury minimalism and obsidian aesthetic"
           >
-            👑 Make More Premium
+            <Star size={13} color="#ca8a04" />
+            <span>Make Premium</span>
           </button>
           <button
             type="button"
@@ -430,7 +447,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("simplify")}
             title="Strip clutter for clean minimal focus"
           >
-            ✂️ Simplify Prompt
+            <SlidersHorizontal size={13} color="#64748b" />
+            <span>Simplify Prompt</span>
           </button>
           <button
             type="button"
@@ -439,7 +457,8 @@ export function PromptStudio({
             onClick={() => handleTransformPrompt("brand")}
             title="Inject active Brand Kit colors and identity"
           >
-            🏷️ Add Brand Identity
+            <Tag size={13} color="#16a34a" />
+            <span>Add Brand Kit</span>
           </button>
         </div>
 
@@ -529,21 +548,25 @@ export function PromptStudio({
           {busy ? (
             <span className="btn-loading-flex">
               <span className="spinner-icon" />
-              <span>Synthesizing {numVariations} Studio Asset{numVariations > 1 ? "s" : ""} via FLUX.1 Diffusion...</span>
+              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via FLUX.1 + OpenRouter 8K...</span>
             </span>
           ) : (
             <span className="btn-content-flex">
-              <span className="sparkle-icon">✨</span>
-              <span>Generate {numVariations > 1 ? `${numVariations} Image Variations` : "High-Resolution Image"} (1-Click AI Studio)</span>
+              <Sparkles size={18} color="#ffffff" />
+              <span>
+                {numVariations > 1
+                  ? `Generate ${numVariations} Variations (1-Click Strategy + 8K Visuals)`
+                  : "Generate Full Campaign (1-Click Strategy + 8K Visuals + Platform Copy)"}
+              </span>
             </span>
           )}
         </button>
 
         <div className="guarantee-pills-row">
           <span className="guarantee-pill">✓ 8K Commercial Diffusion</span>
-          <span className="guarantee-pill">✓ Zero Watermarks</span>
-          <span className="guarantee-pill">✓ Multi-Tone Captions</span>
-          <span className="guarantee-pill">✓ Platform-Calibrated Crop</span>
+          <span className="guarantee-pill">✓ Zero AI Watermarks</span>
+          <span className="guarantee-pill">✓ Multi-Tone Copywriting</span>
+          <span className="guarantee-pill">✓ 100% Brand Color Fidelity</span>
         </div>
       </div>
     </form>

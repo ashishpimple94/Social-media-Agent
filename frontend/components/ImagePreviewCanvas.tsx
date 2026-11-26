@@ -3,6 +3,19 @@
 import React, { useState } from "react";
 import { JobResponse } from "../lib/api";
 import { saveImageToFavorites, isImageSaved, removeImageFromFavorites } from "../lib/favoritesStorage";
+import {
+  Download,
+  Star,
+  Copy,
+  Check,
+  Wand2,
+  RefreshCw,
+  Eye,
+  InstagramGlyph,
+  LinkedInGlyph,
+  FacebookGlyph,
+  TwitterXGlyph,
+} from "./Icons";
 
 interface ImagePreviewCanvasProps {
   job: JobResponse | null;
@@ -122,7 +135,8 @@ export function ImagePreviewCanvas({
               onClick={handleToggleFavorite}
               title="Save to Personal Gallery"
             >
-              <span>{isSavedFavorite ? "⭐ Saved" : "☆ Save"}</span>
+              <Star size={14} color={isSavedFavorite ? "#ca8a04" : "#64748b"} />
+              <span>{isSavedFavorite ? "Saved" : "Save"}</span>
             </button>
 
             <button
@@ -130,7 +144,8 @@ export function ImagePreviewCanvas({
               className="action-btn secondary"
               onClick={() => handleCopyText(job.request.prompt, "prompt")}
             >
-              <span>{copiedState === "prompt" ? "✓ Copied" : "📋 Prompt"}</span>
+              {copiedState === "prompt" ? <Check size={14} color="#16a34a" /> : <Copy size={14} color="#64748b" />}
+              <span>{copiedState === "prompt" ? "Copied" : "Prompt"}</span>
             </button>
 
             {onEditPrompt && (
@@ -139,7 +154,8 @@ export function ImagePreviewCanvas({
                 className="action-btn secondary"
                 onClick={() => onEditPrompt(job.request.prompt)}
               >
-                <span>✏️ Edit</span>
+                <Wand2 size={14} color="#ea580c" />
+                <span>Edit</span>
               </button>
             )}
 
@@ -150,7 +166,8 @@ export function ImagePreviewCanvas({
                 onClick={onRegenerate}
                 disabled={busy}
               >
-                <span>🔄 Regenerate</span>
+                <RefreshCw size={14} color="#64748b" />
+                <span>Reroll</span>
               </button>
             )}
 
@@ -159,7 +176,8 @@ export function ImagePreviewCanvas({
               className="action-btn primary"
               onClick={handleDownload}
             >
-              <span>⬇️ Download PNG</span>
+              <Download size={14} color="#ffffff" />
+              <span>Download PNG</span>
             </button>
           </div>
         )}
@@ -193,13 +211,14 @@ export function ImagePreviewCanvas({
               className="btn-inspect-overlay"
               onClick={() => setInspectModalOpen(true)}
             >
-              🔍 Inspect High-Res
+              <Eye size={14} />
+              <span>Inspect High-Res</span>
             </button>
           </div>
         ) : (
           <div className="empty-canvas-state">
             <div className="empty-icon-wrap">
-              <span>🎨</span>
+              <Wand2 size={24} color="#ea580c" />
             </div>
             <h4 className="empty-title">Your Studio Canvas is Ready</h4>
             <p className="empty-desc">
@@ -335,7 +354,8 @@ export function ImagePreviewCanvas({
                 className="btn-copy-chip"
                 onClick={() => handleCopyText(getToneCaption(), "caption")}
               >
-                {copiedState === "caption" ? "✓ Copied Caption" : "📋 Copy Caption"}
+                {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
               </button>
             </div>
           </div>
@@ -351,7 +371,8 @@ export function ImagePreviewCanvas({
                   className="btn-copy-chip"
                   onClick={() => handleCopyText(job.hashtags || "", "hashtags")}
                 >
-                  {copiedState === "hashtags" ? "✓ Copied Tags" : "🏷️ Copy Tags"}
+                  {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                  <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
                 </button>
               </div>
             </div>

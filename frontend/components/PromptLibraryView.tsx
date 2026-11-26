@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
+import { Search, Copy, Check, Wand2, BookOpen, renderCategoryIcon } from "./Icons";
 
 interface PromptLibraryViewProps {
   onUsePromptInStudio: (catId: string, subId: string) => void;
@@ -47,7 +48,10 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
       <div className="view-header-banner">
         <div className="banner-left">
           <div className="banner-badge-row">
-            <span className="badge-pill">💡 AI PROMPT LIBRARY</span>
+            <span className="badge-pill">
+              <BookOpen size={13} />
+              <span>PROMPT REPOSITORY</span>
+            </span>
             <span className="badge-pill-outline">{matchingSubcategories.length} Curated Topics</span>
           </div>
           <h1 className="view-page-title">Topic-Specific AI Prompt Repository</h1>
@@ -58,7 +62,7 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
 
         {/* Search Bar */}
         <div className="library-search-box">
-          <span className="search-icon">🔍</span>
+          <Search size={16} color="#94a3b8" />
           <input
             type="text"
             className="search-input"
@@ -81,7 +85,7 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
           className={`filter-pill-btn ${selectedCatId === "all" ? "active" : ""}`}
           onClick={() => setSelectedCatId("all")}
         >
-          🌐 All Categories ({TOPIC_CATEGORIES.reduce((acc, c) => acc + c.subcategories.length, 0)})
+          <span>All Categories ({TOPIC_CATEGORIES.reduce((acc, c) => acc + c.subcategories.length, 0)})</span>
         </button>
         {TOPIC_CATEGORIES.map((cat) => (
           <button
@@ -90,7 +94,7 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
             className={`filter-pill-btn ${selectedCatId === cat.id ? "active" : ""}`}
             onClick={() => setSelectedCatId(cat.id)}
           >
-            <span>{cat.emoji}</span>
+            <span>{renderCategoryIcon(cat.id, 14)}</span>
             <span>{cat.name}</span>
             <span className="pill-count">({cat.subcategories.length})</span>
           </button>
@@ -104,7 +108,7 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
             {/* Card Header */}
             <div className="card-top">
               <div className="card-title-group">
-                <span className="topic-emoji">{sub.emoji}</span>
+                <span className="topic-emoji">{renderCategoryIcon(cat.id, 18)}</span>
                 <div>
                   <h3 className="topic-name">{sub.name}</h3>
                   <span className="topic-cat-badge">{cat.name}</span>
@@ -128,7 +132,8 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
                 className="btn-card-action secondary"
                 onClick={() => handleCopyPrompt(sub.defaultPrompt, sub.id)}
               >
-                {copiedSubId === sub.id ? "✓ Copied" : "📋 Copy Prompt"}
+                {copiedSubId === sub.id ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                <span>{copiedSubId === sub.id ? "Copied" : "Copy Prompt"}</span>
               </button>
 
               <button
@@ -136,7 +141,8 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
                 className="btn-card-action primary"
                 onClick={() => onUsePromptInStudio(cat.id, sub.id)}
               >
-                <span>✨ Use in Studio →</span>
+                <Wand2 size={13} />
+                <span>Use in Studio</span>
               </button>
             </div>
           </div>
@@ -145,7 +151,7 @@ export function PromptLibraryView({ onUsePromptInStudio }: PromptLibraryViewProp
 
       {matchingSubcategories.length === 0 && (
         <div className="empty-results-box">
-          <span>🔍</span>
+          <Search size={32} color="#94a3b8" />
           <h4>No matching prompts found</h4>
           <p>Try searching for a different keyword or select another category filter.</p>
         </div>
