@@ -98,7 +98,7 @@ export function Sidebar({
 
   return (
     <aside className={`app-sidebar ${isCollapsed ? "collapsed-rail" : ""}`}>
-      {/* Brand & Drawer Toggle Header */}
+      {/* Brand Header */}
       <div className="sidebar-brand-card">
         <div className="brand-logo-cluster">
           <div className="brand-icon-gem">
@@ -115,16 +115,6 @@ export function Sidebar({
             </div>
           )}
         </div>
-
-        {/* Drawer Toggle Button */}
-        <button
-          type="button"
-          className="btn-drawer-toggle"
-          onClick={onToggleCollapse}
-          title={isCollapsed ? "Expand sidebar drawer" : "Collapse sidebar drawer"}
-        >
-          {isCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
       </div>
 
       {/* Primary Navigation List */}

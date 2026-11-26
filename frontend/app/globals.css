@@ -4028,17 +4028,26 @@ html {
   border-right: 1px solid #f1e8e0;
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
+  padding: 0;
   position: sticky;
   top: 0;
   height: 100vh;
   z-index: 40;
+  box-sizing: border-box;
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .sidebar-brand-card {
-  padding-bottom: 20px;
+  height: 62px;
+  min-height: 62px;
+  max-height: 62px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   border-bottom: 1px solid #f1e8e0;
-  margin-bottom: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .brand-logo-cluster {
@@ -4101,6 +4110,9 @@ html {
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  padding: 16px 12px;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .sidebar-nav-btn {
@@ -6063,27 +6075,44 @@ html {
 .app-sidebar.collapsed-rail {
   width: 72px;
   min-width: 72px;
-  padding: 16px 8px;
+  padding: 0;
   align-items: center;
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+}
+
+.app-sidebar.collapsed-rail .sidebar-brand-card {
+  height: 62px;
+  min-height: 62px;
+  max-height: 62px;
+  width: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #f1e8e0;
+  box-sizing: border-box;
 }
 
 .app-sidebar.collapsed-rail .brand-logo-cluster {
   justify-content: center;
+  flex: unset;
+  margin: 0;
 }
 
-.app-sidebar.collapsed-rail .sidebar-brand-card {
-  display: flex;
-  flex-direction: column;
+.app-sidebar.collapsed-rail .sidebar-nav-list {
+  padding: 16px 8px;
   align-items: center;
-  gap: 12px;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .app-sidebar.collapsed-rail .sidebar-nav-btn {
   justify-content: center;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  width: 44px;
+  height: 44px;
 }
 
 .app-sidebar.collapsed-rail .nav-label,
@@ -6091,34 +6120,17 @@ html {
 .app-sidebar.collapsed-rail .nav-section-label,
 .app-sidebar.collapsed-rail .sidebar-engine-status,
 .app-sidebar.collapsed-rail .brand-title-wrap {
-  display: none;
-}
-
-.btn-drawer-toggle {
-  background: transparent;
-  border: 1px solid #f1e8e0;
-  border-radius: 8px;
-  padding: 6px;
-  color: #64748b;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-}
-
-.btn-drawer-toggle:hover {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  display: none !important;
 }
 
 /* ENTERPRISE TOP NAVBAR */
 .enterprise-navbar {
   height: 62px;
+  min-height: 62px;
+  max-height: 62px;
   background: #ffffff;
   border-bottom: 1px solid #f1e8e0;
-  padding: 0 24px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6126,25 +6138,43 @@ html {
   top: 0;
   z-index: 50;
   backdrop-filter: blur(8px);
+  box-sizing: border-box;
 }
 
 .navbar-left-cluster {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-nav-drawer-toggle {
-  background: transparent;
-  border: 1px solid #f1e8e0;
-  border-radius: 8px;
-  padding: 7px;
+  width: 36px;
+  height: 36px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
   color: #475569;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  flex-shrink: 0;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.btn-nav-drawer-toggle:hover {
+  background: #fff7ed;
+  color: #ea580c;
+  border-color: #fed7aa;
+  transform: translateY(-0.5px);
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.12);
+}
+
+.btn-nav-drawer-toggle:active {
+  transform: translateY(0);
 }
 
 .btn-nav-drawer-toggle:hover {
@@ -6243,20 +6273,26 @@ html {
 
 .navbar-divider {
   color: #cbd5e1;
-  font-weight: 400;
-  font-size: 0.9rem;
+  font-weight: 300;
+  font-size: 0.95rem;
+  user-select: none;
+  flex-shrink: 0;
 }
 
 .active-view-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .view-title-text {
-  font-size: 0.92rem;
+  font-size: 0.90rem;
   font-weight: 800;
   color: #0f172a;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .view-badge-pill {
@@ -6264,8 +6300,10 @@ html {
   font-weight: 700;
   background: #f1f5f9;
   color: #475569;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 /* NAVBAR CENTER QUICK SEARCH TRIGGER */
@@ -7353,18 +7391,4 @@ html {
   color: #ef4444;
 }
 
-/* DRAWER BRAND CARD RESPONSIVE */
-.sidebar-brand-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f1e8e0;
-  margin-bottom: 16px;
-  gap: 8px;
-}
 
-.brand-title-wrap {
-  flex: 1;
-  min-width: 0;
-}
