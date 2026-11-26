@@ -1,0 +1,143 @@
+version: "3.9"
+
+services:
+  # =====================================================================
+  # 1. PostgreSQL 16 Database
+  # =====================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: genai_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-imagegen}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d imagegen"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # =====================================================================
+  # 2. Redis 7 (Queue, Cache, Rate Limiting)
+  # =====================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: genai_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # =====================================================================
+  # 3. Database Migration One-Shot Runner
+  # =====================================================================
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: genai_migrate
+    command: alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # =====================================================================
+  # 4. FastAPI API Server
+  # =====================================================================
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: genai_api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
+      REDIS_URL: redis://redis:6379/0
+      OUTPUT_DIR: /app/static/images
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      CORS_ORIGINS: '["http://localhost:3000"]'
+      RATE_LIMIT_PER_MINUTE: 20
+      CACHE_TTL_SECONDS: 86400
+      GENERATOR_BACKEND: ${GENERATOR_BACKEND:-mock}
+    volumes:
+      # In production, swap with S3 / cloud storage backend
+      - shared_images:/app/static/images
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # =====================================================================
+  # 5. ARQ Background Worker (Owns GPU & ML Engine)
+  # =====================================================================
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: arq app.worker.settings.WorkerSettings
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
+      REDIS_URL: redis://redis:6379/0
+      OUTPUT_DIR: /app/static/images
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      GENERATOR_BACKEND: ${GENERATOR_BACKEND:-mock}
+      MODEL_ID: ${MODEL_ID:-stabilityai/sdxl-turbo}
+      DEVICE: ${DEVICE:-auto}
+    volumes:
+      - shared_images:/app/static/images
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # -------------------------------------------------------------------
+    # GPU PASSTHROUGH CONFIGURATION (Uncomment when deploying on NVIDIA host):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    # -------------------------------------------------------------------
+
+  # =====================================================================
+  # 6. Next.js 15 Frontend
+  # =====================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: genai_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  shared_images:

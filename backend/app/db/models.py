@@ -1,0 +1,233 @@
+import uuid
+from datetime import datetime, timezone
+from typing import Optional
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    Uuid,
+    Enum as SQLEnum,
+    JSON,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.schemas import GenerationRequest, JobResponse, JobStatus, UserResponse
+
+
+class Base(DeclarativeBase):
+    """Base declarative class for SQLAlchemy models."""
+    pass
+
+
+class User(Base):
+    """Database model for registered users."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    hashed_password: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    full_name: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    role: Mapped[str] = mapped_column(
+        String(50),
+        default="admin",
+        nullable=False,
+    )
+    tier: Mapped[str] = mapped_column(
+        String(50),
+        default="enterprise",
+        nullable=False,
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    jobs: Mapped[list["Job"]] = relationship(
+        "Job",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    def to_response(self) -> UserResponse:
+        """Convert ORM model to public UserResponse schema."""
+        return UserResponse(
+            id=self.id if isinstance(self.id, uuid.UUID) else uuid.UUID(str(self.id)),
+            email=self.email,
+            full_name=self.full_name,
+            is_active=self.is_active,
+            role=self.role or "creator",
+            tier=self.tier or "small_business",
+            created_at=self.created_at,
+        )
+
+
+class Job(Base):
+    """Database model for autonomous social media generation and scheduling jobs."""
+
+    __tablename__ = "jobs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    status: Mapped[JobStatus] = mapped_column(
+        SQLEnum(JobStatus, values_callable=lambda obj: [e.value for e in obj], native_enum=False, length=20),
+        default=JobStatus.QUEUED,
+        nullable=False,
+        index=True,
+    )
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    negative_prompt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    steps: Mapped[int] = mapped_column(Integer, nullable=False)
+    guidance_scale: Mapped[float] = mapped_column(Float, nullable=False)
+    seed: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    num_images: Mapped[int] = mapped_column(Integer, nullable=False)
+    enhance_prompt: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    enhanced_prompt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Social Media Agent specific columns
+    channels: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        default=lambda: ["instagram", "linkedin", "facebook"],
+        nullable=False,
+    )
+    caption: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    hashtags: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    scheduled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    social_format: Mapped[Optional[str]] = mapped_column(String(50), default="square", nullable=True)
+    campaign_metadata: Mapped[Optional[dict]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        default=dict,
+        nullable=True,
+    )
+
+    image_urls: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    prompt_hash: Mapped[str] = mapped_column(
+        String(64),
+        index=True,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    user: Mapped[Optional[User]] = relationship(
+        "User",
+        back_populates="jobs",
+    )
+
+    def to_response(self) -> JobResponse:
+        """Convert ORM model to public JobResponse schema."""
+        urls = self.image_urls if isinstance(self.image_urls, list) else []
+        channels_list = self.channels if isinstance(self.channels, list) else ["instagram", "linkedin", "facebook"]
+        status_val = self.status.value if hasattr(self.status, "value") else str(self.status).lower()
+        uid = self.user_id if isinstance(self.user_id, uuid.UUID) else (uuid.UUID(str(self.user_id)) if self.user_id else None)
+        meta = self.campaign_metadata if isinstance(self.campaign_metadata, dict) else {}
+        return JobResponse(
+            id=self.id if isinstance(self.id, uuid.UUID) else uuid.UUID(str(self.id)),
+            user_id=uid,
+            status=JobStatus(status_val),
+            request=GenerationRequest(
+                prompt=self.prompt,
+                negative_prompt=self.negative_prompt,
+                width=self.width,
+                height=self.height,
+                steps=self.steps,
+                guidance_scale=self.guidance_scale,
+                seed=self.seed,
+                num_images=self.num_images,
+                enhance_prompt=self.enhance_prompt,
+                channels=channels_list,
+                caption=self.caption,
+                hashtags=self.hashtags,
+                scheduled_at=self.scheduled_at,
+                social_format=self.social_format or "square",
+                campaign_name=meta.get("campaign_name"),
+                brand_name=meta.get("brand_name"),
+                product_service=meta.get("product_service"),
+                objective=meta.get("objective"),
+                target_audience=meta.get("target_audience"),
+                industry=meta.get("industry"),
+                tone_of_voice=meta.get("tone_of_voice"),
+                creative_style=meta.get("creative_style"),
+                brand_colors=meta.get("brand_colors") or [],
+                cta=meta.get("cta"),
+            ),
+            enhanced_prompt=self.enhanced_prompt,
+            channels=channels_list,
+            caption=self.caption,
+            hashtags=self.hashtags,
+            scheduled_at=self.scheduled_at,
+            social_format=self.social_format or "square",
+            image_urls=urls,
+            error=self.error,
+            campaign_name=meta.get("campaign_name"),
+            creative_strategy=meta.get("creative_strategy"),
+            visual_concept=meta.get("visual_concept"),
+            cta=meta.get("cta"),
+            recommended_time=meta.get("recommended_time"),
+            platform_captions=meta.get("platform_captions") or {},
+            platform_hashtags=meta.get("platform_hashtags") or {},
+            content_variations=meta.get("content_variations") or [],
+            created_at=self.created_at,
+            finished_at=self.finished_at,
+        )

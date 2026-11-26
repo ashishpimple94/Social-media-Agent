@@ -1,0 +1,654 @@
+export type JobStatus = "queued" | "running" | "done" | "failed";
+
+export interface User {
+  id: string;
+  email: string;
+  full_name?: string | null;
+  role?: "admin" | "manager" | "creator" | "viewer" | string;
+  tier?: "individual" | "small_business" | "medium_business" | "enterprise" | string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export interface SignupPayload {
+  email: string;
+  password: string;
+  full_name?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface ContentVariation {
+  angle: string;
+  headline: string;
+  caption: string;
+  cta: string;
+}
+
+export interface GenerationRequest {
+  prompt: string;
+  negative_prompt?: string | null;
+  width: number;
+  height: number;
+  steps: number;
+  guidance_scale: number;
+  seed?: number | null;
+  num_images: number;
+  enhance_prompt?: boolean;
+
+  // Social Media Agent Fields
+  channels?: string[];
+  caption?: string | null;
+  hashtags?: string | null;
+  scheduled_at?: string | null;
+  social_format?: string | null;
+
+  // Smart Campaign Brief Fields
+  campaign_name?: string | null;
+  brand_name?: string | null;
+  product_service?: string | null;
+  objective?: string | null;
+  target_audience?: string | null;
+  industry?: string | null;
+  tone_of_voice?: string | null;
+  creative_style?: string | null;
+  brand_colors?: string[];
+  cta?: string | null;
+  logo_url?: string | null;
+  reference_image_url?: string | null;
+}
+
+export interface JobResponse {
+  id: string;
+  user_id?: string | null;
+  status: JobStatus;
+  request: GenerationRequest;
+  enhanced_prompt?: string | null;
+
+  // Social Media Agent Fields
+  channels?: string[];
+  caption?: string | null;
+  hashtags?: string | null;
+  scheduled_at?: string | null;
+  social_format?: string | null;
+
+  image_urls: string[];
+  error?: string | null;
+  created_at: string;
+  finished_at?: string | null;
+
+  // Smart Campaign Intelligence Fields
+  campaign_name?: string | null;
+  creative_strategy?: string | null;
+  visual_concept?: string | null;
+  cta?: string | null;
+  recommended_time?: string | null;
+  platform_captions?: Record<string, string>;
+  platform_hashtags?: Record<string, string>;
+  content_variations?: ContentVariation[];
+}
+
+export interface JobListResponse {
+  items: JobResponse[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export class ApiError extends Error {
+  statusCode: number;
+  retryAfter?: number;
+
+  constructor(message: string, statusCode: number, retryAfter?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.statusCode = statusCode;
+    this.retryAfter = retryAfter;
+  }
+}
+
+const AUTH_STORAGE_KEY = "metrova_postpulse_auth_token";
+
+export const getAuthToken = (): string | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(AUTH_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setAuthToken = (token: string): void => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(AUTH_STORAGE_KEY, token);
+  } catch {
+    // LocalStorage might be restricted
+  }
+};
+
+export const removeAuthToken = (): void => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // LocalStorage might be restricted
+  }
+};
+
+const getBaseUrl = (): string => {
+  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+};
+
+const getAuthHeaders = (): Record<string, string> => {
+  const token = getAuthToken();
+  if (token) {
+    return { Authorization: `Bearer ${token}` };
+  }
+  return {};
+};
+
+// ==========================================
+// Authentication APIs
+// ==========================================
+
+export async function apiSignup(data: SignupPayload): Promise<TokenResponse> {
+  const url = `${getBaseUrl()}/api/v1/auth/signup`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Registration failed (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      } else if (Array.isArray(errorData.detail)) {
+        errorMessage = errorData.detail.map((d: { msg?: string }) => d.msg || "Invalid input").join(", ");
+      }
+    } catch {
+      // Fallback
+    }
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  const result: TokenResponse = await response.json();
+  if (result.access_token) {
+    setAuthToken(result.access_token);
+  }
+  return result;
+}
+
+export async function apiLogin(data: LoginPayload): Promise<TokenResponse> {
+  const url = `${getBaseUrl()}/api/v1/auth/login`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Login failed (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      } else if (Array.isArray(errorData.detail)) {
+        errorMessage = errorData.detail.map((d: { msg?: string }) => d.msg || "Invalid credentials").join(", ");
+      }
+    } catch {
+      // Fallback
+    }
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  const result: TokenResponse = await response.json();
+  if (result.access_token) {
+    setAuthToken(result.access_token);
+  }
+  return result;
+}
+
+export async function apiGetCurrentUser(): Promise<User> {
+  const url = `${getBaseUrl()}/api/v1/auth/me`;
+  const response = await fetch(url, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    throw new ApiError("Failed to fetch user session", response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiLogout(): Promise<void> {
+  try {
+    const url = `${getBaseUrl()}/api/v1/auth/logout`;
+    await fetch(url, {
+      method: "POST",
+      headers: {
+        ...getAuthHeaders(),
+      },
+    });
+  } catch {
+    // Ignore
+  } finally {
+    removeAuthToken();
+  }
+}
+
+// ==========================================
+// Autonomous Social Media Generation & Scheduling APIs
+// ==========================================
+
+export async function createGeneration(data: GenerationRequest): Promise<JobResponse> {
+  const url = `${getBaseUrl()}/api/v1/generations`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Request failed with status ${response.status}`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      } else if (Array.isArray(errorData.detail)) {
+        errorMessage = errorData.detail.map((d: { msg?: string }) => d.msg || "Invalid request").join(", ");
+      }
+    } catch {
+      // Fallback to generic message
+    }
+
+    if (response.status === 429) {
+      const retryHeader = response.headers.get("Retry-After");
+      const retryAfter = retryHeader ? parseInt(retryHeader, 10) : 60;
+      throw new ApiError(errorMessage || "Rate limit exceeded. Please wait a moment.", 429, retryAfter);
+    }
+
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  return response.json();
+}
+
+export async function getGeneration(id: string): Promise<JobResponse> {
+  const url = `${getBaseUrl()}/api/v1/generations/${id}`;
+  const response = await fetch(url, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to retrieve generation (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      }
+    } catch {
+      // Ignored
+    }
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  return response.json();
+}
+
+export async function listGenerations(
+  limit: number = 20,
+  offset: number = 0,
+  allUsers: boolean = false
+): Promise<JobListResponse> {
+  const allParam = allUsers ? "&all_users=true" : "";
+  const url = `${getBaseUrl()}/api/v1/generations?limit=${limit}&offset=${offset}${allParam}`;
+  const response = await fetch(url, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to list history (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      }
+    } catch {
+      // Ignored
+    }
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  return response.json();
+}
+
+export interface EnhancePromptResult {
+  original_prompt: string;
+  enhanced_prompt: string;
+  caption: string;
+  hashtags: string;
+  category: string;
+  guardrail_status?: string;
+  brand_safety_score?: number;
+  critique_score?: number;
+  typography_headline?: string;
+  typography_style?: string;
+  negative_prompt?: string;
+  campaign_name?: string;
+  creative_strategy?: string;
+  visual_concept?: string;
+  cta?: string;
+  recommended_time?: string;
+  platform_captions?: Record<string, string>;
+  platform_hashtags?: Record<string, string>;
+  content_variations?: ContentVariation[];
+}
+
+export async function enhancePromptApi(
+  prompt: string,
+  channels?: string[],
+  brandContext?: {
+    campaign_name?: string;
+    brand_name?: string;
+    product_service?: string;
+    objective?: string;
+    target_audience?: string;
+    industry?: string;
+    brand_tone?: string;
+    creative_style?: string;
+    brand_colors?: string[];
+    brand_products?: string[];
+    language?: string;
+  }
+): Promise<EnhancePromptResult> {
+  const url = `${getBaseUrl()}/api/v1/generations/enhance-prompt`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({
+      prompt,
+      channels: channels || ["instagram", "linkedin", "facebook", "twitter"],
+      campaign_name: brandContext?.campaign_name,
+      brand_name: brandContext?.brand_name,
+      product_service: brandContext?.product_service,
+      objective: brandContext?.objective,
+      target_audience: brandContext?.target_audience,
+      industry: brandContext?.industry,
+      brand_tone: brandContext?.brand_tone,
+      creative_style: brandContext?.creative_style,
+      brand_colors: brandContext?.brand_colors,
+      brand_products: brandContext?.brand_products,
+      language: brandContext?.language || "en",
+    }),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to enhance prompt (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      }
+    } catch {}
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  return response.json();
+}
+
+export interface UploadLogoResult {
+  url: string;
+  filename: string;
+  original_name?: string;
+  size?: number;
+}
+
+export async function uploadLogoApi(file: File): Promise<UploadLogoResult> {
+  const url = `${getBaseUrl()}/api/v1/brand/upload-logo`;
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...getAuthHeaders(),
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to upload logo (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") {
+        errorMessage = errorData.detail;
+      }
+    } catch {}
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  return response.json();
+}
+
+// ==========================================
+// User Classification & Management APIs
+// ==========================================
+
+export async function fetchUsersList(): Promise<User[]> {
+  const url = `${getBaseUrl()}/api/v1/auth/users`;
+  const response = await fetch(url, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    throw new ApiError(`Failed to fetch users list (${response.status})`, response.status);
+  }
+  return response.json();
+}
+
+export async function updateUserClassificationApi(
+  userId: string,
+  data: { role?: string; tier?: string; is_active?: boolean }
+): Promise<User> {
+  const url = `${getBaseUrl()}/api/v1/auth/users/${userId}/classification`;
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to update user classification (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") errorMessage = errorData.detail;
+    } catch {}
+    throw new ApiError(errorMessage, response.status);
+  }
+  return response.json();
+}
+
+export async function adminCreateUserApi(data: {
+  email: string;
+  password: string;
+  full_name?: string;
+  role?: string;
+  tier?: string;
+}): Promise<User> {
+  const url = `${getBaseUrl()}/api/v1/auth/users`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to create user (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") errorMessage = errorData.detail;
+    } catch {}
+    throw new ApiError(errorMessage, response.status);
+  }
+  return response.json();
+}
+
+export async function deleteUserApi(userId: string): Promise<{ status: string; message: string }> {
+  const url = `${getBaseUrl()}/api/v1/auth/users/${userId}`;
+  const response = await fetch(url, {
+    method: "DELETE",
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to delete user (${response.status})`;
+    try {
+      const errorData = await response.json();
+      if (typeof errorData.detail === "string") errorMessage = errorData.detail;
+    } catch {}
+    throw new ApiError(errorMessage, response.status);
+  }
+  return response.json();
+}
+
+export async function updateMyTierApi(tier: string): Promise<User> {
+  const url = `${getBaseUrl()}/api/v1/auth/me/classification`;
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ tier }),
+  });
+
+  if (!response.ok) {
+    throw new ApiError(`Failed to update tier (${response.status})`, response.status);
+  }
+  return response.json();
+}
+
+export interface AdminTelemetryData {
+  status: string;
+  service: string;
+  timestamp: string;
+  uptime_sla: number;
+  compliance_score: number;
+  user_approval_rate: number;
+  metrics: {
+    total_generations: number;
+    total_users: number;
+    active_queue_jobs: number;
+    p95_latency_sec: number;
+    quota_consumed: number;
+    quota_limit: number;
+  };
+  infrastructure: Array<{
+    subsystem: string;
+    target: string;
+    status: string;
+    latency_ms: number;
+    health: string;
+  }>;
+  social_gateways: Array<{
+    platform: string;
+    format: string;
+    status: string;
+    token_health: string;
+    latency_ms: number;
+  }>;
+  governance_policies: Record<string, boolean>;
+}
+
+export async function fetchAdminTelemetryApi(): Promise<AdminTelemetryData> {
+  const url = `${getBaseUrl()}/api/v1/admin/telemetry`;
+  const response = await fetch(url, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    throw new ApiError(`Failed to fetch admin telemetry (${response.status})`, response.status);
+  }
+  return response.json();
+}
+
+export interface BrandProfile {
+  brand_name: string;
+  website: string;
+  domain: string;
+  tagline?: string;
+  description?: string;
+  tone: string;
+  colors: string[];
+  logo_url?: string;
+  favicon_url?: string;
+  products: string[];
+  suggested_hashtags: string[];
+  products_count: number;
+  status: string;
+  scanned_live: boolean;
+}
+
+export async function scanBrandWebsiteApi(url: string): Promise<BrandProfile> {
+  const endpoint = `${getBaseUrl()}/api/v1/brand/scan`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ url }),
+  });
+
+  if (!response.ok) {
+    let err = `Failed to scan brand website (${response.status})`;
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+  return response.json();
+}

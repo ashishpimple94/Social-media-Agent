@@ -1,0 +1,262 @@
+import re
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+
+
+class JobStatus(str, Enum):
+    """Execution status of an image generation job."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class UserRole(str, Enum):
+    """User access classification roles (RBAC)."""
+
+    ADMIN = "admin"  # Super Admin with full system and audit log access
+    MANAGER = "manager"  # Brand Manager with campaign, logo and scheduler control
+    CREATOR = "creator"  # Content Creator generating social visuals and copy
+    VIEWER = "viewer"  # Client Reviewer with read-only preview and approval
+
+
+class UserTier(str, Enum):
+    """Business scale and API subscription tiers."""
+
+    INDIVIDUAL = "individual"  # Solo creators / single brand
+    SMALL_BUSINESS = "small_business"  # SMBs with up to 3 channels
+    MEDIUM_BUSINESS = "medium_business"  # Growing brands with multi-channel + WhatsApp
+    ENTERPRISE = "enterprise"  # Enterprise scale with dedicated Tier-1 OpenAI GPU cluster
+
+
+class UserCreate(BaseModel):
+    """Payload for user registration."""
+
+    email: str = Field(min_length=5, max_length=255, description="User's email address")
+    password: str = Field(min_length=6, max_length=128, description="Password (at least 6 characters)")
+    full_name: Optional[str] = Field(default=None, max_length=255, description="User's display or full name")
+    role: Optional[UserRole] = Field(default=UserRole.CREATOR, description="User access role")
+    tier: Optional[UserTier] = Field(default=UserTier.SMALL_BUSINESS, description="Subscription / business tier")
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, value: str) -> str:
+        trimmed = value.strip().lower()
+        if not EMAIL_REGEX.match(trimmed):
+            raise ValueError(f"Invalid email address format: {value}")
+        return trimmed
+
+
+class UserClassificationUpdate(BaseModel):
+    """Payload for updating user role and tier."""
+
+    role: Optional[UserRole] = None
+    tier: Optional[UserTier] = None
+    is_active: Optional[bool] = None
+
+
+class UserLogin(BaseModel):
+    """Payload for user authentication."""
+
+    email: str = Field(min_length=3, max_length=255, description="User's registered email address")
+    password: str = Field(description="User's password")
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class UserResponse(BaseModel):
+    """Public representation of a user account."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    email: str
+    full_name: Optional[str] = None
+    is_active: bool
+    role: str = "creator"
+    tier: str = "small_business"
+    created_at: datetime
+
+
+class TokenResponse(BaseModel):
+    """Authentication token response upon signup or login."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class GenerationRequest(BaseModel):
+    """Input payload for a social media generation and scheduling job."""
+
+    prompt: str = Field(
+        ...,
+        min_length=3,
+        max_length=2000,
+        description="Text prompt describing the desired post content and visuals",
+        examples=["Announcing our brand new AI productivity suite, minimalist modern 3D art"],
+    )
+    negative_prompt: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+        description="Optional negative prompt describing unwanted elements",
+        examples=["blurry, low quality, distorted"],
+    )
+    width: int = Field(
+        default=512,
+        ge=256,
+        le=1024,
+        description="Image width in pixels (must be a multiple of 64)",
+    )
+    height: int = Field(
+        default=512,
+        ge=256,
+        le=1024,
+        description="Image height in pixels (must be a multiple of 64)",
+    )
+    steps: int = Field(
+        default=20,
+        ge=1,
+        le=50,
+        description="Number of denoising inference steps",
+    )
+    guidance_scale: float = Field(
+        default=7.5,
+        ge=0.0,
+        le=20.0,
+        description="Classifier-free guidance scale",
+    )
+    seed: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=2**32 - 1,
+        description="RNG seed for deterministic generation (0 to 4294967295)",
+    )
+    num_images: int = Field(
+        default=1,
+        ge=1,
+        le=4,
+        description="Number of images to generate",
+    )
+    enhance_prompt: bool = Field(
+        default=False,
+        description="Enhance prompt and synthesize platform captions via AI",
+    )
+
+    # Social Media Agent Specific Fields
+    channels: list[str] = Field(
+        default_factory=lambda: ["instagram", "linkedin", "facebook", "twitter"],
+        description="Target social media channels (instagram, linkedin, facebook, twitter)",
+    )
+    caption: Optional[str] = Field(
+        default=None,
+        description="Pre-composed or synthesized social media caption",
+    )
+    hashtags: Optional[str] = Field(
+        default=None,
+        description="Recommended social hashtags for visibility",
+    )
+    scheduled_at: Optional[datetime] = Field(
+        default=None,
+        description="Scheduled publication timestamp (null for immediate draft)",
+    )
+    social_format: Optional[str] = Field(
+        default="square",
+        description="Target social format: square (1:1), landscape (16:9), portrait (9:16)",
+    )
+
+    # Advanced Smart Campaign Brief Fields
+    campaign_name: Optional[str] = Field(default=None, description="Campaign title or identifier")
+    brand_name: Optional[str] = Field(default="Metrova AI", description="Brand name")
+    product_service: Optional[str] = Field(default=None, description="Product or service featured")
+    objective: Optional[str] = Field(default=None, description="Campaign marketing objective")
+    target_audience: Optional[str] = Field(default=None, description="Target customer segment / audience")
+    industry: Optional[str] = Field(default=None, description="Industry sector")
+    tone_of_voice: Optional[str] = Field(default="Bold & Visionary", description="Tone of voice")
+    creative_style: Optional[str] = Field(default=None, description="Visual advertising art direction style")
+    brand_colors: Optional[list[str]] = Field(default_factory=list, description="Primary & accent hex colors")
+    cta: Optional[str] = Field(default=None, description="Primary Call to Action")
+
+    @field_validator("width", "height")
+    @classmethod
+    def validate_multiple_of_64(cls, value: int) -> int:
+        """Ensure dimensions are multiples of 64 for VAE compatibility."""
+        if value % 64 != 0:
+            raise ValueError(f"Dimension must be a multiple of 64, got {value}")
+        return value
+
+
+class JobResponse(BaseModel):
+    """Public representation of a social media generation & scheduling job."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: Optional[UUID] = None
+    status: JobStatus
+    request: GenerationRequest
+    enhanced_prompt: Optional[str] = None
+    channels: list[str] = Field(default_factory=lambda: ["instagram", "linkedin", "facebook"])
+    caption: Optional[str] = None
+    hashtags: Optional[str] = None
+    scheduled_at: Optional[datetime] = None
+    social_format: Optional[str] = "square"
+    image_urls: list[str] = Field(default_factory=list)
+    error: Optional[str] = None
+
+    # Generated Campaign Intelligence
+    campaign_name: Optional[str] = None
+    creative_strategy: Optional[str] = None
+    visual_concept: Optional[str] = None
+    cta: Optional[str] = None
+    recommended_time: Optional[str] = None
+    platform_captions: Optional[dict[str, str]] = Field(default_factory=dict)
+    platform_hashtags: Optional[dict[str, str]] = Field(default_factory=dict)
+    content_variations: Optional[list[dict]] = Field(default_factory=list)
+
+    created_at: datetime
+    finished_at: Optional[datetime] = None
+
+
+class JobListResponse(BaseModel):
+    """Paginated list of historical generation jobs."""
+
+    items: list[JobResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class BrandScanRequest(BaseModel):
+    """Payload for website scanner."""
+
+    url: str = Field(description="Brand website URL to analyze (e.g. nike.com or https://brand.com)")
+
+
+class BrandProfileResponse(BaseModel):
+    """Structured brand identity parsed from website."""
+
+    brand_name: str
+    website: str
+    domain: str
+    tagline: Optional[str] = None
+    description: Optional[str] = None
+    tone: str = "Warm, expert"
+    colors: list[str] = Field(default_factory=list)
+    logo_url: Optional[str] = None
+    favicon_url: Optional[str] = None
+    products: list[str] = Field(default_factory=list)
+    suggested_hashtags: list[str] = Field(default_factory=list)
+    products_count: int = 0
+    status: str = "success"
+    scanned_live: bool = False
+

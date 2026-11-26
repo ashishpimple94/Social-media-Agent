@@ -1,0 +1,246 @@
+from datetime import datetime, timezone
+from typing import Optional
+from uuid import UUID
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import Job, User
+from app.schemas import GenerationRequest, JobStatus
+
+
+class UserRepository:
+    """Repository encapsulating all database interactions for User entities."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self,
+        email: str,
+        hashed_password: str,
+        full_name: Optional[str] = None,
+        role: str = "creator",
+        tier: str = "small_business",
+    ) -> User:
+        """Create and persist a new user entity.
+
+        Admin Decision Rule:
+        1. If this is the very first user in the database -> Super Admin.
+        2. Or if email matches designated admin addresses (admin@*, ashish*) -> Super Admin.
+        3. All other new signups are strictly regular users (role='creator', tier='small_business').
+           Each new user starts fresh with zero access to old data or admin controls.
+        """
+        email_clean = email.strip().lower()
+
+        count_stmt = select(func.count(User.id))
+        user_count = (await self.session.execute(count_stmt)).scalar_one()
+
+        is_first_user = user_count == 0
+        is_designated_admin = (
+            "admin" in email_clean
+            or "ashish" in email_clean
+            or email_clean == "admin@postpulse.ai"
+        )
+
+        if is_first_user or is_designated_admin:
+            effective_role = "admin"
+            effective_tier = "enterprise"
+        else:
+            effective_role = "creator"
+            effective_tier = "small_business"
+
+        user = User(
+            email=email_clean,
+            hashed_password=hashed_password,
+            full_name=full_name.strip() if full_name else None,
+            role=effective_role,
+            tier=effective_tier,
+            is_active=True,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+        )
+        self.session.add(user)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def list_all(self, limit: int = 50, offset: int = 0) -> list[User]:
+        """Fetch all registered users ordered by creation date."""
+        stmt = select(User).order_by(User.created_at.desc()).limit(limit).offset(offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def update_classification(
+        self,
+        user_id: UUID,
+        role: Optional[str] = None,
+        tier: Optional[str] = None,
+        is_active: Optional[bool] = None,
+    ) -> Optional[User]:
+        """Update a user's role, subscription tier, or active status."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            return None
+        if role is not None:
+            user.role = role
+        if tier is not None:
+            user.tier = tier
+        if is_active is not None:
+            user.is_active = is_active
+        user.updated_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def get_by_id(self, user_id: UUID) -> Optional[User]:
+        """Fetch a single user by primary key UUID."""
+        stmt = select(User).where(User.id == user_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_by_email(self, email: str) -> Optional[User]:
+        """Fetch a single user by email address (case-insensitive)."""
+        stmt = select(User).where(func.lower(User.email) == email.strip().lower())
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def delete(self, user_id: UUID) -> bool:
+        """Delete a user account by UUID."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            return False
+        await self.session.delete(user)
+        await self.session.commit()
+        return True
+
+
+class JobRepository:
+    """Repository encapsulating all database interactions for Job entities."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self,
+        request: GenerationRequest,
+        prompt_hash: str,
+        user_id: Optional[UUID] = None,
+    ) -> Job:
+        """Create and persist a new generation job in queued status."""
+        meta = {
+            "campaign_name": getattr(request, "campaign_name", None),
+            "brand_name": getattr(request, "brand_name", None) or "Metrova AI",
+            "product_service": getattr(request, "product_service", None),
+            "objective": getattr(request, "objective", None),
+            "target_audience": getattr(request, "target_audience", None),
+            "industry": getattr(request, "industry", None),
+            "tone_of_voice": getattr(request, "tone_of_voice", None) or "Bold & Visionary",
+            "creative_style": getattr(request, "creative_style", None),
+            "brand_colors": getattr(request, "brand_colors", None) or [],
+            "cta": getattr(request, "cta", None),
+        }
+        job = Job(
+            user_id=user_id,
+            status=JobStatus.QUEUED,
+            prompt=request.prompt,
+            negative_prompt=request.negative_prompt,
+            width=request.width,
+            height=request.height,
+            steps=request.steps,
+            guidance_scale=request.guidance_scale,
+            seed=request.seed,
+            num_images=request.num_images,
+            enhance_prompt=request.enhance_prompt,
+            enhanced_prompt=None,
+            channels=request.channels or ["instagram", "linkedin", "facebook"],
+            caption=request.caption,
+            hashtags=request.hashtags,
+            scheduled_at=request.scheduled_at,
+            social_format=request.social_format or "square",
+            image_urls=[],
+            campaign_metadata=meta,
+            prompt_hash=prompt_hash,
+            created_at=datetime.now(timezone.utc),
+        )
+        self.session.add(job)
+        await self.session.commit()
+        await self.session.refresh(job)
+        return job
+
+    async def record_enhanced_prompt(self, job_id: UUID, enhanced_prompt: str) -> None:
+        """Store the AI-synthesized enhanced prompt on the job record."""
+        job = await self.get(job_id)
+        if job:
+            job.enhanced_prompt = enhanced_prompt
+            await self.session.commit()
+
+    async def record_campaign_metadata(self, job_id: UUID, campaign_metadata: dict) -> None:
+        """Store the AI campaign intelligence on the job record."""
+        job = await self.get(job_id)
+        if job:
+            existing = dict(job.campaign_metadata) if isinstance(job.campaign_metadata, dict) else {}
+            existing.update(campaign_metadata)
+            job.campaign_metadata = existing
+            await self.session.commit()
+
+    async def get(self, job_id: UUID) -> Optional[Job]:
+        """Fetch a single job by its UUID primary key."""
+        stmt = select(Job).where(Job.id == job_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def mark_running(self, job_id: UUID) -> Optional[Job]:
+        """Transition job status to running and record start time."""
+        job = await self.get(job_id)
+        if not job:
+            return None
+        job.status = JobStatus.RUNNING
+        job.started_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(job)
+        return job
+
+    async def mark_done(self, job_id: UUID, image_urls: list[str]) -> Optional[Job]:
+        """Transition job status to done, save output URLs, and record finish time."""
+        job = await self.get(job_id)
+        if not job:
+            return None
+        job.status = JobStatus.DONE
+        job.image_urls = image_urls
+        job.finished_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(job)
+        return job
+
+    async def mark_failed(self, job_id: UUID, error: str) -> Optional[Job]:
+        """Transition job status to failed, save error message, and record finish time."""
+        job = await self.get(job_id)
+        if not job:
+            return None
+        job.status = JobStatus.FAILED
+        job.error = error
+        job.finished_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(job)
+        return job
+
+    async def list_recent(
+        self,
+        limit: int = 20,
+        offset: int = 0,
+        user_id: Optional[UUID] = None,
+    ) -> tuple[list[Job], int]:
+        """Retrieve paginated jobs ordered from newest to oldest along with total count."""
+        count_stmt = select(func.count(Job.id))
+        stmt = select(Job).order_by(Job.created_at.desc())
+
+        if user_id is not None:
+            count_stmt = count_stmt.where(Job.user_id == user_id)
+            stmt = stmt.where(Job.user_id == user_id)
+
+        total = (await self.session.execute(count_stmt)).scalar_one()
+
+        stmt = stmt.limit(limit).offset(offset)
+        result = await self.session.execute(stmt)
+        items = list(result.scalars().all())
+        return items, total
