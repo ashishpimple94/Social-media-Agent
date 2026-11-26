@@ -1,0 +1,551 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
+import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
+import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
+import { transformPromptClientSide, PromptTransformAction } from "../lib/promptEngine";
+import { GenerationRequest, enhancePromptApi } from "../lib/api";
+
+interface PromptStudioProps {
+  onSubmit: (request: GenerationRequest) => Promise<void>;
+  busy: boolean;
+  onApplyPromptToResult?: (sub: TopicSubcategory) => void;
+  initialTopicId?: string;
+  initialSubId?: string;
+  initialPrompt?: string;
+}
+
+export function PromptStudio({
+  onSubmit,
+  busy,
+  onApplyPromptToResult,
+  initialTopicId,
+  initialSubId,
+  initialPrompt,
+}: PromptStudioProps) {
+  // Brand Kit State
+  const [brandKit, setBrandKit] = useState<BrandKitData>(loadBrandKit());
+
+  // Category & Subcategory Selection
+  const [selectedCategory, setSelectedCategory] = useState<TopicCategory>(() => {
+    if (initialTopicId) {
+      const match = TOPIC_CATEGORIES.find((c) => c.id === initialTopicId);
+      if (match) return match;
+    }
+    return TOPIC_CATEGORIES[0];
+  });
+
+  const [selectedSubcategory, setSelectedSubcategory] = useState<TopicSubcategory>(() => {
+    if (initialSubId && selectedCategory) {
+      const match = selectedCategory.subcategories.find((s) => s.id === initialSubId);
+      if (match) return match;
+    }
+    return selectedCategory.subcategories[0];
+  });
+
+  // Platform Preset Selection
+  const [selectedPreset, setSelectedPreset] = useState<PlatformPreset>(PLATFORM_PRESETS[0]);
+  const [customWidth, setCustomWidth] = useState<number>(1024);
+  const [customHeight, setCustomHeight] = useState<number>(1024);
+
+  // Style & Objective
+  const [selectedStyle, setSelectedStyle] = useState<string>("Luxury Commercial");
+  const [selectedObjective, setSelectedObjective] = useState<string>("Brand Awareness");
+  const [numVariations, setNumVariations] = useState<number>(1);
+
+  // Prompt Fields
+  const [prompt, setPrompt] = useState<string>(selectedSubcategory.defaultPrompt);
+  const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
+  const [steps, setSteps] = useState<number>(20);
+  const [seed, setSeed] = useState<string>("");
+  const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
+  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const [transforming, setTransforming] = useState<boolean>(false);
+
+  // Sync when initial props change
+  useEffect(() => {
+    if (initialTopicId) {
+      const cat = TOPIC_CATEGORIES.find((c) => c.id === initialTopicId);
+      if (cat) {
+        setSelectedCategory(cat);
+        const sub = initialSubId
+          ? cat.subcategories.find((s) => s.id === initialSubId) || cat.subcategories[0]
+          : cat.subcategories[0];
+        setSelectedSubcategory(sub);
+        setPrompt(sub.defaultPrompt);
+        if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
+      }
+    }
+  }, [initialTopicId, initialSubId]);
+
+  useEffect(() => {
+    if (initialPrompt && initialPrompt.trim()) {
+      setPrompt(initialPrompt);
+    }
+  }, [initialPrompt]);
+
+  // Handle switching category
+  const handleSelectCategory = (cat: TopicCategory) => {
+    setSelectedCategory(cat);
+    const sub = cat.subcategories[0];
+    setSelectedSubcategory(sub);
+    setPrompt(sub.defaultPrompt);
+    if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
+    if (sub.recommendedStyle) setSelectedStyle(sub.recommendedStyle);
+    if (onApplyPromptToResult) onApplyPromptToResult(sub);
+  };
+
+  // Handle switching subcategory
+  const handleSelectSubcategory = (sub: TopicSubcategory) => {
+    setSelectedSubcategory(sub);
+    setPrompt(sub.defaultPrompt);
+    if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
+    if (sub.recommendedStyle) setSelectedStyle(sub.recommendedStyle);
+    if (onApplyPromptToResult) onApplyPromptToResult(sub);
+  };
+
+  // Prompt Transform Action Handler
+  const handleTransformPrompt = async (action: PromptTransformAction) => {
+    if (busy || transforming) return;
+    setTransforming(true);
+
+    try {
+      if (action === "generate") {
+        setPrompt(selectedSubcategory.defaultPrompt);
+      } else {
+        // Try backend AI enhancement if "improve" or "creative"
+        if (action === "improve" || action === "creative") {
+          try {
+            const res = await enhancePromptApi(prompt, [selectedPreset.platform], {
+              brand_name: brandKit.brandName,
+              objective: selectedObjective,
+              creative_style: selectedStyle,
+              brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
+            });
+            if (res.enhanced_prompt) {
+              setPrompt(res.enhanced_prompt);
+              setTransforming(false);
+              return;
+            }
+          } catch {
+            // fallback client-side
+          }
+        }
+        // Client-side intelligent rule transform
+        const transformed = transformPromptClientSide(prompt, action, brandKit, selectedStyle);
+        setPrompt(transformed);
+      }
+    } finally {
+      setTransforming(false);
+    }
+  };
+
+  // Submit Handler
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prompt.trim() || busy) return;
+
+    const width = selectedPreset.id === "custom" ? customWidth : selectedPreset.width;
+    const height = selectedPreset.id === "custom" ? customHeight : selectedPreset.height;
+    const parsedSeed = seed.trim() !== "" ? parseInt(seed.trim(), 10) : undefined;
+
+    const requestPayload: GenerationRequest = {
+      prompt: prompt.trim(),
+      negative_prompt: negativePrompt.trim() ? negativePrompt.trim() : undefined,
+      width,
+      height,
+      steps,
+      guidance_scale: guidanceScale,
+      seed: parsedSeed !== undefined && !isNaN(parsedSeed) ? parsedSeed : undefined,
+      num_images: numVariations,
+      enhance_prompt: true,
+      channels: [selectedPreset.platform],
+      caption: selectedSubcategory.captions.engaging,
+      hashtags: selectedSubcategory.hashtags,
+      social_format: selectedPreset.formatKey,
+      campaign_name: `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
+      brand_name: brandKit.brandName,
+      objective: selectedObjective,
+      creative_style: selectedStyle,
+      brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
+      cta: selectedSubcategory.captions.cta,
+    };
+
+    await onSubmit(requestPayload);
+  };
+
+  return (
+    <form className="prompt-studio-form" onSubmit={handleSubmit} noValidate>
+      {/* 1. TOPIC SELECTION (10 Categories) */}
+      <div className="studio-card">
+        <div className="card-header-row">
+          <div className="header-icon-title">
+            <span className="card-icon">🎯</span>
+            <div>
+              <h3 className="card-title">Select Content Category</h3>
+              <p className="card-desc">{selectedCategory.description}</p>
+            </div>
+          </div>
+          <span className="category-pill-active">{selectedCategory.name}</span>
+        </div>
+
+        {/* 10 Category Tabs */}
+        <div className="category-tabs-grid">
+          {TOPIC_CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory.id === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`category-tab-btn ${isSelected ? "selected" : ""}`}
+                onClick={() => handleSelectCategory(cat)}
+              >
+                <span className="cat-tab-emoji">{cat.emoji}</span>
+                <span className="cat-tab-name">{cat.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Subcategories Chips */}
+        <div className="subcategory-section">
+          <label className="input-label-sm">Choose Topic / Theme:</label>
+          <div className="subcategory-chips-wrap">
+            {selectedCategory.subcategories.map((sub) => {
+              const isSelected = selectedSubcategory.id === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  className={`sub-chip-btn ${isSelected ? "selected" : ""}`}
+                  onClick={() => handleSelectSubcategory(sub)}
+                >
+                  <span>{sub.emoji}</span>
+                  <span>{sub.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. SOCIAL MEDIA PLATFORM & ASPECT RATIO */}
+      <div className="studio-card">
+        <div className="card-header-row">
+          <div className="header-icon-title">
+            <span className="card-icon">📱</span>
+            <div>
+              <h3 className="card-title">Social Media Platform & Dimensions</h3>
+              <p className="card-desc">Automatically calibrated aspect ratios for in-feed dwell time.</p>
+            </div>
+          </div>
+          <span className="dimension-badge">
+            {selectedPreset.id === "custom"
+              ? `${customWidth}×${customHeight}px`
+              : `${selectedPreset.width}×${selectedPreset.height}px (${selectedPreset.aspectRatio})`}
+          </span>
+        </div>
+
+        <div className="platform-presets-grid">
+          {PLATFORM_PRESETS.map((preset) => {
+            const isSelected = selectedPreset.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`platform-preset-card ${isSelected ? "selected" : ""}`}
+                onClick={() => setSelectedPreset(preset)}
+              >
+                <div className="preset-top-row">
+                  <span className="preset-icon">{preset.icon}</span>
+                  <span className="preset-ratio-pill">{preset.aspectRatio}</span>
+                </div>
+                <div className="preset-name">{preset.name}</div>
+                <div className="preset-dims">
+                  {preset.width}×{preset.height}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {selectedPreset.id === "custom" && (
+          <div className="custom-dims-row">
+            <div className="custom-dim-field">
+              <label className="input-label-sm">Width (px):</label>
+              <input
+                type="number"
+                min="256"
+                max="1280"
+                step="64"
+                value={customWidth}
+                onChange={(e) => setCustomWidth(parseInt(e.target.value, 10) || 1024)}
+                className="input-number"
+              />
+            </div>
+            <div className="custom-dim-field">
+              <label className="input-label-sm">Height (px):</label>
+              <input
+                type="number"
+                min="256"
+                max="1280"
+                step="64"
+                value={customHeight}
+                onChange={(e) => setCustomHeight(parseInt(e.target.value, 10) || 1024)}
+                className="input-number"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. STYLE, OBJECTIVE & VARIATIONS */}
+      <div className="studio-card">
+        <div className="grid-3-col">
+          {/* Visual Style */}
+          <div>
+            <label className="input-label-sm">Visual Style:</label>
+            <select
+              value={selectedStyle}
+              onChange={(e) => setSelectedStyle(e.target.value)}
+              className="select-custom"
+            >
+              {VISUAL_STYLES.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.emoji} {st.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Campaign Objective */}
+          <div>
+            <label className="input-label-sm">Campaign Objective:</label>
+            <select
+              value={selectedObjective}
+              onChange={(e) => setSelectedObjective(e.target.value)}
+              className="select-custom"
+            >
+              {CAMPAIGN_OBJECTIVES.map((obj) => (
+                <option key={obj.id} value={obj.id}>
+                  {obj.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Variations Selector */}
+          <div>
+            <label className="input-label-sm">Image Output:</label>
+            <div className="variations-btn-group">
+              {[1, 2, 4].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`btn-variation-opt ${numVariations === v ? "active" : ""}`}
+                  onClick={() => setNumVariations(v)}
+                >
+                  {v} {v === 1 ? "Image" : "Variations"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. AI PROMPT ENGINE & TRANSFORM TOOLBAR */}
+      <div className="studio-card highlight-border">
+        <div className="prompt-header-row">
+          <div className="header-icon-title">
+            <span className="card-icon">⚡</span>
+            <div>
+              <h3 className="card-title">Intelligent AI Prompt Engine</h3>
+              <p className="card-desc">Context-aware lighting, composition, camera angles, and art direction.</p>
+            </div>
+          </div>
+          <span className="char-count-pill">{prompt.length} / 2000 chars</span>
+        </div>
+
+        {/* 8 Instant Prompt Transform Tools */}
+        <div className="prompt-transform-toolbar">
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("generate")}
+            title="Reset to category master prompt"
+          >
+            💡 Generate Prompt
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn accent"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("improve")}
+            title="Enhance lighting, clarity, and medium format details"
+          >
+            ⚡ Improve Prompt
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("rewrite")}
+            title="Re-frame with an alternative agency angle"
+          >
+            🔄 Rewrite Prompt
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("creative")}
+            title="Add dramatic volumetric lighting and optical depth"
+          >
+            🎨 Make More Creative
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("realistic")}
+            title="Enforce Phase One 150MP studio realism"
+          >
+            📸 Make More Realistic
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("premium")}
+            title="Infuse luxury minimalism and obsidian aesthetic"
+          >
+            👑 Make More Premium
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("simplify")}
+            title="Strip clutter for clean minimal focus"
+          >
+            ✂️ Simplify Prompt
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("brand")}
+            title="Inject active Brand Kit colors and identity"
+          >
+            🏷️ Add Brand Identity
+          </button>
+        </div>
+
+        {/* Editable Prompt Textarea */}
+        <div className="textarea-container">
+          <textarea
+            className="prompt-textarea"
+            rows={5}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Describe your social media visual or select a category above..."
+            required
+          />
+        </div>
+
+        {/* Negative Prompt */}
+        <div className="negative-prompt-row">
+          <label className="input-label-sm">Negative Prompt (Elements to avoid):</label>
+          <input
+            type="text"
+            className="input-text-sm"
+            value={negativePrompt}
+            onChange={(e) => setNegativePrompt(e.target.value)}
+            placeholder="e.g. human face, low quality, cartoon, watermark, distorted, text errors"
+          />
+        </div>
+
+        {/* Advanced Accordion Toggle */}
+        <div className="advanced-toggle-row">
+          <button
+            type="button"
+            className="btn-link-advanced"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+          >
+            {showAdvanced ? "▲ Hide Advanced Settings" : "▼ Advanced Settings (Seed, Steps, Guidance)"}
+          </button>
+        </div>
+
+        {showAdvanced && (
+          <div className="advanced-settings-panel">
+            <div className="grid-3-col">
+              <div>
+                <label className="input-label-sm">Seed (Optional):</label>
+                <input
+                  type="text"
+                  className="input-text-sm"
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                  placeholder="Random or integer"
+                />
+              </div>
+              <div>
+                <label className="input-label-sm">Inference Steps: {steps}</label>
+                <input
+                  type="range"
+                  min="15"
+                  max="40"
+                  value={steps}
+                  onChange={(e) => setSteps(parseInt(e.target.value, 10))}
+                  className="input-range"
+                />
+              </div>
+              <div>
+                <label className="input-label-sm">Guidance Scale: {guidanceScale}</label>
+                <input
+                  type="range"
+                  min="4.0"
+                  max="12.0"
+                  step="0.5"
+                  value={guidanceScale}
+                  onChange={(e) => setGuidanceScale(parseFloat(e.target.value))}
+                  className="input-range"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 5. PRIMARY GENERATE BUTTON */}
+      <div className="generate-action-card">
+        <button
+          type="submit"
+          className="btn-primary-generate"
+          disabled={busy || !prompt.trim()}
+        >
+          {busy ? (
+            <span className="btn-loading-flex">
+              <span className="spinner-icon" />
+              <span>Synthesizing {numVariations} Studio Asset{numVariations > 1 ? "s" : ""} via FLUX.1 Diffusion...</span>
+            </span>
+          ) : (
+            <span className="btn-content-flex">
+              <span className="sparkle-icon">✨</span>
+              <span>Generate {numVariations > 1 ? `${numVariations} Image Variations` : "High-Resolution Image"} (1-Click AI Studio)</span>
+            </span>
+          )}
+        </button>
+
+        <div className="guarantee-pills-row">
+          <span className="guarantee-pill">✓ 8K Commercial Diffusion</span>
+          <span className="guarantee-pill">✓ Zero Watermarks</span>
+          <span className="guarantee-pill">✓ Multi-Tone Captions</span>
+          <span className="guarantee-pill">✓ Platform-Calibrated Crop</span>
+        </div>
+      </div>
+    </form>
+  );
+}

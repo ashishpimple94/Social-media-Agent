@@ -290,9 +290,10 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
 
     if has_rich_user_prompt:
         components.append(clean_user)
-        is_software = any(k in clean_user.lower() for k in ["software", "scheduling", "saas", "dashboard", "app", "feature", "autonomous scheduling"])
+        is_software = bool(re.search(r'\b(software|scheduling|saas|dashboard|mobile app|web app|autonomous scheduling)\b', clean_user.lower()))
         has_display = any(k in clean_user.lower() for k in ["tablet", "screen", "monitor", "device", "laptop", "display", "hardware", "pedestal"])
-        if is_software and not has_display:
+        non_hardware_categories = ["Thanksgiving", "Diwali", "Holi", "Christmas", "New Year", "Eid", "Food & Restaurant", "Fashion & Lifestyle", "Real Estate", "Travel & Tourism"]
+        if is_software and not has_display and category not in non_hardware_categories:
             components.append("showcased on a sleek modern glassmorphism tablet device standing on polished dark obsidian pedestal, holographic UI calendar wireframe, no people, no face")
         if "8k" not in clean_user.lower() and "photography" not in clean_user.lower():
             components.append("Phase One IQ4 150MP commercial advertising photography, cinematic lighting, razor-sharp detail, no people, zero watermark")

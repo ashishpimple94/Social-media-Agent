@@ -56,15 +56,19 @@ class FluxImageGenerator(ImageGenerator):
             generated_img: Optional[Image.Image] = None
 
             try:
-                # 1. Ultra-Fast Fal.ai FLUX.1 (1-2s inference)
-                if getattr(self.settings, "FAL_KEY", None):
+                # 1. OpenRouter Direct Neural Image Synthesis (Topic typography + 8K photo)
+                if getattr(self.settings, "OPENROUTER_API_KEY", None):
+                    generated_img = self._try_openrouter_image(visual_prompt, width, height)
+
+                # 2. Ultra-Fast Fal.ai FLUX.1 (1-2s inference)
+                if generated_img is None and getattr(self.settings, "FAL_KEY", None):
                     generated_img = self._try_fal_flux(visual_prompt, width, height, seed)
 
-                # 2. Together AI Serverless FLUX.1 (2s inference)
+                # 3. Together AI Serverless FLUX.1 (2s inference)
                 if generated_img is None and getattr(self.settings, "TOGETHER_API_KEY", None):
                     generated_img = self._try_together_flux(visual_prompt, width, height, seed)
 
-                # 3. OpenAI DALL-E Image Generation
+                # 4. OpenAI DALL-E Image Generation
                 if generated_img is None and self.settings.OPENAI_API_KEY:
                     generated_img = self._try_openai_image(visual_prompt, width, height)
 
@@ -256,6 +260,61 @@ class FluxImageGenerator(ImageGenerator):
                         return fitted
         except Exception as e:
             logger.debug(f"Google Imagen attempt bypassed: {e}")
+
+        return None
+
+    def _try_openrouter_image(self, prompt: str, width: int, height: int) -> Optional[Image.Image]:
+        """Generate high-resolution commercial imagery with native topic typography via OpenRouter."""
+        api_key = getattr(self.settings, "OPENROUTER_API_KEY", None)
+        if not api_key:
+            return None
+
+        models = [
+            "google/gemini-2.5-flash-image",
+            "google/gemini-3.1-flash-image",
+            "openai/gpt-5-image-mini",
+        ]
+
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:3000",
+            "X-Title": "PostPulse Studio",
+        }
+
+        for model in models:
+            try:
+                payload = {
+                    "model": model,
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": f"Create a professional high-resolution commercial social media image. {prompt}",
+                        }
+                    ],
+                }
+                with httpx.Client(timeout=40.0) as client:
+                    resp = client.post(url, json=payload, headers=headers)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        choices = data.get("choices", [])
+                        if choices:
+                            msg = choices[0].get("message", {})
+                            images = msg.get("images", [])
+                            if images:
+                                img_obj = images[0]
+                                data_url = img_obj.get("image_url", {}).get("url", "")
+                                if data_url:
+                                    b64_data = data_url.split(",", 1)[1] if "," in data_url else data_url
+                                    raw_bytes = base64.b64decode(b64_data)
+                                    img = Image.open(io.BytesIO(raw_bytes))
+                                    fitted = ImageOps.fit(img.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS)
+                                    logger.info(f"Generated studio visual via OpenRouter [{model}] for prompt: '{prompt[:60]}...'")
+                                    return fitted
+            except Exception as e:
+                logger.debug(f"OpenRouter image attempt with {model} failed: {e}")
+                continue
 
         return None
 
