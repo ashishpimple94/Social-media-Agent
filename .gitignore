@@ -25,6 +25,9 @@ test_*.jpg
 temp_*
 *.tmp
 *.bak
+scripts/
+*.bat
+*.ps1
 
 # Python / Pytest / Caches
 __pycache__/
