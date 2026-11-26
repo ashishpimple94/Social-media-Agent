@@ -181,6 +181,7 @@ const FESTIVAL_SUB_CHOICES = [
     caption: "🌈 Celebrating vibrant innovation, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Metrova. May your year be as colorful, joyous, and rewarding as this festival. 🎨✨",
     hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Metrova",
     colors: ["#db2777", "#eab308", "#06b6d4"],
+    cta: "Share your vibrant moments and tag @metrova.ai to celebrate with us!",
   },
   {
     id: "christmas",
@@ -190,6 +191,7 @@ const FESTIVAL_SUB_CHOICES = [
     caption: "🎄 Warmest season's greetings from all of us at Metrova! May your holiday season be filled with peace, boundless joy, and cozy moments with loved ones. Thank you for being a cherished part of our journey. 🌟🎁",
     hashtags: "#MerryChristmas #SeasonsGreetings #HolidayCheer #BrandAppreciation #Metrova",
     colors: ["#14532d", "#dc2626", "#fbbf24"],
+    cta: "Warmest holiday blessings from all of us at Metrova to you and your family!",
   },
   {
     id: "newyear",
@@ -199,6 +201,7 @@ const FESTIVAL_SUB_CHOICES = [
     caption: "🚀 Stepping into 2026 with bold vision, transformative technology, and relentless ambition. Wishing our global partners, clients, and community a breakthrough new year filled with golden prosperity! 🥂✨",
     hashtags: "#NewYear2026 #HappyNewYear #BreakthroughYear #InnovationAhead #Metrova #NextChapter",
     colors: ["#09090b", "#f59e0b", "#38bdf8"],
+    cta: "Here's to breakthrough milestones together in 2026 — Happy New Year!",
   },
   {
     id: "eid",
@@ -208,6 +211,7 @@ const FESTIVAL_SUB_CHOICES = [
     caption: "🌙 Eid Mubarak to our global community, partners, and friends! Wishing you and your loved ones peace, harmony, good health, and abundant blessings on this joyful occasion. 🕊️✨",
     hashtags: "#EidMubarak #BlessedEid #Eid2026 #BrandGreetings #PeaceAndHarmony #Metrova",
     colors: ["#064e3b", "#d97706", "#fef3c7"],
+    cta: "Eid Mubarak! May this blessed season bring joy, health, and peace to your home.",
   },
   {
     id: "diwali",
@@ -217,6 +221,7 @@ const FESTIVAL_SUB_CHOICES = [
     caption: "✨ Wishing you and your loved ones an auspicious, luminous, and prosperous Diwali! May the divine glow of diyas illuminate your home and business with warmth, boundless joy, and golden success. Happy Diwali from all of us at Metrova! 🪔✨",
     hashtags: "#Diwali2026 #HappyDiwali #FestivalOfLights #LuxuryGreeting #BrandGreeting #Deepavali #Metrova",
     colors: ["#451a03", "#d97706", "#fbbf24"],
+    cta: "Wishing you and your family abundant peace, light, and prosperity this Diwali!",
   },
 ];
 
@@ -308,6 +313,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
     setCaption(sub.caption);
     setHashtags(sub.hashtags);
     setBrandColors(sub.colors);
+    setCta(sub.cta);
     setCreativeStyle("Hyper-realistic Product Photography");
     setSocialFormat("square");
   };

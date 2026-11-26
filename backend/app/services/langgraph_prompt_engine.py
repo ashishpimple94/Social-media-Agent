@@ -225,7 +225,19 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
         recommended_time = "Tuesday at 9:30 AM (Peak professional engagement window)"
         default_cta = f"Discover our latest innovations and connect with {brand} — link in bio!"
 
-    final_cta = user_cta if user_cta else default_cta
+    festive_keywords = ["celebration", "celebrations", "diwali", "festival", "holiday", "harvest", "eid", "christmas", "new year", "loved ones", "prosperity", "gratitude"]
+    user_cta_is_festive = any(k in (user_cta or "").lower() for k in festive_keywords)
+    category_is_festive = category in ["Diwali", "Holi", "Christmas", "New Year", "Eid", "Thanksgiving"]
+
+    if user_cta and user_cta_is_festive and not category_is_festive:
+        logger.info(f"Detected festive CTA leak '{user_cta}' in non-festive category '{category}'. Resetting to category default.")
+        final_cta = default_cta
+    elif user_cta and not user_cta_is_festive and category_is_festive:
+        logger.info(f"Detected corporate CTA in festive category '{category}'. Resetting to festive greeting.")
+        final_cta = default_cta
+    else:
+        final_cta = user_cta if user_cta else default_cta
+
     final_strategy = user_strategy if user_strategy else strategy
 
     return {
@@ -278,6 +290,10 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
 
     if has_rich_user_prompt:
         components.append(clean_user)
+        is_software = any(k in clean_user.lower() for k in ["software", "scheduling", "saas", "dashboard", "app", "feature", "autonomous scheduling"])
+        has_display = any(k in clean_user.lower() for k in ["tablet", "screen", "monitor", "device", "laptop", "display", "hardware", "pedestal"])
+        if is_software and not has_display:
+            components.append("showcased on a sleek modern glassmorphism tablet device standing on polished dark obsidian pedestal, holographic UI calendar wireframe, no people, no face")
         if "8k" not in clean_user.lower() and "photography" not in clean_user.lower():
             components.append("Phase One IQ4 150MP commercial advertising photography, cinematic lighting, razor-sharp detail, no people, zero watermark")
     elif category == "Hiring":

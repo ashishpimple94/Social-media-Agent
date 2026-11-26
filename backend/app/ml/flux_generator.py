@@ -393,16 +393,29 @@ class FluxImageGenerator(ImageGenerator):
         # Deduplicate whitespace
         clean_prompt = re.sub(r'\s+', ' ', clean_prompt).strip()
 
+        lower_prompt = clean_prompt.lower()
+        # Determine if prompt is non-human (tech, software, product, billboard, architecture, festival)
+        is_object_or_tech = any(
+            k in lower_prompt
+            for k in [
+                "software", "scheduling", "dashboard", "product", "billboard", "pedestal",
+                "laptop", "screen", "tablet", "device", "hardware", "architecture", "interior",
+                "lab", "office", "saas", "ui", "diya", "harvest", "cube", "no people"
+            ]
+        )
+        negative_param = ""
+        if is_object_or_tech:
+            negative_param = "&negative=" + urllib.parse.quote("human,woman,man,face,portrait,person,girl,avatar,character,anime,cartoon,3d face,humanoid,eyes")
+
         # Enforce commercial advertising realism & forbid cartoons/anime
-        diffusion_prompt = f"{clean_prompt}, 8k commercial advertising photography, Hasselblad H6D-100c medium format, cinematic lighting, sharp focus, no anime, no cartoon, no 2D drawing, no watermark"
+        diffusion_prompt = f"{clean_prompt}, 8k commercial advertising photography, Hasselblad H6D-100c medium format, cinematic studio lighting, sharp focus, no anime, no cartoon, no 2D drawing, no watermark"
         encoded_prompt = urllib.parse.quote(diffusion_prompt)
         
-        # Pollinations FLUX.1 endpoint: omitting width/height gives free high-detail 768x768 with zero watermarks!
+        # Pollinations FLUX.1 endpoint: prioritize 'flux' (never flux-realism for products/tech to avoid portrait hallucinations)
         candidates = [
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=flux-realism&seed={seed}&nologo=true",
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=flux&seed={seed}&nologo=true",
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=turbo&seed={seed}&nologo=true",
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?seed={seed}&nologo=true",
+            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=flux&seed={seed}&nologo=true{negative_param}",
+            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=turbo&seed={seed}&nologo=true{negative_param}",
+            f"https://image.pollinations.ai/prompt/{encoded_prompt}?seed={seed}&nologo=true{negative_param}",
         ]
 
         for url in candidates:
