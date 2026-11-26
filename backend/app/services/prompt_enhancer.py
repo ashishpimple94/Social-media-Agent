@@ -151,7 +151,6 @@ class PromptEnhancer:
         }
         payload = {
             "model": "openai/gpt-4o-mini",
-            "models": ["openai/gpt-4o-mini", "meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free"],
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},

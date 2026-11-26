@@ -59,9 +59,9 @@ class Settings(BaseSettings):
         default=86400,
         description="Cache expiration time in seconds for seeded generations",
     )
-    LLM_PROVIDER: Literal["builtin", "gemini", "openai", "auto"] = Field(
-        default="gemini",
-        description="Provider for prompt enhancement: gemini, openai, builtin, or auto",
+    LLM_PROVIDER: Literal["builtin", "gemini", "openai", "openrouter", "auto"] = Field(
+        default="openrouter",
+        description="Provider for prompt enhancement: openrouter, gemini, openai, builtin, or auto",
     )
     GEMINI_API_KEY: str | None = Field(
         default=None,
