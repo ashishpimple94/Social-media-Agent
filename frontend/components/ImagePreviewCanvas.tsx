@@ -197,6 +197,30 @@ export function ImagePreviewCanvas({
           </h2>
         </div>
 
+        {/* Quick View Anchors */}
+        <div className="preview-nav-anchors">
+          <button
+            type="button"
+            className="anchor-jump-btn"
+            onClick={() => {
+              document.getElementById("studio-canvas-section")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            <Eye size={13} color="#64748b" />
+            <span>Canvas Viewport</span>
+          </button>
+          <button
+            type="button"
+            className="anchor-jump-btn accent"
+            onClick={() => {
+              document.getElementById("review-mockup-section")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            <Smartphone size={13} color="#ea580c" />
+            <span>Review Post (LinkedIn, IG, FB, X)</span>
+          </button>
+        </div>
+
         {/* Action Buttons Toolbar */}
         {job && currentImageUrl && (
           <div className="preview-actions-bar">
@@ -263,7 +287,7 @@ export function ImagePreviewCanvas({
       </div>
 
       {/* 2. MAIN IMAGE DISPLAY & LOADING SKELETON */}
-      <div className="canvas-display-viewport">
+      <div className="canvas-display-viewport" id="studio-canvas-section">
             {busy ? (
               <div className="generation-skeleton-box">
                 <div className="skeleton-spinner-halo">
@@ -328,7 +352,7 @@ export function ImagePreviewCanvas({
           )}
 
           {/* 4. SOCIAL MEDIA PLATFORM MOCKUP PREVIEW & CAPTION SUITE */}
-          <div className="social-mockup-scroll-frame">
+          <div className="social-mockup-scroll-frame" id="review-mockup-section">
             {(() => {
               const brandName = job?.request?.brand_name?.trim() || "PostPulse AI";
               const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");

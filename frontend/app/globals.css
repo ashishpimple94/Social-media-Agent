@@ -5378,19 +5378,60 @@ html {
   background: #1e293b;
 }
 
+.preview-nav-anchors {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+}
+
+.anchor-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.anchor-jump-btn:hover {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.anchor-jump-btn.accent {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #ffedd5;
+}
+
+.anchor-jump-btn.accent:hover {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
 .canvas-display-viewport {
   background: #ffffff;
   border: 1px solid #f0dfd2;
   border-radius: 16px;
-  min-height: calc(100vh - 220px);
-  height: 100%;
-  flex: 1 1 auto;
+  min-height: 380px;
+  max-height: 480px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
-  padding: 24px;
+  padding: 20px;
   box-sizing: border-box;
   width: 100%;
 }
@@ -5399,7 +5440,8 @@ html {
   width: 100%;
   max-width: 100%;
   height: 100%;
-  min-height: 480px;
+  max-height: 440px;
+  min-height: 340px;
   position: relative;
   border-radius: 12px;
   overflow: hidden;
@@ -5413,7 +5455,7 @@ html {
 .image-hero-asset {
   width: 100%;
   height: 100%;
-  max-height: 78vh;
+  max-height: 440px;
   object-fit: contain;
   display: block;
   border-radius: 12px;
