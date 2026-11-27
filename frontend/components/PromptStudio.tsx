@@ -200,6 +200,182 @@ export function PromptStudio({
 
   return (
     <form className="prompt-studio-form" onSubmit={handleSubmit} noValidate>
+      {/* 1. TOPIC SELECTION (10 Categories) */}
+      <div className="studio-card">
+        <div className="card-header-row">
+          <div className="header-icon-title">
+            <Sparkles size={20} color="#ea580c" />
+            <div>
+              <h3 className="card-title">Select Content Category</h3>
+              <p className="card-desc">{selectedCategory.description}</p>
+            </div>
+          </div>
+          <span className="category-pill-active">{selectedCategory.name}</span>
+        </div>
+
+        {/* 10 Category Tabs */}
+        <div className="category-tabs-grid">
+          {TOPIC_CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory.id === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`category-tab-btn ${isSelected ? "selected" : ""}`}
+                onClick={() => handleSelectCategory(cat)}
+              >
+                <span className="cat-tab-icon">{renderCategoryIcon(cat.id, 16)}</span>
+                <span className="cat-tab-name">{cat.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Subcategories Chips */}
+        <div className="subcategory-section">
+          <label className="input-label-sm">Choose Topic / Theme:</label>
+          <div className="subcategory-chips-wrap">
+            {selectedCategory.subcategories.map((sub) => {
+              const isSelected = selectedSubcategory.id === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  className={`sub-chip-btn ${isSelected ? "selected" : ""}`}
+                  onClick={() => handleSelectSubcategory(sub)}
+                >
+                  <span>{sub.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. SOCIAL MEDIA PLATFORM & ASPECT RATIO */}
+      <div className="studio-card">
+        <div className="card-header-row">
+          <div className="header-icon-title">
+            <SlidersHorizontal size={20} color="#ea580c" />
+            <div>
+              <h3 className="card-title">Social Media Platform & Dimensions</h3>
+              <p className="card-desc">Automatically calibrated aspect ratios for in-feed dwell time.</p>
+            </div>
+          </div>
+          <span className="dimension-badge">
+            {selectedPreset.id === "custom"
+              ? `${customWidth}×${customHeight}px`
+              : `${selectedPreset.width}×${selectedPreset.height}px (${selectedPreset.aspectRatio})`}
+          </span>
+        </div>
+
+        <div className="platform-presets-grid">
+          {PLATFORM_PRESETS.map((preset) => {
+            const isSelected = selectedPreset.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`platform-preset-card ${isSelected ? "selected" : ""}`}
+                onClick={() => setSelectedPreset(preset)}
+              >
+                <div className="preset-top-row">
+                  <span className="preset-icon">{renderPlatformPresetIcon(preset.id, 20)}</span>
+                  <span className="preset-ratio-pill">{preset.aspectRatio}</span>
+                </div>
+                <div className="preset-name">{preset.name}</div>
+                <div className="preset-dims">
+                  {preset.width}×{preset.height}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {selectedPreset.id === "custom" && (
+          <div className="custom-dims-row">
+            <div className="custom-dim-field">
+              <label className="input-label-sm">Width (px):</label>
+              <input
+                type="number"
+                min="256"
+                max="1280"
+                step="64"
+                value={customWidth}
+                onChange={(e) => setCustomWidth(parseInt(e.target.value, 10) || 1024)}
+                className="input-number"
+              />
+            </div>
+            <div className="custom-dim-field">
+              <label className="input-label-sm">Height (px):</label>
+              <input
+                type="number"
+                min="256"
+                max="1280"
+                step="64"
+                value={customHeight}
+                onChange={(e) => setCustomHeight(parseInt(e.target.value, 10) || 1024)}
+                className="input-number"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. STYLE, OBJECTIVE & VARIATIONS */}
+      <div className="studio-card">
+        <div className="grid-3-col">
+          {/* Visual Style */}
+          <div>
+            <label className="input-label-sm">Visual Style:</label>
+            <select
+              value={selectedStyle}
+              onChange={(e) => setSelectedStyle(e.target.value)}
+              className="select-custom"
+            >
+              {VISUAL_STYLES.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.emoji} {st.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Campaign Objective */}
+          <div>
+            <label className="input-label-sm">Campaign Objective:</label>
+            <select
+              value={selectedObjective}
+              onChange={(e) => setSelectedObjective(e.target.value)}
+              className="select-custom"
+            >
+              {CAMPAIGN_OBJECTIVES.map((obj) => (
+                <option key={obj.id} value={obj.id}>
+                  {obj.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Variations Selector */}
+          <div>
+            <label className="input-label-sm">Image Output:</label>
+            <div className="variations-btn-group">
+              {[1, 2, 4].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`btn-variation-opt ${numVariations === v ? "active" : ""}`}
+                  onClick={() => setNumVariations(v)}
+                >
+                  {v} {v === 1 ? "Image" : "Variations"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 4. AI PROMPT ENGINE & TRANSFORM TOOLBAR */}
       <div className="studio-card highlight-border">
         <div className="prompt-header-row">
@@ -483,182 +659,6 @@ export function PromptStudio({
           <span className="guarantee-pill">✓ 100% Brand Color Fidelity</span>
         </div>
       </div>
-      {/* 2. SOCIAL MEDIA PLATFORM & ASPECT RATIO */}
-      <div className="studio-card">
-        <div className="card-header-row">
-          <div className="header-icon-title">
-            <SlidersHorizontal size={20} color="#ea580c" />
-            <div>
-              <h3 className="card-title">Social Media Platform & Dimensions</h3>
-              <p className="card-desc">Automatically calibrated aspect ratios for in-feed dwell time.</p>
-            </div>
-          </div>
-          <span className="dimension-badge">
-            {selectedPreset.id === "custom"
-              ? `${customWidth}×${customHeight}px`
-              : `${selectedPreset.width}×${selectedPreset.height}px (${selectedPreset.aspectRatio})`}
-          </span>
-        </div>
-
-        <div className="platform-presets-grid">
-          {PLATFORM_PRESETS.map((preset) => {
-            const isSelected = selectedPreset.id === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={`platform-preset-card ${isSelected ? "selected" : ""}`}
-                onClick={() => setSelectedPreset(preset)}
-              >
-                <div className="preset-top-row">
-                  <span className="preset-icon">{renderPlatformPresetIcon(preset.id, 20)}</span>
-                  <span className="preset-ratio-pill">{preset.aspectRatio}</span>
-                </div>
-                <div className="preset-name">{preset.name}</div>
-                <div className="preset-dims">
-                  {preset.width}×{preset.height}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {selectedPreset.id === "custom" && (
-          <div className="custom-dims-row">
-            <div className="custom-dim-field">
-              <label className="input-label-sm">Width (px):</label>
-              <input
-                type="number"
-                min="256"
-                max="1280"
-                step="64"
-                value={customWidth}
-                onChange={(e) => setCustomWidth(parseInt(e.target.value, 10) || 1024)}
-                className="input-number"
-              />
-            </div>
-            <div className="custom-dim-field">
-              <label className="input-label-sm">Height (px):</label>
-              <input
-                type="number"
-                min="256"
-                max="1280"
-                step="64"
-                value={customHeight}
-                onChange={(e) => setCustomHeight(parseInt(e.target.value, 10) || 1024)}
-                className="input-number"
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 3. STYLE, OBJECTIVE & VARIATIONS */}
-      <div className="studio-card">
-        <div className="grid-3-col">
-          {/* Visual Style */}
-          <div>
-            <label className="input-label-sm">Visual Style:</label>
-            <select
-              value={selectedStyle}
-              onChange={(e) => setSelectedStyle(e.target.value)}
-              className="select-custom"
-            >
-              {VISUAL_STYLES.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.emoji} {st.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Campaign Objective */}
-          <div>
-            <label className="input-label-sm">Campaign Objective:</label>
-            <select
-              value={selectedObjective}
-              onChange={(e) => setSelectedObjective(e.target.value)}
-              className="select-custom"
-            >
-              {CAMPAIGN_OBJECTIVES.map((obj) => (
-                <option key={obj.id} value={obj.id}>
-                  {obj.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Variations Selector */}
-          <div>
-            <label className="input-label-sm">Image Output:</label>
-            <div className="variations-btn-group">
-              {[1, 2, 4].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={`btn-variation-opt ${numVariations === v ? "active" : ""}`}
-                  onClick={() => setNumVariations(v)}
-                >
-                  {v} {v === 1 ? "Image" : "Variations"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 1. TOPIC SELECTION (10 Categories) */}
-      <div className="studio-card">
-        <div className="card-header-row">
-          <div className="header-icon-title">
-            <Sparkles size={20} color="#ea580c" />
-            <div>
-              <h3 className="card-title">Select Content Category</h3>
-              <p className="card-desc">{selectedCategory.description}</p>
-            </div>
-          </div>
-          <span className="category-pill-active">{selectedCategory.name}</span>
-        </div>
-
-        {/* 10 Category Tabs */}
-        <div className="category-tabs-grid">
-          {TOPIC_CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory.id === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className={`category-tab-btn ${isSelected ? "selected" : ""}`}
-                onClick={() => handleSelectCategory(cat)}
-              >
-                <span className="cat-tab-icon">{renderCategoryIcon(cat.id, 16)}</span>
-                <span className="cat-tab-name">{cat.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Subcategories Chips */}
-        <div className="subcategory-section">
-          <label className="input-label-sm">Choose Topic / Theme:</label>
-          <div className="subcategory-chips-wrap">
-            {selectedCategory.subcategories.map((sub) => {
-              const isSelected = selectedSubcategory.id === sub.id;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  className={`sub-chip-btn ${isSelected ? "selected" : ""}`}
-                  onClick={() => handleSelectSubcategory(sub)}
-                >
-                  <span>{sub.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
     </form>
   );
 }
