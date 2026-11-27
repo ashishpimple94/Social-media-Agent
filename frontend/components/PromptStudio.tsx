@@ -324,42 +324,70 @@ export function PromptStudio({
 
       {/* 3. STYLE, OBJECTIVE & VARIATIONS */}
       <div className="studio-card">
+        <div className="card-header-row">
+          <div className="header-icon-title">
+            <Layers size={20} color="#ea580c" />
+            <div>
+              <h3 className="card-title">Visual Style, Campaign Objective & Output</h3>
+              <p className="card-desc">Fine-tune artistic art direction, viral hook intent, and multi-variation count.</p>
+            </div>
+          </div>
+          <span className="dimension-badge" style={{ background: "#fff7ed", color: "#ea580c", borderColor: "#fed7aa" }}>
+            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.emoji || "🎨"} {selectedStyle}
+          </span>
+        </div>
+
         <div className="grid-3-col">
           {/* Visual Style */}
-          <div>
-            <label className="input-label-sm">Visual Style:</label>
-            <select
-              value={selectedStyle}
-              onChange={(e) => setSelectedStyle(e.target.value)}
-              className="select-custom"
-            >
-              {VISUAL_STYLES.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.emoji} {st.name}
-                </option>
-              ))}
-            </select>
+          <div className="studio-field-box">
+            <label className="input-label-sm">
+              <span className="field-label-icon">🎨</span>
+              <span>Visual Style:</span>
+            </label>
+            <div className="select-wrapper">
+              <select
+                value={selectedStyle}
+                onChange={(e) => setSelectedStyle(e.target.value)}
+                className="select-custom"
+                aria-label="Select Visual Style"
+              >
+                {VISUAL_STYLES.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.emoji} {st.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Campaign Objective */}
-          <div>
-            <label className="input-label-sm">Campaign Objective:</label>
-            <select
-              value={selectedObjective}
-              onChange={(e) => setSelectedObjective(e.target.value)}
-              className="select-custom"
-            >
-              {CAMPAIGN_OBJECTIVES.map((obj) => (
-                <option key={obj.id} value={obj.id}>
-                  {obj.label}
-                </option>
-              ))}
-            </select>
+          <div className="studio-field-box">
+            <label className="input-label-sm">
+              <span className="field-label-icon">🎯</span>
+              <span>Campaign Objective:</span>
+            </label>
+            <div className="select-wrapper">
+              <select
+                value={selectedObjective}
+                onChange={(e) => setSelectedObjective(e.target.value)}
+                className="select-custom"
+                aria-label="Select Campaign Objective"
+              >
+                {CAMPAIGN_OBJECTIVES.map((obj) => (
+                  <option key={obj.id} value={obj.id}>
+                    {obj.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Variations Selector */}
-          <div>
-            <label className="input-label-sm">Image Output:</label>
+          <div className="studio-field-box">
+            <label className="input-label-sm">
+              <span className="field-label-icon">🖼️</span>
+              <span>Image Output:</span>
+            </label>
             <div className="variations-btn-group">
               {[1, 2, 4].map((v) => (
                 <button
@@ -368,7 +396,8 @@ export function PromptStudio({
                   className={`btn-variation-opt ${numVariations === v ? "active" : ""}`}
                   onClick={() => setNumVariations(v)}
                 >
-                  {v} {v === 1 ? "Image" : "Variations"}
+                  <span className="var-opt-num">{v}</span>
+                  <span className="var-opt-text">{v === 1 ? "Image" : "Variations"}</span>
                 </button>
               ))}
             </div>
