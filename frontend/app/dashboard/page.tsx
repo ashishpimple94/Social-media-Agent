@@ -71,12 +71,16 @@ export default function DashboardPage() {
     }
   }, [user, authLoading, router]);
 
-  // Global Ctrl+K shortcut listener
+  // Global Ctrl+K (Command search) and Ctrl+B (Toggle Sidebar) listeners
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandModalOpen((prev) => !prev);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setIsDrawerCollapsed((prev) => !prev);
       }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
@@ -198,50 +202,50 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className={`app-studio-layout ${isDrawerCollapsed ? "drawer-collapsed" : ""}`}>
-      {/* Mobile Drawer Backdrop Overlay */}
-      {!isDrawerCollapsed && (
-        <div
-          className="sidebar-backdrop-mobile"
-          onClick={() => setIsDrawerCollapsed(true)}
-          aria-label="Close sidebar overlay"
-        />
-      )}
-
-      {/* 1. COLLAPSIBLE LEFT DRAWER / SIDEBAR */}
-      <Sidebar
-        activeTab={activeTab === "admin" ? "dashboard" : activeTab}
+    <div className="app-studio-root">
+      {/* 1. Full-Width Unified Enterprise Top Navbar */}
+      <EnterpriseNavbar
+        activeTabTitle={VIEW_TITLES[activeTab].title}
+        activeTabBadge={VIEW_TITLES[activeTab].badge}
+        isDrawerCollapsed={isDrawerCollapsed}
+        onToggleDrawer={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
+        onOpenCommandSearch={() => setIsCommandModalOpen(true)}
+        onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
+        isAdminActive={activeTab === "admin"}
         onSelectTab={(tab) => {
-          setActiveTab(tab);
+          setActiveTab(tab as ExtendedTab);
           refreshSavedCount();
-          if (typeof window !== "undefined" && window.innerWidth <= 768) {
-            setIsDrawerCollapsed(true);
-          }
         }}
-        savedCount={savedCount}
-        isCollapsed={isDrawerCollapsed}
-        onToggleCollapse={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
       />
 
-      {/* 2. MAIN CONTENT AREA */}
-      <div className="studio-main-content">
-        {/* Enterprise Top Navbar */}
-        <EnterpriseNavbar
-          activeTabTitle={VIEW_TITLES[activeTab].title}
-          activeTabBadge={VIEW_TITLES[activeTab].badge}
-          isDrawerCollapsed={isDrawerCollapsed}
-          onToggleDrawer={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
-          onOpenCommandSearch={() => setIsCommandModalOpen(true)}
-          onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
-          isAdminActive={activeTab === "admin"}
+      {/* 2. Workspace Body: Collapsible Drawer + Main Viewport */}
+      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""}`}>
+        {/* Mobile Drawer Backdrop Overlay */}
+        {!isDrawerCollapsed && (
+          <div
+            className="sidebar-backdrop-mobile"
+            onClick={() => setIsDrawerCollapsed(true)}
+            aria-label="Close sidebar overlay"
+          />
+        )}
+
+        {/* Left Collapsible Navigation Drawer */}
+        <Sidebar
+          activeTab={activeTab === "admin" ? "dashboard" : activeTab}
           onSelectTab={(tab) => {
-            setActiveTab(tab as ExtendedTab);
+            setActiveTab(tab);
             refreshSavedCount();
+            if (typeof window !== "undefined" && window.innerWidth <= 768) {
+              setIsDrawerCollapsed(true);
+            }
           }}
+          savedCount={savedCount}
+          isCollapsed={isDrawerCollapsed}
+          onToggleCollapse={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
         />
 
         {/* Dynamic Content Views */}
-        <main style={{ flex: 1, minWidth: 0, paddingBottom: 40 }}>
+        <main className="studio-main-viewport">
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView

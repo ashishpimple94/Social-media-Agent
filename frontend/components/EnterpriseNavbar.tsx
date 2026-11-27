@@ -71,16 +71,31 @@ export function EnterpriseNavbar({
 
   return (
     <header className="enterprise-navbar">
-      {/* Left: Drawer Toggle + Workspace Switcher + Breadcrumb */}
+      {/* Left: Brand Identity + Drawer Toggle + Workspace Switcher + Breadcrumb */}
       <div className="navbar-left-cluster">
+        {/* Unified Top Brand Identity */}
+        <Link href="/dashboard" className="navbar-brand-link" style={{ textDecoration: "none" }}>
+          <div className="brand-icon-gem">
+            <Zap size={18} color="#ffffff" strokeWidth={2.5} />
+          </div>
+          <div className="brand-title-wrap">
+            <span className="brand-title">PostPulse</span>
+            <span className="brand-badge">ENTERPRISE</span>
+          </div>
+        </Link>
+
+        {/* Single Sleek Drawer Toggle Button */}
         <button
           type="button"
           className="btn-nav-drawer-toggle"
           onClick={onToggleDrawer}
-          title={isDrawerCollapsed ? "Expand sidebar drawer" : "Collapse sidebar drawer"}
+          title={isDrawerCollapsed ? "Expand sidebar drawer (Ctrl+B)" : "Collapse sidebar drawer (Ctrl+B)"}
+          aria-label={isDrawerCollapsed ? "Expand sidebar drawer" : "Collapse sidebar drawer"}
         >
           {isDrawerCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
+
+        <span className="navbar-vertical-sep" />
 
         {/* Workspace Switcher */}
         <div className="workspace-switcher-relative">
@@ -189,6 +204,7 @@ export function EnterpriseNavbar({
             type="button"
             className={`btn-admin-console-pill ${isAdminActive ? "active" : ""}`}
             onClick={onToggleAdmin}
+            title="Toggle Enterprise Admin Console"
           >
             <ShieldCheck size={14} />
             <span>Admin</span>
@@ -199,6 +215,7 @@ export function EnterpriseNavbar({
           href="/"
           className="btn-website-ghost"
           style={{ textDecoration: "none" }}
+          title="Visit Public Website"
         >
           <ExternalLink size={14} />
           <span>Website</span>

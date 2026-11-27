@@ -23,6 +23,7 @@ import {
   Bookmark,
   MoreHorizontal,
   Globe,
+  X,
 } from "./Icons";
 
 interface ImagePreviewCanvasProps {
@@ -85,14 +86,63 @@ export function ImagePreviewCanvas({
     }
   };
 
-  const handleDownload = () => {
+  const [downloading, setDownloading] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState(false);
+
+  const handleDownload = async (format: "png" | "jpg" = "png") => {
     if (!currentImageUrl) return;
-    const a = document.createElement("a");
-    a.href = currentImageUrl;
-    a.download = `postpulse_${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    setDownloading(true);
+    try {
+      const response = await fetch(currentImageUrl);
+      const blob = await response.blob();
+
+      let finalBlob = blob;
+      if (format === "jpg") {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = currentImageUrl;
+        await new Promise((res) => {
+          img.onload = res;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || 1024;
+        canvas.height = img.naturalHeight || 1024;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          finalBlob = await new Promise<Blob>((res) => {
+            canvas.toBlob((b) => res(b || blob), "image/jpeg", 0.92);
+          });
+        }
+      }
+
+      const objectUrl = URL.createObjectURL(finalBlob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      const sanitizedTopic = job?.campaign_name
+        ? job.campaign_name.toLowerCase().replace(/[^a-z0-9]/g, "_")
+        : "commercial_creative";
+      a.download = `postpulse_${sanitizedTopic}_${Date.now()}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+      setDownloadSuccess(true);
+      setTimeout(() => setDownloadSuccess(false), 2200);
+    } catch (err) {
+      console.warn("Direct blob download failed, falling back to direct anchor:", err);
+      const a = document.createElement("a");
+      a.href = currentImageUrl;
+      a.download = `postpulse_${Date.now()}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   // Tone caption helper
@@ -181,11 +231,19 @@ export function ImagePreviewCanvas({
 
             <button
               type="button"
-              className="action-btn primary"
-              onClick={handleDownload}
+              className={`action-btn primary ${downloadSuccess ? "success" : ""}`}
+              onClick={() => handleDownload("png")}
+              disabled={downloading}
+              title="Download Lossless 8K PNG"
             >
-              <Download size={14} color="#ffffff" />
-              <span>Download PNG</span>
+              {downloading ? (
+                <span className="spinner-icon-sm" />
+              ) : downloadSuccess ? (
+                <Check size={14} color="#ffffff" />
+              ) : (
+                <Download size={14} color="#ffffff" />
+              )}
+              <span>{downloadSuccess ? "Downloaded ✓" : downloading ? "Saving..." : "Download 8K PNG"}</span>
             </button>
           </div>
         )}
@@ -574,8 +632,9 @@ export function ImagePreviewCanvas({
                 type="button"
                 className="btn-close-modal"
                 onClick={() => setInspectModalOpen(false)}
+                title="Close"
               >
-                ✕
+                <X size={16} />
               </button>
             </div>
             <div className="modal-image-body">
@@ -583,9 +642,41 @@ export function ImagePreviewCanvas({
             </div>
             <div className="modal-footer">
               <span className="modal-meta-info">1024×1024px • 8K Commercial Diffusion</span>
-              <button type="button" className="action-btn primary" onClick={handleDownload}>
-                ⬇️ Download 1024px PNG
-              </button>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="action-btn secondary"
+                  onClick={() => handleDownload("jpg")}
+                  disabled={downloading}
+                  title="Download Web JPG"
+                >
+                  <Download size={14} />
+                  <span>JPG</span>
+                </button>
+                <button
+                  type="button"
+                  className={`action-btn primary ${downloadSuccess ? "success" : ""}`}
+                  onClick={() => handleDownload("png")}
+                  disabled={downloading}
+                >
+                  {downloadSuccess ? (
+                    <>
+                      <Check size={14} color="#ffffff" />
+                      <span>Saved Successfully ✓</span>
+                    </>
+                  ) : downloading ? (
+                    <>
+                      <span className="spinner-icon-sm" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download size={14} color="#ffffff" />
+                      <span>Download 8K PNG</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
