@@ -117,6 +117,7 @@
   align-items: center;
   justify-content: space-between;
   height: 76px;
+  gap: 20px;
 }
 
 .landing-body .logo {
@@ -125,6 +126,8 @@
   gap: 10px;
   font: 800 21px "Bricolage Grotesque", sans-serif;
   letter-spacing: -0.02em;
+  flex-shrink: 0;
+  text-decoration: none;
 }
 
 .landing-body .mark {
@@ -136,6 +139,7 @@
   align-items: center;
   justify-content: center;
   transition: transform 0.25s ease, filter 0.25s ease;
+  flex-shrink: 0;
 }
 
 .landing-body .logo:hover .mark {
@@ -150,21 +154,40 @@
 
 .landing-body .links {
   display: flex;
-  gap: 32px;
-  color: var(--mut);
-  font-size: 15px;
-  font-weight: 500;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.landing-body .links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  color: var(--mut);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap !important;
+  line-height: 1.2;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  letter-spacing: -0.01em;
 }
 
 .landing-body .links a:hover {
   color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .landing-body .nav-right {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 /* Enhanced Studio Button (Sleek Pill, Match Height with Profile Pill) */
@@ -2818,10 +2841,29 @@
 }
 
 /* Cascading Landing Navbar Responsive Rules */
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
   .landing-body .links {
-    gap: 18px !important;
-    font-size: 14px !important;
+    gap: 4px !important;
+  }
+
+  .landing-body .links a {
+    padding: 5px 10px !important;
+    font-size: 13.5px !important;
+  }
+}
+
+@media (max-width: 1120px) {
+  .landing-body nav {
+    gap: 12px !important;
+  }
+
+  .landing-body .links {
+    gap: 2px !important;
+  }
+
+  .landing-body .links a {
+    padding: 5px 8px !important;
+    font-size: 13px !important;
   }
 
   .landing-body .nav-user-name {
