@@ -487,25 +487,46 @@ export function ImagePreviewCanvas({
                   <div className="mockup-header-title">
                     <span className="mockup-live-dot" />
                     <span className="mockup-platform-name">
-                      {activePlatformTab === "instagram" && "Instagram Mobile Feed Preview"}
-                      {activePlatformTab === "facebook" && "Facebook Sponsored Feed Preview"}
-                      {activePlatformTab === "linkedin" && "LinkedIn Professional Post Preview"}
-                      {activePlatformTab === "twitter" && "X (Twitter) Feed Preview"}
+                      {activePlatformTab === "instagram" && "Instagram Feed"}
+                      {activePlatformTab === "facebook" && "Facebook Feed"}
+                      {activePlatformTab === "linkedin" && "LinkedIn Feed"}
+                      {activePlatformTab === "twitter" && "X Feed"}
                     </span>
+                    <div className="mockup-tone-pills">
+                      {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
+                        <button
+                          key={tone}
+                          type="button"
+                          className={`mockup-tone-btn ${activeCaptionTone === tone ? "active" : ""}`}
+                          onClick={() => setActiveCaptionTone(tone)}
+                        >
+                          {tone === "engaging" && "🌟 Engaging"}
+                          {tone === "short" && "⚡ Short"}
+                          {tone === "professional" && "💼 Pro"}
+                          {tone === "emotional" && "❤️ Emotion"}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="btn-back-to-canvas"
+                      onClick={() => handleCopyText(captionText, "caption")}
+                      title="Copy Caption"
+                    >
+                      {copiedState === "caption" ? <Check size={12} color="#16a34a" /> : <Copy size={12} />}
+                      <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
+                    </button>
                     <button
                       type="button"
                       className="btn-back-to-canvas"
                       onClick={() => handleSelectViewTab("image")}
                       title="Return to Raw 8K Image View"
                     >
-                      <Eye size={13} />
-                      <span>Back to 8K Canvas</span>
+                      <Eye size={12} />
+                      <span>8K Canvas</span>
                     </button>
-                    <span className={`review-status-chip ${job ? "live" : "staged"}`}>
-                      {job ? "✓ Live Post Ready" : "⚡ Real-Time Preview"}
-                    </span>
                   </div>
                 </div>
 
@@ -529,7 +550,7 @@ export function ImagePreviewCanvas({
                         </div>
                       </div>
                       <button type="button" className="ig-icon-btn" title="Options">
-                        <MoreHorizontal size={18} color="#262626" />
+                        <MoreHorizontal size={16} color="#262626" />
                       </button>
                     </div>
 
@@ -548,20 +569,20 @@ export function ImagePreviewCanvas({
                           title={isLiked ? "Unlike post" : "Like post"}
                         >
                           <Heart
-                            size={23}
+                            size={18}
                             color={isLiked ? "#ef4444" : "#0f172a"}
                             fill={isLiked ? "#ef4444" : "none"}
                           />
                         </button>
                         <button type="button" className="ig-icon-btn" title="Comment">
-                          <MessageCircle size={22} color="#0f172a" />
+                          <MessageCircle size={18} color="#0f172a" />
                         </button>
                         <button type="button" className="ig-icon-btn" title="Share post">
-                          <Send size={21} color="#0f172a" />
+                          <Send size={17} color="#0f172a" />
                         </button>
                       </div>
                       <button type="button" className="ig-icon-btn" title="Save to collection">
-                        <Bookmark size={22} color="#0f172a" />
+                        <Bookmark size={18} color="#0f172a" />
                       </button>
                     </div>
 
@@ -582,7 +603,7 @@ export function ImagePreviewCanvas({
                     <div className="ig-comments-section">
                       <span className="ig-view-comments">View all {148 + igComments.length - 2} comments</span>
                       <div className="ig-comments-list">
-                        {igComments.map((c, i) => (
+                        {igComments.slice(-1).map((c, i) => (
                           <div key={i} className="ig-comment-item">
                             <span className="ig-bold">{c.user}</span> <span className="ig-comment-text">{c.text}</span>
                           </div>
@@ -761,68 +782,70 @@ export function ImagePreviewCanvas({
           </div>
         )}
 
-        {/* 4. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS (ALWAYS ACCESSIBLE) */}
-        <div className="caption-generator-card">
-          <div className="caption-header-row">
-            <div>
-              <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
-              <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
+        {/* 4. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS (FOR RAW 8K IMAGE CANVAS) */}
+        {activeViewTab === "image" && (
+          <div className="caption-generator-card">
+            <div className="caption-header-row">
+              <div>
+                <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
+                <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
+              </div>
+              <div className="tone-selector-pills">
+                {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
+                    onClick={() => setActiveCaptionTone(tone)}
+                  >
+                    {tone === "engaging" && "🌟 Engaging"}
+                    {tone === "short" && "⚡ Short"}
+                    {tone === "professional" && "💼 Professional"}
+                    {tone === "emotional" && "❤️ Emotional"}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="tone-selector-pills">
-              {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
+
+            {/* Caption Box */}
+            <div className="caption-display-area">
+              <p className="caption-text-body">{getToneCaption()}</p>
+              <div className="caption-actions-row">
                 <button
-                  key={tone}
                   type="button"
-                  className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
-                  onClick={() => setActiveCaptionTone(tone)}
+                  className="btn-copy-chip"
+                  onClick={() => handleCopyText(getToneCaption(), "caption")}
                 >
-                  {tone === "engaging" && "🌟 Engaging"}
-                  {tone === "short" && "⚡ Short"}
-                  {tone === "professional" && "💼 Professional"}
-                  {tone === "emotional" && "❤️ Emotional"}
+                  {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                  <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
                 </button>
-              ))}
+              </div>
             </div>
-          </div>
 
-          {/* Caption Box */}
-          <div className="caption-display-area">
-            <p className="caption-text-body">{getToneCaption()}</p>
-            <div className="caption-actions-row">
-              <button
-                type="button"
-                className="btn-copy-chip"
-                onClick={() => handleCopyText(getToneCaption(), "caption")}
-              >
-                {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
-              </button>
+            {/* Hashtags Bar */}
+            <div className="hashtags-display-area">
+              <label className="input-label-sm">Curated High-Reach Hashtags:</label>
+              <div className="hashtags-flex-row">
+                <span className="hashtags-text-inline">
+                  {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
+                </span>
+                <button
+                  type="button"
+                  className="btn-copy-chip"
+                  onClick={() =>
+                    handleCopyText(
+                      job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
+                      "hashtags"
+                    )
+                  }
+                >
+                  {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                  <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
+                </button>
+              </div>
             </div>
           </div>
-
-          {/* Hashtags Bar */}
-          <div className="hashtags-display-area">
-            <label className="input-label-sm">Curated High-Reach Hashtags:</label>
-            <div className="hashtags-flex-row">
-              <span className="hashtags-text-inline">
-                {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
-              </span>
-              <button
-                type="button"
-                className="btn-copy-chip"
-                onClick={() =>
-                  handleCopyText(
-                    job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
-                    "hashtags"
-                  )
-                }
-              >
-                {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        )}
 
       {/* 6. INSPECT FULLSCREEN MODAL */}
       {inspectModalOpen && currentImageUrl && (
