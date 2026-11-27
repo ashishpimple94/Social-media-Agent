@@ -125,7 +125,7 @@ export function AuthModal() {
               <span className="brand-name" style={{ fontSize: 14 }}>
                 POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI <span className="beta-badge">Agent v2</span>
               </span>
-              <span className="brand-tagline" style={{ display: "block" }}>Autonomous Social Media Agent by Metrova</span>
+              <span className="brand-tagline" style={{ display: "block" }}>Autonomous Social Intelligence</span>
             </div>
           </div>
           <button

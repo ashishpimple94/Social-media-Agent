@@ -388,9 +388,8 @@ export function PromptStudio({
           </div>
           <div className="prompt-header-meta">
             <div
-              className={`prompt-strength-badge ${
-                promptStrength.score >= 80 ? "high" : promptStrength.score >= 50 ? "medium" : "low"
-              }`}
+              className={`prompt-strength-badge ${promptStrength.score >= 80 ? "high" : promptStrength.score >= 50 ? "medium" : "low"
+                }`}
               title="Evaluates studio lighting, camera specs, composition, and detail richness"
             >
               <span className="strength-dot" />

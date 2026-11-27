@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
+import { PostPulseMarkSVG } from "./BrandLogo";
 import {
   LinkedInGlyph,
   InstagramGlyph,
@@ -69,7 +70,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     visualImpact: "98/100",
     linkedin: {
       headline:
-        "This Thanksgiving, a humble thank you to the global clients and partners who build with Metrova every single day. Here is what gratitude in enterprise looks like.",
+        "This Thanksgiving, a humble thank you to the global clients and partners who build with PostPulse AI every single day. Here is what gratitude in enterprise looks like.",
       image: "/images/thanksgiving_verified.png",
       reactions: "612",
       comments: "44",
@@ -78,10 +79,10 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "SEASON'S GREETINGS",
       overlayTitle: "Grateful For Our Journey Together",
       image: "/images/thanksgiving_verified.png",
-      author: "metrova.ai",
+      author: "postpulse.ai",
       caption:
-        "Grateful today and every single day for this incredible community! ✨ To our clients, partners, and creators worldwide — thank you for trusting Metrova to power your creative vision.",
-      tags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #MetrovaAI",
+        "Grateful today and every single day for this incredible community! ✨ To our clients, partners, and creators worldwide — thank you for trusting PostPulse AI to power your creative vision.",
+      tags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #PostPulseAI",
       likes: "1,492",
     },
     facebook: {
@@ -112,7 +113,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "FESTIVE CELEBRATION",
       overlayTitle: "Happy Diwali • Lights & Joy",
       image: "/images/test_diwali_text.png",
-      author: "metrova.ai",
+      author: "postpulse.ai",
       caption:
         "Light up your festive moments with handcrafted artisan brews & festive confectionery. Special holiday gift boxes now shipping worldwide. 🪔✨",
       tags: "#HappyDiwali #FestivalOfLights #Diwali2026 #ArtisanCraft #PostPulseAI",
@@ -146,7 +147,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "WE ARE HIRING",
       overlayTitle: "Senior AI Engineer • Bangalore",
       image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
-      author: "metrova.careers",
+      author: "postpulse.careers",
       caption:
         "Ready to build the future of agentic AI? We are hiring Senior AI Engineers in Bangalore. Work with SOTA diffusion models, autonomous swarms, and massive scale.",
       tags: "#AIEngineer #BangaloreTech #GenAI #TechCareers #Bengaluru",
@@ -180,7 +181,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "IMMERSIVE 3D DISPLAY",
       overlayTitle: "Live in Times Square",
       image: "/images/2c7212441a2f48119627f20a2869aaba.png",
-      author: "metrova.studios",
+      author: "postpulse.studios",
       caption:
         "Stop the scroll in real life. Our 3D curved digital billboard is now live in Times Square & Shibuya. Real-time generative diffusion in public spaces.",
       tags: "#3DBillboard #OOH #DigitalBillboard #TimesSquare #NYC",
@@ -321,64 +322,47 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 10,
-            marginBottom: 12,
+            gap: 12,
+            marginBottom: 16,
             alignSelf: "flex-start",
             textDecoration: "none",
           }}
         >
           <div
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: "linear-gradient(135deg, #ea580c, #dc2626)",
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.3)",
               flexShrink: 0,
             }}
           >
-            <span style={{ color: "#fff", fontWeight: 900, fontSize: "1rem" }}>⚡</span>
+            <PostPulseMarkSVG size={36} strokeColor="#FF7A2E" />
           </div>
           <div>
             <span
               style={{
                 display: "block",
                 fontFamily: "var(--font-heading)",
-                fontSize: "1.1rem",
+                fontSize: "1.25rem",
                 fontWeight: 800,
                 color: "#1d140e",
-                lineHeight: 1.2,
+                lineHeight: 1.15,
+                letterSpacing: "-0.02em",
               }}
             >
-              PostPulse AI{" "}
-              <span
-                style={{
-                  fontSize: "0.65rem",
-                  background: "rgba(245, 166, 35, 0.2)",
-                  color: "#b45309",
-                  padding: "1px 6px",
-                  borderRadius: 999,
-                  fontWeight: 700,
-                  marginLeft: 4,
-                }}
-              >
-                Enterprise v2.4
-              </span>
+              POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI
             </span>
             <span
               style={{
                 display: "block",
-                fontSize: "0.66rem",
+                fontSize: "0.68rem",
                 fontWeight: 600,
                 color: "#8c7a6e",
-                letterSpacing: "0.04em",
+                letterSpacing: "0.06em",
                 textTransform: "uppercase",
               }}
             >
-              Autonomous Social Intelligence by Metrova
+              Autonomous Social Intelligence
             </span>
           </div>
         </Link>
@@ -430,7 +414,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               <p style={{ fontSize: "0.72rem", color: "#8c7a6e", margin: "2px 0 0" }}>
                 {mode === "login"
                   ? "Access your autonomous multi-platform workspace"
-                  : "Start orchestrating social media campaigns with Metrova"}
+                  : "Start orchestrating social media campaigns with PostPulse AI"}
               </p>
             </div>
           </div>
@@ -474,7 +458,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             <button
               type="button"
               onClick={() => {
-                setEmail("creator@metrova.ai");
+                setEmail("creator@postpulse.ai");
                 setPassword("creator123");
                 setMode("login");
               }}
@@ -838,7 +822,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             )}
 
             <div style={{ textAlign: "center", marginTop: 2, fontSize: "0.66rem", color: "#a8998e" }}>
-              A product of <strong style={{ color: "#1d140e" }}>METROVA</strong> • Autonomous Social Intelligence
+              Enterprise Autonomous Social Intelligence • 8K AI Creative Suite
             </div>
           </div>
         </div>
@@ -964,12 +948,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                         fontSize: "0.68rem",
                       }}
                     >
-                      M
+                      P
                     </div>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
                         <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", lineHeight: 1.1 }}>
-                          Metrova
+                          PostPulse AI
                         </span>
                         <span style={{ fontSize: "0.58rem", color: "#64748b" }}>• 1st</span>
                       </div>
@@ -1009,7 +993,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">METROVA</div>
+                  <div className="auth-logo-badge">POSTPULSE</div>
                 </div>
 
                 <div
@@ -1102,7 +1086,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">METROVA</div>
+                  <div className="auth-logo-badge">POSTPULSE</div>
                   <div
                     style={{
                       position: "absolute",
@@ -1180,7 +1164,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     </div>
                     <div>
                       <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", display: "block", lineHeight: 1.1 }}>
-                        Metrova
+                        PostPulse AI
                       </span>
                       <div style={{ fontSize: "0.55rem", color: "#64748b", display: "flex", alignItems: "center", gap: 2 }}>
                         <span>Sponsored</span>
@@ -1204,7 +1188,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">METROVA</div>
+                  <div className="auth-logo-badge">POSTPULSE</div>
                 </div>
 
                 <div
@@ -1219,7 +1203,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 >
                   <div>
                     <span style={{ fontSize: "0.52rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", display: "block" }}>
-                      METROVA.AI
+                      POSTPULSE.AI
                     </span>
                     <span style={{ fontSize: "0.6rem", fontWeight: 700, color: "#0f172a" }}>
                       Autonomous AI Creative

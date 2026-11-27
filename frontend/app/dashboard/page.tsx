@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
 import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
@@ -26,8 +26,15 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  // Active view state (defaults to Overview Dashboard)
-  const [activeTab, setActiveTab] = useState<ExtendedTab>("dashboard");
+  const searchParams = useSearchParams();
+
+  // Active view state (supports ?tab=create or ?tab=dashboard, defaults to dashboard)
+  const initialTab = (searchParams?.get("tab") as ExtendedTab) || "dashboard";
+  const [activeTab, setActiveTab] = useState<ExtendedTab>(
+    ["dashboard", "create", "library", "history", "saved", "templates", "brandkit", "settings", "admin"].includes(initialTab)
+      ? initialTab
+      : "dashboard"
+  );
 
   // Left Drawer collapsible state
   const [isDrawerCollapsed, setIsDrawerCollapsed] = useState<boolean>(false);
@@ -284,11 +291,11 @@ export default function DashboardPage() {
             />
           )}
 
-          {/* VIEW 1: 2-COLUMN CREATION WORKSPACE */}
+          {/* VIEW 1: 2-COLUMN CREATION WORKSPACE (100% Full Viewport Canvas) */}
           {activeTab === "create" && (
             <div className="studio-workspace-split">
               {/* Left Panel: Prompt and Generation Controls */}
-              <div>
+              <div style={{ width: "100%", minWidth: 0 }}>
                 <PromptStudio
                   onSubmit={generate}
                   busy={busy}
@@ -299,7 +306,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Right Panel: Image Preview Canvas & Social Mockups */}
-              <div>
+              <div style={{ width: "100%", minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
                 <ImagePreviewCanvas
                   job={job}
                   busy={busy}
