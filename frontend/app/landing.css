@@ -140,7 +140,7 @@
 
 .landing-body .logo:hover .mark {
   transform: scale(1.08);
-  filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.5));
+  filter: drop-shadow(0 0 12px rgba(255, 122, 46, 0.5));
 }
 
 .landing-body .logo small {

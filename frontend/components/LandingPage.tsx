@@ -447,9 +447,8 @@ export function LandingPage() {
                 <PostPulseMarkSVG size={32} />
               </span>
               <span className="logo-text">
-                POST<span style={{ color: "#4ADE80" }}>PULSE</span> <span style={{ fontSize: "0.85em", opacity: 0.9 }}>AI</span>
+                POST<span style={{ color: "#FF7A2E" }}>PULSE</span> <span style={{ fontSize: "0.85em", opacity: 0.9 }}>AI</span>
               </span>
-              <small>by Metrova</small>
             </Link>
 
             <div className="links">
@@ -1697,7 +1696,7 @@ export function LandingPage() {
                   <PostPulseMarkSVG size={28} />
                 </span>
                 <span className="logo-text">
-                  POST<span style={{ color: "#4ADE80" }}>PULSE</span> AI
+                  POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI
                 </span>
                 <small style={{ color: "#94a3b8" }}>by Metrova</small>
               </Link>

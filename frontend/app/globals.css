@@ -4360,7 +4360,7 @@ html {
 
 .navbar-brand-link:hover .brand-icon-gem {
   transform: scale(1.08);
-  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.45));
+  filter: drop-shadow(0 0 10px rgba(255, 122, 46, 0.45));
 }
 
 .brand-title-row {

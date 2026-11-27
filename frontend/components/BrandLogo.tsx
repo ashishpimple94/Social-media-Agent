@@ -52,7 +52,7 @@ interface BrandLogoProps {
 export function PostPulseMarkSVG({
   size = 24,
   color,
-  strokeColor = "#4ADE80",
+  strokeColor = "#FF7A2E",
   dotColor = "#FF7A6E",
   className = "",
   style = {},
@@ -107,7 +107,7 @@ export function PostPulseFullLogoSVG({
   height = 30,
   width,
   postColor = "#FFFFFF",
-  pulseColor = "#4ADE80",
+  pulseColor = "#FF7A2E",
   dotColor = "#FF7A6E",
   className = "",
   style = {},
@@ -169,7 +169,7 @@ export function PostPulseFullLogoSVG({
   );
 }
 
-export function MetrovaMarkSVG({ size = 24, color = "#4ADE80" }: { size?: number; color?: string }) {
+export function MetrovaMarkSVG({ size = 24, color = "#FF7A2E" }: { size?: number; color?: string }) {
   return <PostPulseMarkSVG size={size} strokeColor={color} />;
 }
 

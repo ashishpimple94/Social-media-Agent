@@ -80,7 +80,7 @@ export function EnterpriseNavbar({
           </div>
           <div className="brand-title-wrap">
             <span className="brand-title">
-              POST<span style={{ color: "#4ADE80" }}>PULSE</span>
+              POST<span style={{ color: "#FF7A2E" }}>PULSE</span>
             </span>
             <span className="brand-badge">ENTERPRISE</span>
           </div>
