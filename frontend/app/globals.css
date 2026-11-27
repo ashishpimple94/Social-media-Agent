@@ -4743,14 +4743,34 @@ html {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 16px;
-  gap: 12px;
+  margin-bottom: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .header-icon-title {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  flex: 1 1 auto;
+  min-width: 200px;
+}
+
+.dimension-badge,
+.style-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #fed7aa;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(234, 88, 12, 0.08);
 }
 
 .card-icon {
@@ -4949,16 +4969,60 @@ html {
 
 .grid-3-col {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
   align-items: start;
 }
 
 @media (max-width: 980px) {
   .grid-3-col {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
   }
+}
+
+/* SECTION 3: STYLE, OBJECTIVE & VARIATIONS RESPONSIVE CONTAINER */
+.style-objective-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.style-objective-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 520px) {
+  .style-objective-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.variations-full-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.variations-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.variations-summary-tag {
+  font-size: 0.70rem;
+  font-weight: 700;
+  color: #ea580c;
+  background: #fff7ed;
+  border: 1px solid #ffedd5;
+  padding: 2px 7px;
+  border-radius: 6px;
 }
 
 .studio-field-box {
@@ -5046,13 +5110,14 @@ html {
 
 .variations-btn-group {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   background: #f1f5f9;
-  padding: 3px;
+  padding: 4px;
   border: 1.5px solid #cbd5e1;
   border-radius: 10px;
   height: 42px;
   box-sizing: border-box;
+  width: 100%;
 }
 
 .btn-variation-opt {
@@ -5060,12 +5125,12 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
+  gap: 5px;
+  padding: 0 10px;
   background: transparent;
   border: none;
   border-radius: 7px;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #64748b;
   cursor: pointer;

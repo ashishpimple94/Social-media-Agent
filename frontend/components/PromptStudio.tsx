@@ -324,7 +324,7 @@ export function PromptStudio({
 
       {/* 3. STYLE, OBJECTIVE & VARIATIONS */}
       <div className="studio-card">
-        <div className="card-header-row">
+        <div className="card-header-row style-header-row">
           <div className="header-icon-title">
             <Layers size={20} color="#ea580c" />
             <div>
@@ -332,62 +332,70 @@ export function PromptStudio({
               <p className="card-desc">Fine-tune artistic art direction, viral hook intent, and multi-variation count.</p>
             </div>
           </div>
-          <span className="dimension-badge" style={{ background: "#fff7ed", color: "#ea580c", borderColor: "#fed7aa" }}>
-            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.emoji || "🎨"} {selectedStyle}
+          <span className="style-live-chip">
+            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.emoji || "🎨"}{" "}
+            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.name || selectedStyle}
           </span>
         </div>
 
-        <div className="grid-3-col">
-          {/* Visual Style */}
-          <div className="studio-field-box">
-            <label className="input-label-sm">
-              <span className="field-label-icon">🎨</span>
-              <span>Visual Style:</span>
-            </label>
-            <div className="select-wrapper">
-              <select
-                value={selectedStyle}
-                onChange={(e) => setSelectedStyle(e.target.value)}
-                className="select-custom"
-                aria-label="Select Visual Style"
-              >
-                {VISUAL_STYLES.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.emoji} {st.name}
-                  </option>
-                ))}
-              </select>
+        <div className="style-objective-container">
+          <div className="style-objective-row">
+            {/* Visual Style */}
+            <div className="studio-field-box">
+              <label className="input-label-sm">
+                <span className="field-label-icon">🎨</span>
+                <span>Visual Style:</span>
+              </label>
+              <div className="select-wrapper">
+                <select
+                  value={selectedStyle}
+                  onChange={(e) => setSelectedStyle(e.target.value)}
+                  className="select-custom"
+                  aria-label="Select Visual Style"
+                >
+                  {VISUAL_STYLES.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.emoji} {st.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Campaign Objective */}
+            <div className="studio-field-box">
+              <label className="input-label-sm">
+                <span className="field-label-icon">🎯</span>
+                <span>Campaign Objective:</span>
+              </label>
+              <div className="select-wrapper">
+                <select
+                  value={selectedObjective}
+                  onChange={(e) => setSelectedObjective(e.target.value)}
+                  className="select-custom"
+                  aria-label="Select Campaign Objective"
+                >
+                  {CAMPAIGN_OBJECTIVES.map((obj) => (
+                    <option key={obj.id} value={obj.id}>
+                      {obj.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Campaign Objective */}
-          <div className="studio-field-box">
-            <label className="input-label-sm">
-              <span className="field-label-icon">🎯</span>
-              <span>Campaign Objective:</span>
-            </label>
-            <div className="select-wrapper">
-              <select
-                value={selectedObjective}
-                onChange={(e) => setSelectedObjective(e.target.value)}
-                className="select-custom"
-                aria-label="Select Campaign Objective"
-              >
-                {CAMPAIGN_OBJECTIVES.map((obj) => (
-                  <option key={obj.id} value={obj.id}>
-                    {obj.label}
-                  </option>
-                ))}
-              </select>
+          {/* Variations Selector (Dedicated Full-Width Row) */}
+          <div className="variations-full-field">
+            <div className="variations-header-row">
+              <label className="input-label-sm">
+                <span className="field-label-icon">🖼️</span>
+                <span>Image Output:</span>
+              </label>
+              <span className="variations-summary-tag">
+                {numVariations} {numVariations === 1 ? "Diffusion Asset" : "Variations Generated"}
+              </span>
             </div>
-          </div>
-
-          {/* Variations Selector */}
-          <div className="studio-field-box">
-            <label className="input-label-sm">
-              <span className="field-label-icon">🖼️</span>
-              <span>Image Output:</span>
-            </label>
             <div className="variations-btn-group">
               {[1, 2, 4].map((v) => (
                 <button
