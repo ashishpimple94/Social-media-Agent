@@ -148,9 +148,10 @@ export function EnterpriseNavbar({
           type="button"
           className="quick-search-trigger-btn"
           onClick={onOpenCommandSearch}
+          title="Quick search topics, prompts, templates (Ctrl+K)"
         >
           <Search size={15} color="#94a3b8" />
-          <span className="search-placeholder">Quick search topics, prompts, templates...</span>
+          <span className="search-placeholder">Quick search topics, prompts...</span>
           <span className="shortcut-pill">
             <Command size={11} /> K
           </span>
@@ -160,7 +161,7 @@ export function EnterpriseNavbar({
       {/* Right: Telemetry, Notifications, Admin, Website & UserNav */}
       <div className="navbar-right-cluster">
         {/* Engine Status Pill */}
-        <div className="nav-engine-pill" title="Gateway: OpenRouter (441 models) + FLUX.1 Diffusion">
+        <div className="nav-engine-pill" title="Gateway: OpenRouter (441 models) + FLUX.1 Diffusion · 8K">
           <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
           <span className="nav-engine-text">OpenRouter 8K · 32ms</span>
         </div>
@@ -207,7 +208,7 @@ export function EnterpriseNavbar({
             title="Toggle Enterprise Admin Console"
           >
             <ShieldCheck size={14} />
-            <span>Admin</span>
+            <span className="nav-btn-label">Admin</span>
           </button>
         )}
 
@@ -218,7 +219,7 @@ export function EnterpriseNavbar({
           title="Visit Public Website"
         >
           <ExternalLink size={14} />
-          <span>Website</span>
+          <span className="nav-btn-label">Website</span>
         </Link>
 
         <UserNav onSelectTab={onSelectTab} />
