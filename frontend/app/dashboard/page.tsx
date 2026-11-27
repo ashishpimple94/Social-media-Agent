@@ -83,6 +83,18 @@ export default function DashboardPage() {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
+  // Responsive Drawer: auto-collapse sidebar on smaller screens (<= 1024px)
+  useEffect(() => {
+    const handleResize = () => {
+      if (typeof window !== "undefined" && window.innerWidth <= 1024) {
+        setIsDrawerCollapsed(true);
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   // History hook
   const {
     history,
@@ -187,12 +199,24 @@ export default function DashboardPage() {
 
   return (
     <div className={`app-studio-layout ${isDrawerCollapsed ? "drawer-collapsed" : ""}`}>
+      {/* Mobile Drawer Backdrop Overlay */}
+      {!isDrawerCollapsed && (
+        <div
+          className="sidebar-backdrop-mobile"
+          onClick={() => setIsDrawerCollapsed(true)}
+          aria-label="Close sidebar overlay"
+        />
+      )}
+
       {/* 1. COLLAPSIBLE LEFT DRAWER / SIDEBAR */}
       <Sidebar
         activeTab={activeTab === "admin" ? "dashboard" : activeTab}
         onSelectTab={(tab) => {
           setActiveTab(tab);
           refreshSavedCount();
+          if (typeof window !== "undefined" && window.innerWidth <= 768) {
+            setIsDrawerCollapsed(true);
+          }
         }}
         savedCount={savedCount}
         isCollapsed={isDrawerCollapsed}

@@ -6,11 +6,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
 import {
-  LinkedInIcon,
-  InstagramIcon,
-  FacebookIcon,
-  TelegramIcon,
-} from "./SocialIcons";
+  LinkedInGlyph,
+  InstagramGlyph,
+  FacebookGlyph,
+  TwitterXGlyph,
+  Heart,
+  MessageCircle,
+  Send,
+  Repeat,
+  ThumbsUp,
+  Bookmark,
+  MoreHorizontal,
+  Globe,
+  Sparkles,
+  ShieldCheck,
+} from "./Icons";
 
 interface AvirAuthSplitProps {
   initialMode?: "login" | "signup";
@@ -21,9 +31,14 @@ interface CampaignPreset {
   tagLabel: string;
   command: string;
   prompt: string;
+  metricScore: string;
+  tone: string;
+  visualImpact: string;
   linkedin: {
     headline: string;
     image: string;
+    reactions: string;
+    comments: string;
   };
   instagram: {
     overlayTag: string;
@@ -32,113 +47,152 @@ interface CampaignPreset {
     author: string;
     caption: string;
     tags: string;
+    likes: string;
   };
   facebook: {
-    network: "Facebook" | "Telegram";
-    text: string;
-    status: string;
+    headline: string;
+    image: string;
+    cta: string;
+    reactions: string;
+    shares: string;
   };
 }
 
 const CAMPAIGN_PRESETS: CampaignPreset[] = [
   {
-    id: "diwali",
-    tagLabel: "Diwali offer, cafe",
-    command: "/festive",
-    prompt: "Diwali festive offer, artisan cafe 40% discount hampers",
-    linkedin: {
-      headline:
-        "This festive season, celebrate artisan coffee crafted to perfection. Warmest Diwali wishes to our cafe partners and guests across the globe.",
-      image: "/images/test_diwali_text.png",
-    },
-    instagram: {
-      overlayTag: "FESTIVE CELEBRATION",
-      overlayTitle: "Warm Diwali Vibes",
-      image: "/images/test_diwali_text.png",
-      author: "yourbrand",
-      caption:
-        "Light up your festive moments with handcrafted artisan brews & festive confectionery. Special holiday boxes now available. 🪔✨",
-      tags: "#DiwaliCelebration #ArtisanCafe #FestiveVibes #PostPulseAI",
-    },
-    facebook: {
-      network: "Facebook",
-      text: "Celebrate the Festival of Lights with our special festive blend. Enjoy complimentary tasting boxes all week! 🪔",
-      status: "All checks passed",
-    },
-  },
-  {
     id: "thanksgiving",
-    tagLabel: "Thanksgiving thank-you",
+    tagLabel: "Thanksgiving gratitude",
     command: "/festive",
-    prompt: "Thanksgiving, thank our customers",
+    prompt: "Prestigious luxury commercial Thanksgiving brand appreciation visual, elegant warm metallic gold script headline typography 'Grateful For Our Journey Together', warm autumn harvest aesthetic with glowing candlelight, rustic mahogany studio table, delicate organic maple leaves, soft golden hour rim illumination, Hasselblad 100MP commercial studio photography, 8k resolution",
+    metricScore: "99.4%",
+    tone: "Prestigious Gratitude",
+    visualImpact: "98/100",
     linkedin: {
       headline:
-        "This Thanksgiving, a simple thank you to the customers who trusted us this year. Here are three things you taught us along the way.",
-      image: "/images/thanksgiving_thankyou_card.png",
+        "This Thanksgiving, a humble thank you to the global clients and partners who build with Metrova every single day. Here is what gratitude in enterprise looks like.",
+      image: "/images/thanksgiving_verified.png",
+      reactions: "612",
+      comments: "44",
     },
     instagram: {
       overlayTag: "SEASON'S GREETINGS",
-      overlayTitle: "Grateful for you",
-      image: "/images/thanksgiving_thankyou_card.png",
-      author: "yourbrand",
+      overlayTitle: "Grateful For Our Journey Together",
+      image: "/images/thanksgiving_verified.png",
+      author: "metrova.ai",
       caption:
-        "This Thanksgiving we are grateful for every one of you. Thank you for being part of our story this year.",
-      tags: "#Thanksgiving #Grateful #ThankYou",
+        "Grateful today and every single day for this incredible community! ✨ To our clients, partners, and creators worldwide — thank you for trusting Metrova to power your creative vision.",
+      tags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #MetrovaAI",
+      likes: "1,492",
     },
     facebook: {
-      network: "Facebook",
-      text: "Happy Thanksgiving from all of us! Thank you for being part of our story this year.",
-      status: "All checks passed",
+      headline:
+        "Wishing our worldwide community of creators a warm, luminous, and blessed Thanksgiving season. Thank you for shaping the future with us.",
+      image: "/images/thanksgiving_verified.png",
+      cta: "Read Message",
+      reactions: "1.8K",
+      shares: "76",
+    },
+  },
+  {
+    id: "diwali",
+    tagLabel: "Diwali festive offer",
+    command: "/festive",
+    prompt: "Luxury Diwali celebration visual, glowing brass diyas, warm golden illumination, artisanal confectionery hampers, delicate marigold blossoms, 8K ultra realism, commercial studio art direction",
+    metricScore: "99.8%",
+    tone: "Festive & Radiant",
+    visualImpact: "99/100",
+    linkedin: {
+      headline:
+        "This festive season, celebrate craftsmanship and light. Warmest Diwali wishes to our global partners, customers, and team members across the globe.",
+      image: "/images/test_diwali_text.png",
+      reactions: "740",
+      comments: "58",
+    },
+    instagram: {
+      overlayTag: "FESTIVE CELEBRATION",
+      overlayTitle: "Happy Diwali • Lights & Joy",
+      image: "/images/test_diwali_text.png",
+      author: "metrova.ai",
+      caption:
+        "Light up your festive moments with handcrafted artisan brews & festive confectionery. Special holiday gift boxes now shipping worldwide. 🪔✨",
+      tags: "#HappyDiwali #FestivalOfLights #Diwali2026 #ArtisanCraft #PostPulseAI",
+      likes: "2,840",
+    },
+    facebook: {
+      headline:
+        "Celebrate the Festival of Lights with our special festive collection. Enjoy complimentary worldwide priority shipping all week! 🪔",
+      image: "/images/test_diwali_text.png",
+      cta: "Explore Gift Boxes",
+      reactions: "2.3K",
+      shares: "128",
     },
   },
   {
     id: "hiring",
     tagLabel: "AI Engineer, Bangalore",
     command: "/hiring",
-    prompt: "Senior AI Engineer in Bangalore, GenAI & Agent workflows",
+    prompt: "Ultra-modern Bangalore AI engineering lab, floor-to-ceiling glass architecture, glowing holographic neural network blueprints, sleek titanium workstations, cinematic volumetric lighting, 8k commercial photography",
+    metricScore: "98.9%",
+    tone: "Visionary Tech",
+    visualImpact: "97/100",
     linkedin: {
       headline:
-        "We're expanding our AI Core Team in Bangalore! We're hiring a Senior AI Engineer to build cutting-edge autonomous generative models and agent workflows.",
+        "We're expanding our Autonomous AI Core Team in Bangalore! We are hiring Senior AI Engineers & Research Scientists to build multi-agent generative systems.",
       image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
+      reactions: "895",
+      comments: "112",
     },
     instagram: {
       overlayTag: "WE ARE HIRING",
-      overlayTitle: "AI Engineer • Bangalore",
+      overlayTitle: "Senior AI Engineer • Bangalore",
       image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
-      author: "metrova.ai",
+      author: "metrova.careers",
       caption:
-        "Ready to build the future of agentic AI? We are hiring Senior AI Engineers in Bangalore. Work with state-of-the-art LLMs, multi-agent swarms, and high-scale infra.",
+        "Ready to build the future of agentic AI? We are hiring Senior AI Engineers in Bangalore. Work with SOTA diffusion models, autonomous swarms, and massive scale.",
       tags: "#AIEngineer #BangaloreTech #GenAI #TechCareers #Bengaluru",
+      likes: "1,980",
     },
     facebook: {
-      network: "Facebook",
-      text: "We're hiring Senior AI Engineers for our Bangalore R&D center! Come build next-generation autonomous AI platforms with Metrova.",
-      status: "All checks passed",
+      headline:
+        "Join the team shaping autonomous social media intelligence. Our Bangalore R&D center is hiring top-tier AI Engineers and Research Scientists.",
+      image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
+      cta: "Apply for Role",
+      reactions: "1.2K",
+      shares: "88",
     },
   },
   {
     id: "billboard",
-    tagLabel: "3D Billboard",
+    tagLabel: "3D Billboard, Times Sq",
     command: "/billboard",
-    prompt: "3D anamorphic curved digital screen, Times Square",
+    prompt: "3D anamorphic curved digital billboard screen in Times Square, hyper-realistic depth illusions, vibrant twilight reflections, cinematic crowd perspective, commercial broadcast grade 8K",
+    metricScore: "99.2%",
+    tone: "Iconic & Immersive",
+    visualImpact: "98/100",
     linkedin: {
       headline:
-        "Traditional billboards are static. Next-generation 3D anamorphic curved screens achieve 4.8x higher eyeball conversion. Here's our launch.",
+        "Traditional billboards are flat. Next-generation 3D anamorphic curved screens achieve 4.8x higher dwell time. Here is our Times Square deployment.",
       image: "/images/2c7212441a2f48119627f20a2869aaba.png",
+      reactions: "1,240",
+      comments: "96",
     },
     instagram: {
       overlayTag: "IMMERSIVE 3D DISPLAY",
-      overlayTitle: "Live in Times Sq",
+      overlayTitle: "Live in Times Square",
       image: "/images/2c7212441a2f48119627f20a2869aaba.png",
       author: "metrova.studios",
       caption:
-        "Stop the scroll in real life. Our 3D curved digital billboard is now live in Times Square & Shibuya.",
-      tags: "#3DBillboard #OOH #DigitalBillboard #TimesSquare",
+        "Stop the scroll in real life. Our 3D curved digital billboard is now live in Times Square & Shibuya. Real-time generative diffusion in public spaces.",
+      tags: "#3DBillboard #OOH #DigitalBillboard #TimesSquare #NYC",
+      likes: "4,620",
     },
     facebook: {
-      network: "Facebook",
-      text: "Witness the future of physical advertising. Our 3D anamorphic digital screen campaign went live today in Times Square!",
-      status: "4K Render Verified",
+      headline:
+        "Witness the future of physical advertising. Our 3D anamorphic digital screen campaign went live today in Times Square NYC!",
+      image: "/images/2c7212441a2f48119627f20a2869aaba.png",
+      cta: "Watch 4K Case Study",
+      reactions: "3.4K",
+      shares: "210",
     },
   },
 ];
@@ -161,7 +215,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Typewriter Animation & Showcase Presets
-  const [activePresetIndex, setActivePresetIndex] = useState(1); // Defaults to Thanksgiving thank-you
+  const [activePresetIndex, setActivePresetIndex] = useState(0); // Defaults to Thanksgiving gratitude
   const [displayedPrompt, setDisplayedPrompt] = useState("");
   const [, setIsTyping] = useState(true);
 
@@ -178,13 +232,13 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
       if (charIndex < fullText.length) {
         charIndex += 1;
         setDisplayedPrompt(fullText.slice(0, charIndex));
-        timeoutId = setTimeout(typeNextChar, 42);
+        timeoutId = setTimeout(typeNextChar, 38);
       } else {
         setIsTyping(false);
-        // Pause for 4 seconds so user can read, then advance to next preset
+        // Pause for 4.5 seconds so user can read, then advance to next preset
         timeoutId = setTimeout(() => {
           setActivePresetIndex((prev) => (prev + 1) % CAMPAIGN_PRESETS.length);
-        }, 4000);
+        }, 4500);
       }
     };
 
@@ -259,37 +313,9 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
   };
 
   return (
-    <div
-      className="auth-split-layout"
-      style={{
-        display: "flex",
-        height: "100vh",
-        maxHeight: "100vh",
-        overflow: "hidden",
-        fontFamily: "var(--font-family, system-ui, sans-serif)",
-        background: "#0d1117",
-      }}
-    >
-      {/* Left Pane: Auth Form Card (Centered, Strict Zero Scroll) */}
-      <div
-        className="auth-left-pane"
-        style={{
-          flex: "0 0 440px",
-          maxWidth: "440px",
-          height: "100vh",
-          maxHeight: "100vh",
-          overflow: "hidden",
-          padding: "16px 28px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          background: "#fff7f2",
-          backgroundImage: "radial-gradient(rgba(220, 83, 9, 0.08) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-          boxSizing: "border-box",
-        }}
-      >
+    <div className="auth-split-layout">
+      {/* Left Pane: Auth Form Card */}
+      <div className="auth-left-pane">
         <Link
           href="/"
           style={{
@@ -317,11 +343,42 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             <span style={{ color: "#fff", fontWeight: 900, fontSize: "1rem" }}>⚡</span>
           </div>
           <div>
-            <span style={{ display: "block", fontFamily: "var(--font-heading)", fontSize: "1.1rem", fontWeight: 800, color: "#1d140e", lineHeight: 1.2 }}>
-              PostPulse AI <span style={{ fontSize: "0.65rem", background: "rgba(245, 166, 35, 0.2)", color: "#b45309", padding: "1px 6px", borderRadius: 999, fontWeight: 700, marginLeft: 4 }}>v2.4</span>
+            <span
+              style={{
+                display: "block",
+                fontFamily: "var(--font-heading)",
+                fontSize: "1.1rem",
+                fontWeight: 800,
+                color: "#1d140e",
+                lineHeight: 1.2,
+              }}
+            >
+              PostPulse AI{" "}
+              <span
+                style={{
+                  fontSize: "0.65rem",
+                  background: "rgba(245, 166, 35, 0.2)",
+                  color: "#b45309",
+                  padding: "1px 6px",
+                  borderRadius: 999,
+                  fontWeight: 700,
+                  marginLeft: 4,
+                }}
+              >
+                Enterprise v2.4
+              </span>
             </span>
-            <span style={{ display: "block", fontSize: "0.66rem", fontWeight: 600, color: "#8c7a6e", letterSpacing: "0.04em", textTransform: "uppercase" }}>
-              Autonomous Social Media Agent by Metrova
+            <span
+              style={{
+                display: "block",
+                fontSize: "0.66rem",
+                fontWeight: 600,
+                color: "#8c7a6e",
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+              }}
+            >
+              Autonomous Social Intelligence by Metrova
             </span>
           </div>
         </Link>
@@ -335,11 +392,11 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             border: "1px solid #f0dfd2",
             borderRadius: 16,
             boxShadow: "0 16px 40px rgba(120, 60, 20, 0.08)",
-            padding: "1.2rem 1.4rem 1rem",
+            padding: "1.15rem 1.35rem 0.95rem",
             boxSizing: "border-box",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: "0.75rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: "0.65rem" }}>
             <div
               style={{
                 width: 30,
@@ -358,15 +415,84 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               {mode === "login" ? "🔑" : "✨"}
             </div>
             <div>
-              <h1 style={{ fontFamily: "var(--font-heading)", fontSize: "1.25rem", fontWeight: 800, color: "#1d140e", margin: 0, lineHeight: 1.15 }}>
+              <h1
+                style={{
+                  fontFamily: "var(--font-heading)",
+                  fontSize: "1.22rem",
+                  fontWeight: 800,
+                  color: "#1d140e",
+                  margin: 0,
+                  lineHeight: 1.15,
+                }}
+              >
                 {mode === "login" ? "Sign in to Studio" : "Create account"}
               </h1>
-              <p style={{ fontSize: "0.74rem", color: "#8c7a6e", margin: "2px 0 0" }}>
+              <p style={{ fontSize: "0.72rem", color: "#8c7a6e", margin: "2px 0 0" }}>
                 {mode === "login"
-                  ? "Welcome back to your autonomous creative studio"
-                  : "Start orchestrating social media with Metrova"}
+                  ? "Access your autonomous multi-platform workspace"
+                  : "Start orchestrating social media campaigns with Metrova"}
               </p>
             </div>
+          </div>
+
+          {/* Quick Demo Credentials Pill Bar */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              marginBottom: 8,
+              background: "#faf4ed",
+              border: "1px solid #f0dfd2",
+              borderRadius: 8,
+              padding: "4px 8px",
+            }}
+          >
+            <span style={{ fontSize: "0.68rem", color: "#8c7a6e", fontWeight: 700 }}>Demo:</span>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("ashishpimple94@gmail.com");
+                setPassword("admin123");
+                setMode("login");
+              }}
+              style={{
+                background: "#ffffff",
+                border: "1px solid #fed7aa",
+                borderRadius: 9999,
+                padding: "2px 8px",
+                fontSize: "0.68rem",
+                color: "#ea580c",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(234, 88, 12, 0.1)",
+              }}
+              title="Auto-fill verified Admin account credentials"
+            >
+              👑 Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("creator@metrova.ai");
+                setPassword("creator123");
+                setMode("login");
+              }}
+              style={{
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 9999,
+                padding: "2px 8px",
+                fontSize: "0.68rem",
+                color: "#334155",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+              title="Auto-fill verified Creator account credentials"
+            >
+              🎨 Creator
+            </button>
           </div>
 
           {/* Mode Switcher Tabs */}
@@ -378,20 +504,20 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               border: "1px solid #f0dfd2",
               borderRadius: 9999,
               padding: 3,
-              marginBottom: "0.75rem",
+              marginBottom: "0.65rem",
             }}
           >
             <button
               type="button"
               style={{
                 flex: 1,
-                padding: "5px 10px",
+                padding: "4px 10px",
                 borderRadius: 9999,
                 border: "none",
                 background: mode === "login" ? "#ffffff" : "transparent",
                 color: mode === "login" ? "#dc5309" : "#8c7a6e",
                 fontWeight: 700,
-                fontSize: "0.78rem",
+                fontSize: "0.76rem",
                 cursor: "pointer",
                 boxShadow: mode === "login" ? "0 2px 6px rgba(120,60,20,0.08)" : "none",
                 transition: "all 0.15s ease",
@@ -407,13 +533,13 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               type="button"
               style={{
                 flex: 1,
-                padding: "5px 10px",
+                padding: "4px 10px",
                 borderRadius: 9999,
                 border: "none",
                 background: mode === "signup" ? "#ffffff" : "transparent",
                 color: mode === "signup" ? "#dc5309" : "#8c7a6e",
                 fontWeight: 700,
-                fontSize: "0.78rem",
+                fontSize: "0.76rem",
                 cursor: "pointer",
                 boxShadow: mode === "signup" ? "0 2px 6px rgba(120,60,20,0.08)" : "none",
                 transition: "all 0.15s ease",
@@ -434,9 +560,9 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 borderLeft: "3px solid #dc2626",
                 color: "#991b1b",
                 borderRadius: 6,
-                padding: "6px 10px",
-                fontSize: "0.76rem",
-                marginBottom: 8,
+                padding: "5px 9px",
+                fontSize: "0.74rem",
+                marginBottom: 6,
               }}
             >
               {errorMessage}
@@ -445,8 +571,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
 
           <form onSubmit={handleSubmit} noValidate>
             {mode === "signup" && (
-              <div style={{ marginBottom: "0.5rem" }}>
-                <label style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
+              <div style={{ marginBottom: "0.45rem" }}>
+                <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
                   Full Name
                 </label>
                 <input
@@ -458,12 +584,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   disabled={busy}
                   style={{
                     width: "100%",
-                    height: 36,
+                    height: 34,
                     padding: "0 10px",
                     background: "#faf4ed",
                     border: "1px solid #f0dfd2",
                     borderRadius: 8,
-                    fontSize: "0.82rem",
+                    fontSize: "0.8rem",
                     color: "#1d140e",
                     boxSizing: "border-box",
                     outline: "none",
@@ -472,8 +598,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               </div>
             )}
 
-            <div style={{ marginBottom: "0.5rem" }}>
-              <label style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
+            <div style={{ marginBottom: "0.45rem" }}>
+              <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
                 Email Address
               </label>
               <input
@@ -486,12 +612,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 disabled={busy}
                 style={{
                   width: "100%",
-                  height: 36,
+                  height: 34,
                   padding: "0 10px",
                   background: "#faf4ed",
                   border: "1px solid #f0dfd2",
                   borderRadius: 8,
-                  fontSize: "0.82rem",
+                  fontSize: "0.8rem",
                   color: "#1d140e",
                   boxSizing: "border-box",
                   outline: "none",
@@ -499,8 +625,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               />
             </div>
 
-            <div style={{ marginBottom: "0.5rem" }}>
-              <label style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
+            <div style={{ marginBottom: "0.45rem" }}>
+              <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
                 Password
               </label>
               <div style={{ position: "relative" }}>
@@ -514,12 +640,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   disabled={busy}
                   style={{
                     width: "100%",
-                    height: 36,
+                    height: 34,
                     padding: "0 36px 0 10px",
                     background: "#faf4ed",
                     border: "1px solid #f0dfd2",
                     borderRadius: 8,
-                    fontSize: "0.82rem",
+                    fontSize: "0.8rem",
                     color: "#1d140e",
                     boxSizing: "border-box",
                     outline: "none",
@@ -537,7 +663,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     background: "transparent",
                     color: "#8c7a6e",
                     cursor: "pointer",
-                    fontSize: "0.78rem",
+                    fontSize: "0.76rem",
                     padding: 4,
                   }}
                 >
@@ -548,8 +674,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
 
             {mode === "signup" && (
               <>
-                <div style={{ marginBottom: "0.5rem" }}>
-                  <label style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
+                <div style={{ marginBottom: "0.45rem" }}>
+                  <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
                     Confirm Password
                   </label>
                   <div style={{ position: "relative" }}>
@@ -563,12 +689,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       disabled={busy}
                       style={{
                         width: "100%",
-                        height: 36,
+                        height: 34,
                         padding: "0 36px 0 10px",
                         background: "#faf4ed",
                         border: "1px solid #f0dfd2",
                         borderRadius: 8,
-                        fontSize: "0.82rem",
+                        fontSize: "0.8rem",
                         color: "#1d140e",
                         boxSizing: "border-box",
                         outline: "none",
@@ -586,7 +712,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                         background: "transparent",
                         color: "#8c7a6e",
                         cursor: "pointer",
-                        fontSize: "0.78rem",
+                        fontSize: "0.76rem",
                         padding: 4,
                       }}
                     >
@@ -595,8 +721,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   </div>
                 </div>
 
-                <div style={{ marginBottom: "0.5rem" }}>
-                  <label style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: "0.72rem", color: "#6f5f54", cursor: "pointer" }}>
+                <div style={{ marginBottom: "0.45rem" }}>
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: "0.7rem", color: "#6f5f54", cursor: "pointer" }}>
                     <input
                       type="checkbox"
                       checked={agreedTerms}
@@ -616,13 +742,13 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               disabled={busy || !email || !password || (mode === "signup" && (!confirmPassword || !agreedTerms))}
               style={{
                 width: "100%",
-                height: 38,
+                height: 36,
                 border: "none",
                 borderRadius: 9999,
                 background: "linear-gradient(135deg, #ea580c, #dc2626)",
                 color: "#ffffff",
                 fontFamily: "inherit",
-                fontSize: "0.86rem",
+                fontSize: "0.84rem",
                 fontWeight: 700,
                 cursor: busy ? "wait" : "pointer",
                 boxShadow: "0 4px 14px rgba(234, 88, 12, 0.3)",
@@ -635,13 +761,31 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
           </form>
 
           {/* Footer links */}
-          <div style={{ marginTop: "0.75rem", paddingTop: "0.65rem", borderTop: "1px solid #f0dfd2", display: "flex", flexDirection: "column", gap: 4, fontSize: "0.74rem" }}>
+          <div
+            style={{
+              marginTop: "0.65rem",
+              paddingTop: "0.55rem",
+              borderTop: "1px solid #f0dfd2",
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              fontSize: "0.72rem",
+            }}
+          >
             {mode === "login" ? (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <button
                   type="button"
                   onClick={() => alert("Password reset instructions will be sent to your email.")}
-                  style={{ background: "none", border: "none", color: "#dc5309", cursor: "pointer", fontSize: "0.74rem", padding: 0, textDecoration: "underline" }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#dc5309",
+                    cursor: "pointer",
+                    fontSize: "0.72rem",
+                    padding: 0,
+                    textDecoration: "underline",
+                  }}
                 >
                   Forgot password?
                 </button>
@@ -653,7 +797,16 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       setErrorMessage(null);
                       setMode("signup");
                     }}
-                    style={{ background: "none", border: "none", color: "#dc5309", cursor: "pointer", fontWeight: 700, fontSize: "0.74rem", padding: 0, textDecoration: "underline" }}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#dc5309",
+                      cursor: "pointer",
+                      fontWeight: 700,
+                      fontSize: "0.72rem",
+                      padding: 0,
+                      textDecoration: "underline",
+                    }}
                   >
                     Sign up free
                   </button>
@@ -668,56 +821,47 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     setErrorMessage(null);
                     setMode("login");
                   }}
-                  style={{ background: "none", border: "none", color: "#dc5309", cursor: "pointer", fontWeight: 700, fontSize: "0.74rem", padding: 0, textDecoration: "underline" }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#dc5309",
+                    cursor: "pointer",
+                    fontWeight: 700,
+                    fontSize: "0.72rem",
+                    padding: 0,
+                    textDecoration: "underline",
+                  }}
                 >
                   Log in
                 </button>
               </div>
             )}
 
-            <div style={{ textAlign: "center", marginTop: 2, fontSize: "0.68rem", color: "#a8998e" }}>
+            <div style={{ textAlign: "center", marginTop: 2, fontSize: "0.66rem", color: "#a8998e" }}>
               A product of <strong style={{ color: "#1d140e" }}>METROVA</strong> • Autonomous Social Intelligence
             </div>
           </div>
         </div>
       </div>
 
-      {/* Right Pane: Typewriter Search Bar & Tri-Card Stage (Strict Zero Scroll) */}
-      <aside
-        className="auth-right-pane"
-        style={{
-          flex: 1,
-          position: "relative",
-          height: "100vh",
-          maxHeight: "100vh",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: "16px clamp(16px, 3vw, 36px)",
-          color: "#fff2e8",
-          background: "radial-gradient(circle at 75% 15%, rgba(234, 88, 12, 0.2) 0%, transparent 50%), #0d1117",
-          borderLeft: "1px solid #1e293b",
-          boxSizing: "border-box",
-        }}
-      >
+      {/* Right Pane: Hero Studio Showcase with Authentic Platform Mockups & Animations */}
+      <aside className="auth-right-pane">
         <div
           style={{
             width: "100%",
-            maxWidth: 690,
+            maxWidth: 710,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 12,
+            gap: 10,
           }}
         >
-          {/* Top Search Pill with Orange Offset Shadow & Typewriter */}
+          {/* Top Search Pill with Orange Offset Shadow & Typewriter Prompt */}
           <div className="auth-search-pill">
             <div className="auth-search-text">
               <span className="auth-search-cmd">{currentPreset.command}</span>
               <span>{displayedPrompt}</span>
-              <span className="auth-cursor">|</span>
+              <span className="auth-cursor" style={{ animation: "cursorBlink 1s infinite" }}>|</span>
             </div>
             <button
               type="button"
@@ -747,11 +891,11 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             </div>
             <div className="auth-checkmark-item">
               <span className="auth-checkmark-icon">✓</span>
-              <span>Image</span>
+              <span>8K Visual</span>
             </div>
             <div className="auth-checkmark-item">
               <span className="auth-checkmark-icon">✓</span>
-              <span>Your logo</span>
+              <span>Your Logo</span>
             </div>
           </div>
 
@@ -770,166 +914,431 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             ))}
           </div>
 
-          {/* The Tri-Card Showcase Stage */}
-          <div className="auth-tri-stage" key={activePresetIndex}>
-            {/* Left Card: LinkedIn (Tilted) */}
-            <div className="auth-showcase-card auth-card-linkedin">
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 10px 4px" }}>
-                <LinkedInIcon size={14} />
-                <span style={{ fontWeight: 800, fontSize: "0.74rem", color: "#0A66C2" }}>LinkedIn</span>
-              </div>
-              <p
-                style={{
-                  margin: "0 10px 8px",
-                  fontSize: "0.68rem",
-                  lineHeight: 1.35,
-                  color: "#334155",
-                  minHeight: 46,
-                }}
-              >
-                {currentPreset.linkedin.headline}
-              </p>
-              <div style={{ position: "relative", width: "100%", height: 110, background: "#1e293b", overflow: "hidden" }}>
-                <img
-                  src={currentPreset.linkedin.image}
-                  alt="LinkedIn visual"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png";
-                  }}
-                />
-                <div className="auth-logo-badge">YOUR LOGO</div>
-              </div>
+          {/* The Tri-Card Showcase Stage with Ambient Glow & Floating Telemetry Badges */}
+          <div className="auth-stage-wrapper">
+            <div className="auth-ambient-glow" />
+
+            {/* Floating Telemetry Badges */}
+            <div className="auth-telemetry-badge auth-badge-top-left">
+              <span className="auth-status-dot-pulse" />
+              <span>OpenRouter 8K · 32ms Engine</span>
+            </div>
+            <div className="auth-telemetry-badge auth-badge-top-right">
+              <Sparkles size={11} color="#fbbf24" />
+              <span>Phase One 150MP Realism</span>
+            </div>
+            <div className="auth-telemetry-badge auth-badge-bottom-left">
+              <span style={{ color: "#38bdf8", fontWeight: 900 }}>🎯</span>
+              <span>{currentPreset.metricScore} Readability · Typo-Free</span>
+            </div>
+            <div className="auth-telemetry-badge auth-badge-bottom-right">
+              <ShieldCheck size={12} color="#c084fc" />
+              <span>Zero Watermarks · Brand-Safe</span>
             </div>
 
-            {/* Center Card: Instagram (Elevated & Straight) */}
-            <div className="auth-showcase-card auth-card-instagram">
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px 6px" }}>
-                <InstagramIcon size={16} />
-                <span style={{ fontWeight: 800, fontSize: "0.78rem", color: "#d6249f" }}>Instagram</span>
-              </div>
-              <div style={{ position: "relative", width: "100%", height: 155, background: "#0f172a", overflow: "hidden" }}>
-                <img
-                  src={currentPreset.instagram.image}
-                  alt="Instagram visual"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "/images/festive_user_ref.jpg";
-                  }}
-                />
-                <div className="auth-logo-badge">YOUR LOGO</div>
+            {/* Tri-Stage Container */}
+            <div className="auth-tri-stage" key={activePresetIndex}>
+              {/* Left Card: Authentic LinkedIn Post Preview */}
+              <div className="auth-showcase-card auth-card-linkedin">
                 <div
                   style={{
-                    position: "absolute",
-                    bottom: 8,
-                    left: 10,
-                    right: 10,
-                    color: "#ffffff",
-                    textShadow: "0 2px 8px rgba(0,0,0,0.85)",
-                  }}
-                >
-                  <div style={{ fontSize: "0.55rem", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(255,255,255,0.9)" }}>
-                    {currentPreset.instagram.overlayTag}
-                  </div>
-                  <div style={{ fontSize: "0.95rem", fontWeight: 800, lineHeight: 1.15 }}>
-                    {currentPreset.instagram.overlayTitle}
-                  </div>
-                </div>
-              </div>
-              <div style={{ padding: "8px 12px 10px" }}>
-                <p style={{ margin: 0, fontSize: "0.68rem", color: "#334155", lineHeight: 1.35 }}>
-                  <strong style={{ color: "#0f172a", marginRight: 4 }}>{currentPreset.instagram.author}</strong>
-                  {currentPreset.instagram.caption}
-                </p>
-                <div style={{ fontSize: "0.64rem", fontWeight: 600, color: "#0284c7", marginTop: 4 }}>
-                  {currentPreset.instagram.tags}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Card: Facebook / Telegram (Tilted) */}
-            <div className="auth-showcase-card auth-card-facebook">
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 10px 4px" }}>
-                {currentPreset.facebook.network === "Facebook" ? (
-                  <FacebookIcon size={14} />
-                ) : (
-                  <TelegramIcon size={14} />
-                )}
-                <span
-                  style={{
-                    fontWeight: 800,
-                    fontSize: "0.74rem",
-                    color: currentPreset.facebook.network === "Facebook" ? "#1877F2" : "#24A1DE",
-                  }}
-                >
-                  {currentPreset.facebook.network}
-                </span>
-              </div>
-              <p
-                style={{
-                  margin: "0 10px 10px",
-                  fontSize: "0.68rem",
-                  lineHeight: 1.35,
-                  color: "#334155",
-                  minHeight: 46,
-                }}
-              >
-                {currentPreset.facebook.text}
-              </p>
-              <div style={{ padding: "0 10px 10px" }}>
-                <div
-                  style={{
-                    display: "inline-flex",
+                    display: "flex",
                     alignItems: "center",
-                    gap: 4,
-                    background: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
-                    color: "#047857",
-                    borderRadius: 9999,
-                    padding: "3px 8px",
-                    fontSize: "0.62rem",
-                    fontWeight: 700,
+                    justifyContent: "space-between",
+                    padding: "7px 9px 5px",
+                    borderBottom: "1px solid #f1f5f9",
                   }}
                 >
-                  <span>🛡️</span>
-                  <span>{currentPreset.facebook.status}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 4,
+                        background: "#0A66C2",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#fff",
+                        fontWeight: 800,
+                        fontSize: "0.68rem",
+                      }}
+                    >
+                      M
+                    </div>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                        <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", lineHeight: 1.1 }}>
+                          Metrova
+                        </span>
+                        <span style={{ fontSize: "0.58rem", color: "#64748b" }}>• 1st</span>
+                      </div>
+                      <div style={{ fontSize: "0.55rem", color: "#64748b", display: "flex", alignItems: "center", gap: 2 }}>
+                        <span>Promoted</span>
+                        <Globe size={9} color="#94a3b8" />
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span
+                      style={{
+                        fontSize: "0.58rem",
+                        fontWeight: 700,
+                        color: "#0A66C2",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: 9999,
+                        padding: "1px 6px",
+                      }}
+                    >
+                      + Follow
+                    </span>
+                    <MoreHorizontal size={13} color="#94a3b8" />
+                  </div>
+                </div>
+
+                <p style={{ margin: "5px 9px 6px", fontSize: "0.62rem", lineHeight: 1.35, color: "#334155", minHeight: 38 }}>
+                  {currentPreset.linkedin.headline}
+                </p>
+
+                <div style={{ position: "relative", width: "100%", height: 108, background: "#1e293b", overflow: "hidden" }}>
+                  <img
+                    src={currentPreset.linkedin.image}
+                    alt="LinkedIn campaign visual"
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
+                    }}
+                  />
+                  <div className="auth-logo-badge">METROVA</div>
+                </div>
+
+                <div
+                  style={{
+                    padding: "4px 8px 3px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    borderBottom: "1px solid #f1f5f9",
+                    fontSize: "0.58rem",
+                    color: "#64748b",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                    <span>👍 👏 ❤️</span>
+                    <span style={{ fontWeight: 700 }}>{currentPreset.linkedin.reactions}</span>
+                  </div>
+                  <span>{currentPreset.linkedin.comments} comments</span>
+                </div>
+
+                <div style={{ padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <ThumbsUp size={11} color="#64748b" />
+                    <span>Like</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <MessageCircle size={11} color="#64748b" />
+                    <span>Comment</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <Repeat size={11} color="#64748b" />
+                    <span>Repost</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <Send size={11} color="#64748b" />
+                    <span>Send</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Center Card: Authentic Instagram Feed Preview */}
+              <div className="auth-showcase-card auth-card-instagram">
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px 6px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <div
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: "50%",
+                        background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)",
+                        padding: 1.5,
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          borderRadius: "50%",
+                          background: "#ffffff",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <span style={{ fontSize: "0.62rem", fontWeight: 800, color: "#1d140e" }}>M</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ fontWeight: 800, fontSize: "0.72rem", color: "#0f172a" }}>
+                          {currentPreset.instagram.author}
+                        </span>
+                        <span style={{ color: "#38bdf8", fontSize: "0.65rem", fontWeight: 900 }}>✓</span>
+                      </div>
+                      <span style={{ fontSize: "0.56rem", color: "#64748b", display: "block", lineHeight: 1.1 }}>
+                        Sponsored • Original audio
+                      </span>
+                    </div>
+                  </div>
+                  <MoreHorizontal size={14} color="#64748b" />
+                </div>
+
+                <div style={{ position: "relative", width: "100%", height: 160, background: "#0f172a", overflow: "hidden" }}>
+                  <img
+                    src={currentPreset.instagram.image}
+                    alt="Instagram visual"
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
+                    }}
+                  />
+                  <div className="auth-logo-badge">METROVA</div>
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: 6,
+                      left: 8,
+                      right: 8,
+                      color: "#ffffff",
+                      textShadow: "0 2px 8px rgba(0,0,0,0.9)",
+                      background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%)",
+                      padding: "12px 6px 4px",
+                    }}
+                  >
+                    <div style={{ fontSize: "0.52rem", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "#f97316" }}>
+                      {currentPreset.instagram.overlayTag}
+                    </div>
+                    <div style={{ fontSize: "0.82rem", fontWeight: 800, lineHeight: 1.15 }}>
+                      {currentPreset.instagram.overlayTitle}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ padding: "6px 10px 4px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Heart size={16} color="#e11d48" fill="#e11d48" />
+                    <MessageCircle size={16} color="#0f172a" />
+                    <Send size={15} color="#0f172a" />
+                  </div>
+                  <Bookmark size={16} color="#0f172a" />
+                </div>
+
+                <div style={{ padding: "0 10px 7px" }}>
+                  <div style={{ fontSize: "0.64rem", fontWeight: 800, color: "#0f172a", marginBottom: 2 }}>
+                    {currentPreset.instagram.likes} likes
+                  </div>
+                  <p style={{ margin: 0, fontSize: "0.62rem", color: "#334155", lineHeight: 1.3 }}>
+                    <strong style={{ color: "#0f172a", marginRight: 4 }}>{currentPreset.instagram.author}</strong>
+                    {currentPreset.instagram.caption}
+                  </p>
+                  <div style={{ fontSize: "0.58rem", fontWeight: 600, color: "#0284c7", marginTop: 2 }}>
+                    {currentPreset.instagram.tags}
+                  </div>
+                  <div style={{ fontSize: "0.54rem", color: "#94a3b8", marginTop: 3 }}>
+                    View all 148 comments • 2 HOURS AGO
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Card: Authentic Facebook Post Preview */}
+              <div className="auth-showcase-card auth-card-facebook">
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "7px 9px 5px",
+                    borderBottom: "1px solid #f1f5f9",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: "50%",
+                        background: "#1877F2",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#fff",
+                        fontWeight: 800,
+                        fontSize: "0.68rem",
+                      }}
+                    >
+                      M
+                    </div>
+                    <div>
+                      <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", display: "block", lineHeight: 1.1 }}>
+                        Metrova
+                      </span>
+                      <div style={{ fontSize: "0.55rem", color: "#64748b", display: "flex", alignItems: "center", gap: 2 }}>
+                        <span>Sponsored</span>
+                        <Globe size={9} color="#94a3b8" />
+                      </div>
+                    </div>
+                  </div>
+                  <MoreHorizontal size={13} color="#94a3b8" />
+                </div>
+
+                <p style={{ margin: "5px 9px 6px", fontSize: "0.62rem", lineHeight: 1.35, color: "#334155", minHeight: 38 }}>
+                  {currentPreset.facebook.headline}
+                </p>
+
+                <div style={{ position: "relative", width: "100%", height: 108, background: "#1e293b", overflow: "hidden" }}>
+                  <img
+                    src={currentPreset.facebook.image}
+                    alt="Facebook campaign visual"
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
+                    }}
+                  />
+                  <div className="auth-logo-badge">METROVA</div>
+                </div>
+
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "4px 8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    borderBottom: "1px solid #f1f5f9",
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: "0.52rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", display: "block" }}>
+                      METROVA.AI
+                    </span>
+                    <span style={{ fontSize: "0.6rem", fontWeight: 700, color: "#0f172a" }}>
+                      Autonomous AI Creative
+                    </span>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: "0.58rem",
+                      fontWeight: 700,
+                      color: "#1877F2",
+                      background: "#eff6ff",
+                      border: "1px solid #bfdbfe",
+                      borderRadius: 4,
+                      padding: "1px 5px",
+                    }}
+                  >
+                    Learn More
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    padding: "4px 8px 3px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "0.58rem",
+                    color: "#64748b",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                    <span>👍 ❤️</span>
+                    <span style={{ fontWeight: 700 }}>{currentPreset.facebook.reactions}</span>
+                  </div>
+                  <span>{currentPreset.facebook.shares} shares</span>
+                </div>
+
+                <div
+                  style={{
+                    padding: "3px 8px 5px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    borderTop: "1px solid #f1f5f9",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <ThumbsUp size={11} color="#64748b" />
+                    <span>Like</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <MessageCircle size={11} color="#64748b" />
+                    <span>Comment</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 2, fontSize: "0.58rem", color: "#475569", fontWeight: 700 }}>
+                    <Send size={11} color="#64748b" />
+                    <span>Share</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Platform Logos Bar with Official Icons */}
+          {/* Graphical Telemetry Metrics Bar */}
+          <div className="auth-telemetry-metrics-bar">
+            <div className="auth-metric-item">
+              <span className="auth-metric-icon">🔥</span>
+              <span className="auth-metric-label">VISUAL IMPACT</span>
+              <span className="auth-metric-val">{currentPreset.visualImpact}</span>
+            </div>
+            <div className="auth-metric-item">
+              <span className="auth-metric-icon">🎯</span>
+              <span className="auth-metric-label">TONE MATCH</span>
+              <span className="auth-metric-val">{currentPreset.tone}</span>
+            </div>
+            <div className="auth-metric-item">
+              <span className="auth-metric-icon">✨</span>
+              <span className="auth-metric-label">READABILITY</span>
+              <span className="auth-metric-val">{currentPreset.metricScore}</span>
+            </div>
+            <div className="auth-metric-item">
+              <span className="auth-metric-icon">🕒</span>
+              <span className="auth-metric-label">PEAK POST</span>
+              <span className="auth-metric-val">6:30 PM Today</span>
+            </div>
+          </div>
+
+          {/* Native Social Formats Bar with Official Vector Icons */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: 16,
-              marginTop: 6,
-              background: "rgba(15, 23, 42, 0.6)",
-              border: "1px solid #1e293b",
+              marginTop: 4,
+              background: "rgba(15, 23, 42, 0.65)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
               borderRadius: 9999,
               padding: "4px 14px",
             }}
           >
-            <span style={{ fontSize: "0.68rem", color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <span style={{ fontSize: "0.66rem", color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>
               Native Formats:
             </span>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <LinkedInIcon size={14} />
-              <span style={{ fontSize: "0.72rem", color: "#cbd5e1", fontWeight: 700 }}>LinkedIn</span>
+              <InstagramGlyph size={14} />
+              <span style={{ fontSize: "0.7rem", color: "#cbd5e1", fontWeight: 700 }}>Instagram (1:1 · 4:5 · 9:16)</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <InstagramIcon size={14} />
-              <span style={{ fontSize: "0.72rem", color: "#cbd5e1", fontWeight: 700 }}>Instagram</span>
+              <LinkedInGlyph size={14} />
+              <span style={{ fontSize: "0.7rem", color: "#cbd5e1", fontWeight: 700 }}>LinkedIn (1:1 · 16:9)</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <FacebookIcon size={14} />
-              <span style={{ fontSize: "0.72rem", color: "#cbd5e1", fontWeight: 700 }}>Facebook</span>
+              <FacebookGlyph size={14} />
+              <span style={{ fontSize: "0.7rem", color: "#cbd5e1", fontWeight: 700 }}>Facebook (1:1 · 16:9)</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <TelegramIcon size={14} />
-              <span style={{ fontSize: "0.72rem", color: "#cbd5e1", fontWeight: 700 }}>Telegram</span>
+              <TwitterXGlyph size={13} color="#94a3b8" />
+              <span style={{ fontSize: "0.7rem", color: "#cbd5e1", fontWeight: 700 }}>X (16:9)</span>
             </div>
           </div>
         </div>
