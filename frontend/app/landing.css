@@ -147,33 +147,40 @@
   filter: drop-shadow(0 0 12px rgba(255, 122, 46, 0.5));
 }
 
+.landing-body header .wrap {
+  max-width: 1380px !important;
+  width: 100% !important;
+  padding: 0 32px !important;
+  margin: 0 auto !important;
+}
+
 .landing-body .logo small {
-  font: 500 13px "DM Sans", sans-serif;
-  color: var(--mut);
+  display: none !important;
 }
 
 .landing-body .links {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
   margin: 0 auto;
   flex-shrink: 0;
-  white-space: nowrap;
+  white-space: nowrap !important;
 }
 
 .landing-body .links a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 9999px;
   color: var(--mut);
   font-size: 14.5px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap !important;
-  line-height: 1.2;
+  word-break: keep-all !important;
+  line-height: 1;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   letter-spacing: -0.01em;
 }
@@ -2841,14 +2848,15 @@
 }
 
 /* Cascading Landing Navbar Responsive Rules */
-@media (max-width: 1240px) {
+@media (max-width: 1280px) {
   .landing-body .links {
-    gap: 4px !important;
+    gap: 6px !important;
   }
 
   .landing-body .links a {
-    padding: 5px 10px !important;
+    padding: 6px 12px !important;
     font-size: 13.5px !important;
+    white-space: nowrap !important;
   }
 }
 
@@ -2858,12 +2866,13 @@
   }
 
   .landing-body .links {
-    gap: 2px !important;
+    gap: 4px !important;
   }
 
   .landing-body .links a {
-    padding: 5px 8px !important;
+    padding: 5px 10px !important;
     font-size: 13px !important;
+    white-space: nowrap !important;
   }
 
   .landing-body .nav-user-name {

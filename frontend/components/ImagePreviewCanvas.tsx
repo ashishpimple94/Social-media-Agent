@@ -24,6 +24,7 @@ import {
   MoreHorizontal,
   Globe,
   X,
+  Smartphone,
 } from "./Icons";
 
 interface ImagePreviewCanvasProps {
@@ -155,7 +156,7 @@ export function ImagePreviewCanvas({
       case "short":
         return `${base.split(".")[0]}. ✨${cta}`;
       case "professional":
-        return `At ${job.request.brand_name || "Metrova"}, we architect category-defining experiences.\n\n${base}${cta}`;
+        return `At ${job.request.brand_name || "PostPulse AI"}, we architect category-defining experiences.\n\n${base}${cta}`;
       case "emotional":
         return `Built for those who pour their heart into their craft. ❤️\n\n${base}${cta}`;
       case "engaging":
@@ -251,72 +252,74 @@ export function ImagePreviewCanvas({
 
       {/* 2. MAIN IMAGE DISPLAY & LOADING SKELETON */}
       <div className="canvas-display-viewport">
-        {busy ? (
-          <div className="generation-skeleton-box">
-            <div className="skeleton-spinner-halo">
-              <span className="spinner-large" />
-            </div>
-            <h4 className="skeleton-title">Synthesizing Studio Visual...</h4>
-            <p className="skeleton-desc">
-              Running multi-stage neural diffusion via FLUX.1. Watermark-free 8K output.
-            </p>
-            <div className="skeleton-progress-bar">
-              <div className="skeleton-progress-fill" />
-            </div>
+            {busy ? (
+              <div className="generation-skeleton-box">
+                <div className="skeleton-spinner-halo">
+                  <span className="spinner-large" />
+                </div>
+                <h4 className="skeleton-title">Synthesizing Studio Visual...</h4>
+                <p className="skeleton-desc">
+                  Running multi-stage neural diffusion via FLUX.1. Watermark-free 8K output.
+                </p>
+                <div className="skeleton-progress-bar">
+                  <div className="skeleton-progress-fill" />
+                </div>
+              </div>
+            ) : currentImageUrl ? (
+              <div className="image-hero-frame">
+                <img
+                  src={currentImageUrl}
+                  alt={job?.request.prompt || "Generated Social Creative"}
+                  className="image-hero-asset"
+                  onClick={() => setInspectModalOpen(true)}
+                />
+                <button
+                  type="button"
+                  className="btn-inspect-overlay"
+                  onClick={() => setInspectModalOpen(true)}
+                >
+                  <Eye size={14} />
+                  <span>Inspect High-Res</span>
+                </button>
+              </div>
+            ) : (
+              <div className="empty-canvas-state">
+                <div className="empty-icon-wrap">
+                  <Wand2 size={24} color="#ea580c" />
+                </div>
+                <h4 className="empty-title">Your Studio Canvas is Ready</h4>
+                <p className="empty-desc">
+                  Select a content topic on the left or customize your prompt, then click <strong>Generate High-Resolution Image</strong> to synthesize your social asset.
+                </p>
+              </div>
+            )}
           </div>
-        ) : currentImageUrl ? (
-          <div className="image-hero-frame">
-            <img
-              src={currentImageUrl}
-              alt={job?.request.prompt || "Generated Social Creative"}
-              className="image-hero-asset"
-              onClick={() => setInspectModalOpen(true)}
-            />
-            <button
-              type="button"
-              className="btn-inspect-overlay"
-              onClick={() => setInspectModalOpen(true)}
-            >
-              <Eye size={14} />
-              <span>Inspect High-Res</span>
-            </button>
-          </div>
-        ) : (
-          <div className="empty-canvas-state">
-            <div className="empty-icon-wrap">
-              <Wand2 size={24} color="#ea580c" />
-            </div>
-            <h4 className="empty-title">Your Studio Canvas is Ready</h4>
-            <p className="empty-desc">
-              Select a content topic on the left or customize your prompt, then click <strong>Generate High-Resolution Image</strong> to synthesize your social asset.
-            </p>
-          </div>
-        )}
-      </div>
 
-      {/* 3. MULTI-VARIATION THUMBNAILS (when > 1 image) */}
-      {images.length > 1 && (
-        <div className="variations-thumbnail-strip">
-          <span className="var-strip-label">Image Variations:</span>
-          <div className="var-thumbs-row">
-            {images.map((url, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className={`thumb-btn ${selectedImageIndex === idx ? "active" : ""}`}
-                onClick={() => setSelectedImageIndex(idx)}
-              >
-                <img src={url} alt={`Variation ${idx + 1}`} className="thumb-img" />
-                <span className="thumb-badge">Var {idx + 1}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+          {/* 3. MULTI-VARIATION THUMBNAILS (when > 1 image) */}
+          {images.length > 1 && (
+            <div className="variations-thumbnail-strip">
+              <span className="var-strip-label">Image Variations:</span>
+              <div className="var-thumbs-row">
+                {images.map((url, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`thumb-btn ${selectedImageIndex === idx ? "active" : ""}`}
+                    onClick={() => setSelectedImageIndex(idx)}
+                  >
+                    <img src={url} alt={`Variation ${idx + 1}`} className="thumb-img" />
+                    <span className="thumb-badge">Var {idx + 1}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-      {/* 4. SOCIAL MEDIA PLATFORM MOCKUP PREVIEW */}
-      {job && currentImageUrl && (() => {
-        const brandName = job.request.brand_name?.trim() || "Metrova AI";
+          {/* 4. SOCIAL MEDIA PLATFORM MOCKUP PREVIEW & CAPTION SUITE */}
+          {job && currentImageUrl && (
+            <div className="social-mockup-scroll-frame">
+          {(() => {
+            const brandName = job.request.brand_name?.trim() || "PostPulse AI";
         const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
         const brandInitial = brandName.charAt(0).toUpperCase();
         const captionText = getToneCaption();
@@ -494,7 +497,7 @@ export function ImagePreviewCanvas({
 
                 <div className="fb-cta-banner">
                   <div className="fb-cta-text-wrap">
-                    <span className="fb-domain">METROVA.AI</span>
+                    <span className="fb-domain">POSTPULSE.AI</span>
                     <div className="fb-cta-title">Autonomous AI Creative Studio</div>
                   </div>
                   <button type="button" className="fb-cta-btn">Learn More</button>
@@ -619,6 +622,8 @@ export function ImagePreviewCanvas({
               </div>
             </div>
           )}
+        </div>
+      )}
         </div>
       )}
 

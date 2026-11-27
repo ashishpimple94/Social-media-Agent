@@ -235,7 +235,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="app-studio-root">
+    <div className={`app-studio-root ${activeTab === "create" ? "studio-locked-view" : ""}`}>
       {/* 1. Full-Width Unified Enterprise Top Navbar */}
       <EnterpriseNavbar
         activeTabTitle={VIEW_TITLES[activeTab].title}
@@ -252,7 +252,7 @@ export default function DashboardPage() {
       />
 
       {/* 2. Workspace Body: Collapsible Drawer + Main Viewport */}
-      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""}`}>
+      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${activeTab === "create" ? "studio-locked-view" : ""}`}>
         {/* Mobile Drawer Backdrop Overlay */}
         {!isDrawerCollapsed && (
           <div
@@ -278,7 +278,7 @@ export default function DashboardPage() {
         />
 
         {/* Dynamic Content Views */}
-        <main className="studio-main-viewport">
+        <main className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView
@@ -295,7 +295,7 @@ export default function DashboardPage() {
           {activeTab === "create" && (
             <div className="studio-workspace-split">
               {/* Left Panel: Prompt and Generation Controls */}
-              <div style={{ width: "100%", minWidth: 0 }}>
+              <div className="studio-col-left">
                 <PromptStudio
                   onSubmit={generate}
                   busy={busy}
@@ -306,7 +306,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Right Panel: Image Preview Canvas & Social Mockups */}
-              <div style={{ width: "100%", minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+              <div className="studio-col-right">
                 <ImagePreviewCanvas
                   job={job}
                   busy={busy}
