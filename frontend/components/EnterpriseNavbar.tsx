@@ -26,6 +26,7 @@ interface EnterpriseNavbarProps {
   onOpenCommandSearch?: () => void;
   onToggleAdmin?: () => void;
   isAdminActive?: boolean;
+  onSelectTab?: (tab: string) => void;
 }
 
 export function EnterpriseNavbar({
@@ -36,6 +37,7 @@ export function EnterpriseNavbar({
   onOpenCommandSearch,
   onToggleAdmin,
   isAdminActive = false,
+  onSelectTab,
 }: EnterpriseNavbarProps) {
   const { user } = useAuth();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -202,7 +204,7 @@ export function EnterpriseNavbar({
           <span>Website</span>
         </Link>
 
-        <UserNav />
+        <UserNav onSelectTab={onSelectTab} />
       </div>
     </header>
   );

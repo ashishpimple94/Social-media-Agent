@@ -234,6 +234,10 @@ export default function DashboardPage() {
           onOpenCommandSearch={() => setIsCommandModalOpen(true)}
           onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
           isAdminActive={activeTab === "admin"}
+          onSelectTab={(tab) => {
+            setActiveTab(tab as ExtendedTab);
+            refreshSavedCount();
+          }}
         />
 
         {/* Dynamic Content Views */}
