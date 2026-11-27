@@ -185,7 +185,33 @@ export default function DashboardPage() {
   }
 
   if (!user) {
-    return null;
+    return (
+      <div
+        style={{
+          display: "flex",
+          minHeight: "100vh",
+          alignItems: "center",
+          justifyContent: "center",
+          flexDirection: "column",
+          gap: 16,
+          background: "#fdfbf7",
+        }}
+      >
+        <div
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: "50%",
+            border: "3px solid #fed7aa",
+            borderTopColor: "#ea580c",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
+          Connecting PostPulse Enterprise Studio...
+        </p>
+      </div>
+    );
   }
 
   // Titles for top navbar

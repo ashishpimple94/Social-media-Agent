@@ -325,7 +325,7 @@ export function GalleryView({
     // 1. Live generated history jobs
     historyJobs.forEach((j) => {
       const urls = j.image_urls || [];
-      const platformName = j.request.platform || "Instagram Post";
+      const platformName = j.request?.platform || j.request?.social_format || "Instagram Post";
       const catName = j.campaign_name || "Creative Asset";
       const catLower = catName.toLowerCase();
       let catId = "festivals";

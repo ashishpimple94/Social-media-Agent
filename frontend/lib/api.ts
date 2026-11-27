@@ -51,6 +51,7 @@ export interface GenerationRequest {
   hashtags?: string | null;
   scheduled_at?: string | null;
   social_format?: string | null;
+  platform?: string | null;
 
   // Smart Campaign Brief Fields
   campaign_name?: string | null;
@@ -80,6 +81,7 @@ export interface JobResponse {
   hashtags?: string | null;
   scheduled_at?: string | null;
   social_format?: string | null;
+  platform?: string | null;
 
   image_urls: string[];
   error?: string | null;
