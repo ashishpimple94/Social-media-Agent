@@ -49,6 +49,24 @@ export function ImagePreviewCanvas({
   const [inspectModalOpen, setInspectModalOpen] = useState<boolean>(false);
   const [isSavedFavorite, setIsSavedFavorite] = useState<boolean>(false);
 
+  // Interactive social mockup states
+  const [isLiked, setIsLiked] = useState<boolean>(false);
+  const [customComment, setCustomComment] = useState<string>("");
+  const [igComments, setIgComments] = useState<Array<{ user: string; text: string }>>([
+    { user: "design.lead", text: "The lighting and art direction on this are next level! 🔥" },
+    { user: "marketing_pro", text: "Clean composition, this will perform exceptionally well 👏" },
+  ]);
+
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customComment.trim()) return;
+    setIgComments((prev) => [
+      ...prev,
+      { user: "you", text: customComment.trim() },
+    ]);
+    setCustomComment("");
+  };
+
   const handleSelectViewTab = (tab: "image" | "instagram" | "linkedin" | "facebook" | "twitter") => {
     setActiveViewTab(tab);
     if (tab !== "image") {
@@ -463,24 +481,17 @@ export function ImagePreviewCanvas({
             const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI";
 
             return (
-              <div className="social-mockup-card">
-                {/* Review Banner */}
-                <div className="review-post-banner">
-                  <div className="review-title-group">
-                    <div className="review-icon-wrap">
-                      <Smartphone size={18} color="#ea580c" />
-                    </div>
-                    <div>
-                      <h3 className="review-section-title">
-                        {activePlatformTab === "facebook" && "Facebook Commercial Feed Simulator"}
-                        {activePlatformTab === "instagram" && "Instagram Mobile Feed Simulator"}
-                        {activePlatformTab === "linkedin" && "LinkedIn Professional Feed Simulator"}
-                        {activePlatformTab === "twitter" && "X (Twitter) Feed Simulator"}
-                      </h3>
-                      <p className="review-section-desc">
-                        {job ? "Live multi-channel simulator with authentic social feed interactions" : "Interactive staged simulator for Facebook, Instagram, LinkedIn, and X (Twitter)"}
-                      </p>
-                    </div>
+              <div className="platform-feed-wrapper">
+                {/* Visual Viewport Header Strip */}
+                <div className="mockup-header-strip">
+                  <div className="mockup-header-title">
+                    <span className="mockup-live-dot" />
+                    <span className="mockup-platform-name">
+                      {activePlatformTab === "instagram" && "Instagram Mobile Feed Preview"}
+                      {activePlatformTab === "facebook" && "Facebook Sponsored Feed Preview"}
+                      {activePlatformTab === "linkedin" && "LinkedIn Professional Post Preview"}
+                      {activePlatformTab === "twitter" && "X (Twitter) Feed Preview"}
+                    </span>
                   </div>
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                     <button
@@ -490,7 +501,7 @@ export function ImagePreviewCanvas({
                       title="Return to Raw 8K Image View"
                     >
                       <Eye size={13} />
-                      <span>Canvas View</span>
+                      <span>Back to 8K Canvas</span>
                     </button>
                     <span className={`review-status-chip ${job ? "live" : "staged"}`}>
                       {job ? "✓ Live Post Ready" : "⚡ Real-Time Preview"}
@@ -498,96 +509,107 @@ export function ImagePreviewCanvas({
                   </div>
                 </div>
 
-                <div className="mockup-tabs-row">
-                  <span className="mockup-label">Select Social Feed to Review:</span>
-                  <div className="mockup-tab-pills">
-                    <button
-                      type="button"
-                      className={`mockup-tab-btn facebook ${activePlatformTab === "facebook" ? "active" : ""}`}
-                      onClick={() => handleSelectPlatform("facebook")}
-                    >
-                      <FacebookGlyph size={16} />
-                      <span>Facebook Feed</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`mockup-tab-btn instagram ${activePlatformTab === "instagram" ? "active" : ""}`}
-                      onClick={() => handleSelectPlatform("instagram")}
-                    >
-                      <InstagramGlyph size={16} />
-                      <span>Instagram Feed</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`mockup-tab-btn linkedin ${activePlatformTab === "linkedin" ? "active" : ""}`}
-                      onClick={() => handleSelectPlatform("linkedin")}
-                    >
-                      <LinkedInGlyph size={16} />
-                      <span>LinkedIn Post</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`mockup-tab-btn twitter ${activePlatformTab === "twitter" ? "active" : ""}`}
-                      onClick={() => handleSelectPlatform("twitter")}
-                    >
-                      <TwitterXGlyph size={14} />
-                      <span>X (Twitter)</span>
-                    </button>
-                  </div>
-                </div>
-
-                  {/* PLATFORM 1: INSTAGRAM FEED MOCKUP */}
-                  {activePlatformTab === "instagram" && (
-                    <div className="social-feed-chrome ig-chrome">
-                      <div className="ig-header">
-                        <div className="ig-user-left">
-                          <div className="ig-story-ring">
-                            <div className="ig-avatar">
-                              <span>{brandInitial}</span>
-                            </div>
-                          </div>
-                          <div>
-                            <div className="ig-username-line">
-                              <span className="ig-username">{brandHandle}</span>
-                              <span className="ig-verified-badge">✓</span>
-                            </div>
-                            <span className="ig-location-sub">Sponsored • Original audio</span>
+                {/* PLATFORM 1: INSTAGRAM FEED MOCKUP */}
+                {activePlatformTab === "instagram" && (
+                  <div className="social-feed-chrome ig-chrome">
+                    {/* IG Top User Header */}
+                    <div className="ig-header">
+                      <div className="ig-user-left">
+                        <div className="ig-story-ring">
+                          <div className="ig-avatar">
+                            <span>{brandInitial}</span>
                           </div>
                         </div>
-                        <button type="button" className="ig-icon-btn">
-                          <MoreHorizontal size={18} color="#262626" />
+                        <div>
+                          <div className="ig-username-line">
+                            <span className="ig-username">{brandHandle}</span>
+                            <span className="ig-verified-badge">✓</span>
+                          </div>
+                          <span className="ig-location-sub">Sponsored • Original audio</span>
+                        </div>
+                      </div>
+                      <button type="button" className="ig-icon-btn" title="Options">
+                        <MoreHorizontal size={18} color="#262626" />
+                      </button>
+                    </div>
+
+                    {/* IG Creative Asset Image */}
+                    <div className="chrome-image-container">
+                      <img src={displayImage} alt="Instagram Post" className="chrome-image" />
+                    </div>
+
+                    {/* IG Interactive Action Bar (Like, Comment, Share, Save) */}
+                    <div className="ig-action-bar">
+                      <div className="ig-action-left">
+                        <button
+                          type="button"
+                          className={`ig-icon-btn ${isLiked ? "liked" : ""}`}
+                          onClick={() => setIsLiked(!isLiked)}
+                          title={isLiked ? "Unlike post" : "Like post"}
+                        >
+                          <Heart
+                            size={23}
+                            color={isLiked ? "#ef4444" : "#0f172a"}
+                            fill={isLiked ? "#ef4444" : "none"}
+                          />
+                        </button>
+                        <button type="button" className="ig-icon-btn" title="Comment">
+                          <MessageCircle size={22} color="#0f172a" />
+                        </button>
+                        <button type="button" className="ig-icon-btn" title="Share post">
+                          <Send size={21} color="#0f172a" />
                         </button>
                       </div>
-
-                      <div className="chrome-image-container">
-                        <img src={displayImage} alt="Instagram Post" className="chrome-image" />
-                      </div>
-
-                      <div className="ig-action-bar">
-                        <div className="ig-action-left">
-                          <button type="button" className="ig-icon-btn" title="Like"><Heart size={21} color="#0f172a" /></button>
-                          <button type="button" className="ig-icon-btn" title="Comment"><MessageCircle size={21} color="#0f172a" /></button>
-                          <button type="button" className="ig-icon-btn" title="Share"><Send size={20} color="#0f172a" /></button>
-                        </div>
-                        <button type="button" className="ig-icon-btn" title="Save"><Bookmark size={21} color="#0f172a" /></button>
-                      </div>
-
-                      <div className="ig-likes-row">
-                        Liked by <span className="ig-bold">design.lead</span> and <span className="ig-bold">3,428 others</span>
-                      </div>
-
-                      <div className="ig-caption-body">
-                        <span className="ig-bold">{brandHandle}</span>{" "}
-                        <span className="ig-caption-text">{captionText}</span>
-                        {hashtagsDisplay && <div className="ig-hashtags">{hashtagsDisplay}</div>}
-                      </div>
-
-                      <div className="ig-footer-meta">
-                        <span className="ig-view-comments">View all 148 comments</span>
-                        <span className="ig-timestamp">2 HOURS AGO</span>
-                      </div>
+                      <button type="button" className="ig-icon-btn" title="Save to collection">
+                        <Bookmark size={22} color="#0f172a" />
+                      </button>
                     </div>
-                  )}
+
+                    {/* IG Likes Count */}
+                    <div className="ig-likes-row">
+                      Liked by <span className="ig-bold">design.lead</span> and{" "}
+                      <span className="ig-bold">{3428 + (isLiked ? 1 : 0)} others</span>
+                    </div>
+
+                    {/* IG Caption Body */}
+                    <div className="ig-caption-body">
+                      <span className="ig-bold">{brandHandle}</span>{" "}
+                      <span className="ig-caption-text">{captionText}</span>
+                      {hashtagsDisplay && <div className="ig-hashtags">{hashtagsDisplay}</div>}
+                    </div>
+
+                    {/* IG Comments Section */}
+                    <div className="ig-comments-section">
+                      <span className="ig-view-comments">View all {148 + igComments.length - 2} comments</span>
+                      <div className="ig-comments-list">
+                        {igComments.map((c, i) => (
+                          <div key={i} className="ig-comment-item">
+                            <span className="ig-bold">{c.user}</span> <span className="ig-comment-text">{c.text}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <span className="ig-timestamp">2 HOURS AGO</span>
+                    </div>
+
+                    {/* Interactive Add a Comment Input */}
+                    <form onSubmit={handleAddComment} className="ig-add-comment-row">
+                      <input
+                        type="text"
+                        className="ig-comment-input"
+                        placeholder="Add a comment as your brand..."
+                        value={customComment}
+                        onChange={(e) => setCustomComment(e.target.value)}
+                      />
+                      <button
+                        type="submit"
+                        className="ig-post-comment-btn"
+                        disabled={!customComment.trim()}
+                      >
+                        Post
+                      </button>
+                    </form>
+                  </div>
+                )}
 
                   {/* PLATFORM 2: LINKEDIN FEED MOCKUP */}
                   {activePlatformTab === "linkedin" && (
