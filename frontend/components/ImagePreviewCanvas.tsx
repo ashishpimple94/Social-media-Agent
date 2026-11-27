@@ -148,7 +148,19 @@ export function ImagePreviewCanvas({
 
   // Tone caption helper
   const getToneCaption = () => {
-    if (!job) return "";
+    if (!job) {
+      switch (activeCaptionTone) {
+        case "short":
+          return "Savor every bite. Handcrafted gourmet flavors, crafted for modern palates. ✨\n\n👉 Reserve your table today.";
+        case "professional":
+          return "At PostPulse Studio, we architect category-defining culinary and commercial experiences. High-precision art direction meets seamless execution.\n\n👉 Discover reservation availability.";
+        case "emotional":
+          return "Food is more than a meal—it's a shared memory, a warmth of home, and passion on a plate. ❤️\n\n👉 Join our table this evening.";
+        case "engaging":
+        default:
+          return "Savor every bite. Handcrafted gourmet flavors, locally sourced ingredients, and culinary perfection crafted for modern palates.\n\n👉 Reserve your table today via the link in bio.";
+      }
+    }
     const base = job.caption || "Crafted with precision for modern creators.";
     const cta = job.cta ? `\n\n👉 ${job.cta}` : "";
 
@@ -316,316 +328,337 @@ export function ImagePreviewCanvas({
           )}
 
           {/* 4. SOCIAL MEDIA PLATFORM MOCKUP PREVIEW & CAPTION SUITE */}
-          {job && currentImageUrl && (
-            <div className="social-mockup-scroll-frame">
-          {(() => {
-            const brandName = job.request.brand_name?.trim() || "PostPulse AI";
-        const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
-        const brandInitial = brandName.charAt(0).toUpperCase();
-        const captionText = getToneCaption();
+          <div className="social-mockup-scroll-frame">
+            {(() => {
+              const brandName = job?.request?.brand_name?.trim() || "PostPulse AI";
+              const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
+              const brandInitial = brandName.charAt(0).toUpperCase();
+              const captionText = getToneCaption();
+              const displayImage = currentImageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80";
+              const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI";
 
-        return (
-          <div className="social-mockup-card">
-            <div className="mockup-tabs-row">
-              <span className="mockup-label">Live Platform Mockup:</span>
-              <div className="mockup-tab-pills">
-                <button
-                  type="button"
-                  className={`mockup-tab-btn instagram ${activePlatformTab === "instagram" ? "active" : ""}`}
-                  onClick={() => setActivePlatformTab("instagram")}
-                >
-                  <InstagramGlyph size={15} />
-                  <span>Instagram</span>
-                </button>
-                <button
-                  type="button"
-                  className={`mockup-tab-btn linkedin ${activePlatformTab === "linkedin" ? "active" : ""}`}
-                  onClick={() => setActivePlatformTab("linkedin")}
-                >
-                  <LinkedInGlyph size={15} />
-                  <span>LinkedIn</span>
-                </button>
-                <button
-                  type="button"
-                  className={`mockup-tab-btn facebook ${activePlatformTab === "facebook" ? "active" : ""}`}
-                  onClick={() => setActivePlatformTab("facebook")}
-                >
-                  <FacebookGlyph size={15} />
-                  <span>Facebook</span>
-                </button>
-                <button
-                  type="button"
-                  className={`mockup-tab-btn twitter ${activePlatformTab === "twitter" ? "active" : ""}`}
-                  onClick={() => setActivePlatformTab("twitter")}
-                >
-                  <TwitterXGlyph size={13} />
-                  <span>X / Twitter</span>
-                </button>
-              </div>
-            </div>
-
-            {/* PLATFORM 1: INSTAGRAM FEED MOCKUP */}
-            {activePlatformTab === "instagram" && (
-              <div className="social-feed-chrome ig-chrome">
-                <div className="ig-header">
-                  <div className="ig-user-left">
-                    <div className="ig-story-ring">
-                      <div className="ig-avatar">
-                        <span>{brandInitial}</span>
+              return (
+                <div className="social-mockup-card">
+                  {/* Review Banner */}
+                  <div className="review-post-banner">
+                    <div className="review-title-group">
+                      <div className="review-icon-wrap">
+                        <Smartphone size={18} color="#ea580c" />
+                      </div>
+                      <div>
+                        <h3 className="review-section-title">Review Generated Post</h3>
+                        <p className="review-section-desc">
+                          {job ? "Live multi-channel simulator with authentic social feed interactions" : "Interactive staged simulator for LinkedIn, Instagram, Facebook, and X (Twitter)"}
+                        </p>
                       </div>
                     </div>
-                    <div>
-                      <div className="ig-username-line">
-                        <span className="ig-username">{brandHandle}</span>
-                        <span className="ig-verified-badge">✓</span>
-                      </div>
-                      <span className="ig-location-sub">Sponsored • Original audio</span>
+                    <span className={`review-status-chip ${job ? "live" : "staged"}`}>
+                      {job ? "✓ Live Post Ready" : "⚡ Real-Time Preview"}
+                    </span>
+                  </div>
+
+                  <div className="mockup-tabs-row">
+                    <span className="mockup-label">Select Social Feed to Review:</span>
+                    <div className="mockup-tab-pills">
+                      <button
+                        type="button"
+                        className={`mockup-tab-btn instagram ${activePlatformTab === "instagram" ? "active" : ""}`}
+                        onClick={() => setActivePlatformTab("instagram")}
+                      >
+                        <InstagramGlyph size={16} />
+                        <span>Instagram Feed</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`mockup-tab-btn linkedin ${activePlatformTab === "linkedin" ? "active" : ""}`}
+                        onClick={() => setActivePlatformTab("linkedin")}
+                      >
+                        <LinkedInGlyph size={16} />
+                        <span>LinkedIn Post</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`mockup-tab-btn facebook ${activePlatformTab === "facebook" ? "active" : ""}`}
+                        onClick={() => setActivePlatformTab("facebook")}
+                      >
+                        <FacebookGlyph size={16} />
+                        <span>Facebook Feed</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`mockup-tab-btn twitter ${activePlatformTab === "twitter" ? "active" : ""}`}
+                        onClick={() => setActivePlatformTab("twitter")}
+                      >
+                        <TwitterXGlyph size={14} />
+                        <span>X (Twitter)</span>
+                      </button>
                     </div>
                   </div>
-                  <button type="button" className="ig-icon-btn">
-                    <MoreHorizontal size={18} color="#262626" />
+
+                  {/* PLATFORM 1: INSTAGRAM FEED MOCKUP */}
+                  {activePlatformTab === "instagram" && (
+                    <div className="social-feed-chrome ig-chrome">
+                      <div className="ig-header">
+                        <div className="ig-user-left">
+                          <div className="ig-story-ring">
+                            <div className="ig-avatar">
+                              <span>{brandInitial}</span>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="ig-username-line">
+                              <span className="ig-username">{brandHandle}</span>
+                              <span className="ig-verified-badge">✓</span>
+                            </div>
+                            <span className="ig-location-sub">Sponsored • Original audio</span>
+                          </div>
+                        </div>
+                        <button type="button" className="ig-icon-btn">
+                          <MoreHorizontal size={18} color="#262626" />
+                        </button>
+                      </div>
+
+                      <div className="chrome-image-container">
+                        <img src={displayImage} alt="Instagram Post" className="chrome-image" />
+                      </div>
+
+                      <div className="ig-action-bar">
+                        <div className="ig-action-left">
+                          <button type="button" className="ig-icon-btn" title="Like"><Heart size={21} color="#0f172a" /></button>
+                          <button type="button" className="ig-icon-btn" title="Comment"><MessageCircle size={21} color="#0f172a" /></button>
+                          <button type="button" className="ig-icon-btn" title="Share"><Send size={20} color="#0f172a" /></button>
+                        </div>
+                        <button type="button" className="ig-icon-btn" title="Save"><Bookmark size={21} color="#0f172a" /></button>
+                      </div>
+
+                      <div className="ig-likes-row">
+                        Liked by <span className="ig-bold">design.lead</span> and <span className="ig-bold">3,428 others</span>
+                      </div>
+
+                      <div className="ig-caption-body">
+                        <span className="ig-bold">{brandHandle}</span>{" "}
+                        <span className="ig-caption-text">{captionText}</span>
+                        {hashtagsDisplay && <div className="ig-hashtags">{hashtagsDisplay}</div>}
+                      </div>
+
+                      <div className="ig-footer-meta">
+                        <span className="ig-view-comments">View all 148 comments</span>
+                        <span className="ig-timestamp">2 HOURS AGO</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PLATFORM 2: LINKEDIN FEED MOCKUP */}
+                  {activePlatformTab === "linkedin" && (
+                    <div className="social-feed-chrome li-chrome">
+                      <div className="li-header">
+                        <div className="li-user-left">
+                          <div className="li-avatar">
+                            <span>{brandInitial}</span>
+                          </div>
+                          <div className="li-user-meta">
+                            <div className="li-name-line">
+                              <span className="li-name">{brandName}</span>
+                              <span className="li-degree">• 1st</span>
+                            </div>
+                            <span className="li-headline">Autonomous AI Creative Suite • 42,980 followers</span>
+                            <span className="li-time-line">Just now • <Globe size={11} color="#64748b" /></span>
+                          </div>
+                        </div>
+                        <div className="li-header-right">
+                          <button type="button" className="li-follow-btn">+ Follow</button>
+                          <MoreHorizontal size={18} color="#64748b" />
+                        </div>
+                      </div>
+
+                      <div className="li-post-text">
+                        {captionText}
+                        {hashtagsDisplay && <div className="li-hashtags">{hashtagsDisplay}</div>}
+                      </div>
+
+                      <div className="chrome-image-container li-image-box">
+                        <img src={displayImage} alt="LinkedIn Post" className="chrome-image" />
+                      </div>
+
+                      <div className="li-social-counts">
+                        <div className="li-reactions-cluster">
+                          <span className="li-reaction-icon li-blue">👍</span>
+                          <span className="li-reaction-icon li-green">👏</span>
+                          <span className="li-reaction-icon li-red">❤️</span>
+                          <span className="li-count-text">482</span>
+                        </div>
+                        <span className="li-meta-counts">38 comments • 19 reposts</span>
+                      </div>
+
+                      <div className="li-actions-bar">
+                        <button type="button" className="li-action-btn"><ThumbsUp size={16} /><span>Like</span></button>
+                        <button type="button" className="li-action-btn"><MessageCircle size={16} /><span>Comment</span></button>
+                        <button type="button" className="li-action-btn"><Repeat size={16} /><span>Repost</span></button>
+                        <button type="button" className="li-action-btn"><Send size={16} /><span>Send</span></button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PLATFORM 3: FACEBOOK FEED MOCKUP */}
+                  {activePlatformTab === "facebook" && (
+                    <div className="social-feed-chrome fb-chrome">
+                      <div className="fb-header">
+                        <div className="fb-user-left">
+                          <div className="fb-avatar">
+                            <span>{brandInitial}</span>
+                          </div>
+                          <div>
+                            <div className="fb-name-row">
+                              <span className="fb-name">{brandName}</span>
+                            </div>
+                            <span className="fb-time-row">Sponsored • <Globe size={11} color="#64748b" /></span>
+                          </div>
+                        </div>
+                        <MoreHorizontal size={18} color="#64748b" />
+                      </div>
+
+                      <div className="fb-post-text">
+                        {captionText}
+                        {hashtagsDisplay && <div className="fb-hashtags">{hashtagsDisplay}</div>}
+                      </div>
+
+                      <div className="chrome-image-container">
+                        <img src={displayImage} alt="Facebook Post" className="chrome-image" />
+                      </div>
+
+                      <div className="fb-cta-banner">
+                        <div className="fb-cta-text-wrap">
+                          <span className="fb-domain">POSTPULSE.AI</span>
+                          <div className="fb-cta-title">Autonomous AI Creative Studio</div>
+                        </div>
+                        <button type="button" className="fb-cta-btn">Learn More</button>
+                      </div>
+
+                      <div className="fb-counts-row">
+                        <div className="fb-reactions">
+                          <span className="fb-thumb-circle">👍</span>
+                          <span className="fb-heart-circle">❤️</span>
+                          <span className="fb-count-label">1.4K</span>
+                        </div>
+                        <span className="fb-meta-label">94 Comments • 42 Shares</span>
+                      </div>
+
+                      <div className="fb-actions-bar">
+                        <button type="button" className="fb-action-btn"><ThumbsUp size={16} /><span>Like</span></button>
+                        <button type="button" className="fb-action-btn"><MessageCircle size={16} /><span>Comment</span></button>
+                        <button type="button" className="fb-action-btn"><Send size={16} /><span>Share</span></button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PLATFORM 4: X / TWITTER FEED MOCKUP */}
+                  {activePlatformTab === "twitter" && (
+                    <div className="social-feed-chrome tw-chrome">
+                      <div className="tw-feed-layout">
+                        <div className="tw-left-col">
+                          <div className="tw-avatar">
+                            <span>{brandInitial}</span>
+                          </div>
+                        </div>
+                        <div className="tw-right-col">
+                          <div className="tw-author-line">
+                            <div className="tw-author-meta">
+                              <span className="tw-display-name">{brandName}</span>
+                              <span className="tw-verified-badge">✓</span>
+                              <span className="tw-handle">@{brandHandle.replace(/\./g, "")}</span>
+                              <span className="tw-dot">•</span>
+                              <span className="tw-time">12m</span>
+                            </div>
+                            <TwitterXGlyph size={14} color="#64748b" />
+                          </div>
+
+                          <div className="tw-tweet-text">
+                            {captionText}
+                            {hashtagsDisplay && <div className="tw-hashtags">{hashtagsDisplay}</div>}
+                          </div>
+
+                          <div className="tw-media-box">
+                            <img src={displayImage} alt="X Post" className="chrome-image" />
+                          </div>
+
+                          <div className="tw-metrics-bar">
+                            <div className="tw-metric-item" title="Reply"><MessageCircle size={15} /><span>84</span></div>
+                            <div className="tw-metric-item" title="Repost"><Repeat size={15} /><span>293</span></div>
+                            <div className="tw-metric-item" title="Like"><Heart size={15} /><span>1.8K</span></div>
+                            <div className="tw-metric-item" title="Bookmark"><Bookmark size={15} /><span>142</span></div>
+                            <div className="tw-metric-item" title="Share"><Send size={15} /></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* 5. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS */}
+            <div className="caption-generator-card">
+              <div className="caption-header-row">
+                <div>
+                  <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
+                  <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
+                </div>
+                <div className="tone-selector-pills">
+                  {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
+                    <button
+                      key={tone}
+                      type="button"
+                      className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
+                      onClick={() => setActiveCaptionTone(tone)}
+                    >
+                      {tone === "engaging" && "🌟 Engaging"}
+                      {tone === "short" && "⚡ Short"}
+                      {tone === "professional" && "💼 Professional"}
+                      {tone === "emotional" && "❤️ Emotional"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Caption Box */}
+              <div className="caption-display-area">
+                <p className="caption-text-body">{getToneCaption()}</p>
+                <div className="caption-actions-row">
+                  <button
+                    type="button"
+                    className="btn-copy-chip"
+                    onClick={() => handleCopyText(getToneCaption(), "caption")}
+                  >
+                    {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                    <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
                   </button>
                 </div>
+              </div>
 
-                <div className="chrome-image-container">
-                  <img src={currentImageUrl} alt="Instagram Post" className="chrome-image" />
-                </div>
-
-                <div className="ig-action-bar">
-                  <div className="ig-action-left">
-                    <button type="button" className="ig-icon-btn" title="Like"><Heart size={21} color="#0f172a" /></button>
-                    <button type="button" className="ig-icon-btn" title="Comment"><MessageCircle size={21} color="#0f172a" /></button>
-                    <button type="button" className="ig-icon-btn" title="Share"><Send size={20} color="#0f172a" /></button>
-                  </div>
-                  <button type="button" className="ig-icon-btn" title="Save"><Bookmark size={21} color="#0f172a" /></button>
-                </div>
-
-                <div className="ig-likes-row">
-                  Liked by <span className="ig-bold">design.lead</span> and <span className="ig-bold">3,428 others</span>
-                </div>
-
-                <div className="ig-caption-body">
-                  <span className="ig-bold">{brandHandle}</span>{" "}
-                  <span className="ig-caption-text">{captionText}</span>
-                  {job.hashtags && <div className="ig-hashtags">{job.hashtags}</div>}
-                </div>
-
-                <div className="ig-footer-meta">
-                  <span className="ig-view-comments">View all 148 comments</span>
-                  <span className="ig-timestamp">2 HOURS AGO</span>
+              {/* Hashtags Bar */}
+              <div className="hashtags-display-area">
+                <label className="input-label-sm">Curated High-Reach Hashtags:</label>
+                <div className="hashtags-flex-row">
+                  <span className="hashtags-text-inline">
+                    {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-copy-chip"
+                    onClick={() =>
+                      handleCopyText(
+                        job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
+                        "hashtags"
+                      )
+                    }
+                  >
+                    {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                    <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
+                  </button>
                 </div>
               </div>
-            )}
-
-            {/* PLATFORM 2: LINKEDIN FEED MOCKUP */}
-            {activePlatformTab === "linkedin" && (
-              <div className="social-feed-chrome li-chrome">
-                <div className="li-header">
-                  <div className="li-user-left">
-                    <div className="li-avatar">
-                      <span>{brandInitial}</span>
-                    </div>
-                    <div className="li-user-meta">
-                      <div className="li-name-line">
-                        <span className="li-name">{brandName}</span>
-                        <span className="li-degree">• 1st</span>
-                      </div>
-                      <span className="li-headline">Autonomous AI Creative Suite • 42,980 followers</span>
-                      <span className="li-time-line">Just now • <Globe size={11} color="#64748b" /></span>
-                    </div>
-                  </div>
-                  <div className="li-header-right">
-                    <button type="button" className="li-follow-btn">+ Follow</button>
-                    <MoreHorizontal size={18} color="#64748b" />
-                  </div>
-                </div>
-
-                <div className="li-post-text">
-                  {captionText}
-                  {job.hashtags && <div className="li-hashtags">{job.hashtags}</div>}
-                </div>
-
-                <div className="chrome-image-container li-image-box">
-                  <img src={currentImageUrl} alt="LinkedIn Post" className="chrome-image" />
-                </div>
-
-                <div className="li-social-counts">
-                  <div className="li-reactions-cluster">
-                    <span className="li-reaction-icon li-blue">👍</span>
-                    <span className="li-reaction-icon li-green">👏</span>
-                    <span className="li-reaction-icon li-red">❤️</span>
-                    <span className="li-count-text">482</span>
-                  </div>
-                  <span className="li-meta-counts">38 comments • 19 reposts</span>
-                </div>
-
-                <div className="li-actions-bar">
-                  <button type="button" className="li-action-btn"><ThumbsUp size={16} /><span>Like</span></button>
-                  <button type="button" className="li-action-btn"><MessageCircle size={16} /><span>Comment</span></button>
-                  <button type="button" className="li-action-btn"><Repeat size={16} /><span>Repost</span></button>
-                  <button type="button" className="li-action-btn"><Send size={16} /><span>Send</span></button>
-                </div>
-              </div>
-            )}
-
-            {/* PLATFORM 3: FACEBOOK FEED MOCKUP */}
-            {activePlatformTab === "facebook" && (
-              <div className="social-feed-chrome fb-chrome">
-                <div className="fb-header">
-                  <div className="fb-user-left">
-                    <div className="fb-avatar">
-                      <span>{brandInitial}</span>
-                    </div>
-                    <div>
-                      <div className="fb-name-row">
-                        <span className="fb-name">{brandName}</span>
-                      </div>
-                      <span className="fb-time-row">Sponsored • <Globe size={11} color="#64748b" /></span>
-                    </div>
-                  </div>
-                  <MoreHorizontal size={18} color="#64748b" />
-                </div>
-
-                <div className="fb-post-text">
-                  {captionText}
-                  {job.hashtags && <div className="fb-hashtags">{job.hashtags}</div>}
-                </div>
-
-                <div className="chrome-image-container">
-                  <img src={currentImageUrl} alt="Facebook Post" className="chrome-image" />
-                </div>
-
-                <div className="fb-cta-banner">
-                  <div className="fb-cta-text-wrap">
-                    <span className="fb-domain">POSTPULSE.AI</span>
-                    <div className="fb-cta-title">Autonomous AI Creative Studio</div>
-                  </div>
-                  <button type="button" className="fb-cta-btn">Learn More</button>
-                </div>
-
-                <div className="fb-counts-row">
-                  <div className="fb-reactions">
-                    <span className="fb-thumb-circle">👍</span>
-                    <span className="fb-heart-circle">❤️</span>
-                    <span className="fb-count-label">1.4K</span>
-                  </div>
-                  <span className="fb-meta-label">94 Comments • 42 Shares</span>
-                </div>
-
-                <div className="fb-actions-bar">
-                  <button type="button" className="fb-action-btn"><ThumbsUp size={16} /><span>Like</span></button>
-                  <button type="button" className="fb-action-btn"><MessageCircle size={16} /><span>Comment</span></button>
-                  <button type="button" className="fb-action-btn"><Send size={16} /><span>Share</span></button>
-                </div>
-              </div>
-            )}
-
-            {/* PLATFORM 4: X / TWITTER FEED MOCKUP */}
-            {activePlatformTab === "twitter" && (
-              <div className="social-feed-chrome tw-chrome">
-                <div className="tw-feed-layout">
-                  <div className="tw-left-col">
-                    <div className="tw-avatar">
-                      <span>{brandInitial}</span>
-                    </div>
-                  </div>
-                  <div className="tw-right-col">
-                    <div className="tw-author-line">
-                      <div className="tw-author-meta">
-                        <span className="tw-display-name">{brandName}</span>
-                        <span className="tw-verified-badge">✓</span>
-                        <span className="tw-handle">@{brandHandle.replace(/\./g, "")}</span>
-                        <span className="tw-dot">•</span>
-                        <span className="tw-time">12m</span>
-                      </div>
-                      <TwitterXGlyph size={14} color="#64748b" />
-                    </div>
-
-                    <div className="tw-tweet-text">
-                      {captionText}
-                      {job.hashtags && <div className="tw-hashtags">{job.hashtags}</div>}
-                    </div>
-
-                    <div className="tw-media-box">
-                      <img src={currentImageUrl} alt="X Post" className="chrome-image" />
-                    </div>
-
-                    <div className="tw-metrics-bar">
-                      <div className="tw-metric-item" title="Reply"><MessageCircle size={15} /><span>84</span></div>
-                      <div className="tw-metric-item" title="Repost"><Repeat size={15} /><span>293</span></div>
-                      <div className="tw-metric-item" title="Like"><Heart size={15} /><span>1.8K</span></div>
-                      <div className="tw-metric-item" title="Bookmark"><Bookmark size={15} /><span>142</span></div>
-                      <div className="tw-metric-item" title="Share"><Send size={15} /></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* 5. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS */}
-      {job && (
-        <div className="caption-generator-card">
-          <div className="caption-header-row">
-            <div>
-              <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
-              <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
-            </div>
-            <div className="tone-selector-pills">
-              {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
-                <button
-                  key={tone}
-                  type="button"
-                  className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
-                  onClick={() => setActiveCaptionTone(tone)}
-                >
-                  {tone === "engaging" && "🌟 Engaging"}
-                  {tone === "short" && "⚡ Short"}
-                  {tone === "professional" && "💼 Professional"}
-                  {tone === "emotional" && "❤️ Emotional"}
-                </button>
-              ))}
             </div>
           </div>
-
-          {/* Caption Box */}
-          <div className="caption-display-area">
-            <p className="caption-text-body">{getToneCaption()}</p>
-            <div className="caption-actions-row">
-              <button
-                type="button"
-                className="btn-copy-chip"
-                onClick={() => handleCopyText(getToneCaption(), "caption")}
-              >
-                {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Hashtags Bar */}
-          {job.hashtags && (
-            <div className="hashtags-display-area">
-              <label className="input-label-sm">Curated High-Reach Hashtags:</label>
-              <div className="hashtags-flex-row">
-                <span className="hashtags-text-inline">{job.hashtags}</span>
-                <button
-                  type="button"
-                  className="btn-copy-chip"
-                  onClick={() => handleCopyText(job.hashtags || "", "hashtags")}
-                >
-                  {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                  <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-        </div>
-      )}
 
       {/* 6. INSPECT FULLSCREEN MODAL */}
       {inspectModalOpen && currentImageUrl && (
