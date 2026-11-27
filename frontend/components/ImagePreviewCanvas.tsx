@@ -42,11 +42,31 @@ export function ImagePreviewCanvas({
 }: ImagePreviewCanvasProps) {
   // Multi-variation index
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
-  const [activePlatformTab, setActivePlatformTab] = useState<"instagram" | "linkedin" | "facebook" | "twitter">("instagram");
+  const [activeViewTab, setActiveViewTab] = useState<"image" | "instagram" | "linkedin" | "facebook" | "twitter">("image");
+  const [activePlatformTab, setActivePlatformTab] = useState<"instagram" | "linkedin" | "facebook" | "twitter">("facebook");
   const [activeCaptionTone, setActiveCaptionTone] = useState<"engaging" | "short" | "professional" | "emotional">("engaging");
   const [copiedState, setCopiedState] = useState<string | null>(null);
   const [inspectModalOpen, setInspectModalOpen] = useState<boolean>(false);
   const [isSavedFavorite, setIsSavedFavorite] = useState<boolean>(false);
+
+  const handleSelectViewTab = (tab: "image" | "instagram" | "linkedin" | "facebook" | "twitter") => {
+    setActiveViewTab(tab);
+    if (tab !== "image") {
+      setActivePlatformTab(tab);
+    }
+  };
+
+  const handleSelectPlatform = (platform: "instagram" | "linkedin" | "facebook" | "twitter") => {
+    setActivePlatformTab(platform);
+    setActiveViewTab(platform);
+  };
+
+  // Auto-switch to image tab during active generation
+  React.useEffect(() => {
+    if (busy) {
+      setActiveViewTab("image");
+    }
+  }, [busy]);
 
   const images = job?.image_urls || [];
   const currentImageUrl = images[selectedImageIndex] || images[0] || null;
@@ -197,27 +217,62 @@ export function ImagePreviewCanvas({
           </h2>
         </div>
 
-        {/* Quick View Anchors */}
-        <div className="preview-nav-anchors">
+        {/* Master View Switcher: Generate Image | Facebook View | Instagram View | LinkedIn View | X View */}
+        <div className="master-view-switcher-bar" role="tablist" aria-label="Social Mockup & Image Views">
           <button
             type="button"
-            className="anchor-jump-btn"
-            onClick={() => {
-              document.getElementById("studio-canvas-section")?.scrollIntoView({ behavior: "smooth" });
-            }}
+            role="tab"
+            aria-selected={activeViewTab === "image"}
+            className={`master-view-tab-btn ${activeViewTab === "image" ? "active image" : ""}`}
+            onClick={() => handleSelectViewTab("image")}
+            title="View Raw 8K Generated Image Canvas"
           >
-            <Eye size={13} color="#64748b" />
-            <span>Canvas Viewport</span>
+            <Eye size={14} />
+            <span>Generate Image</span>
           </button>
           <button
             type="button"
-            className="anchor-jump-btn accent"
-            onClick={() => {
-              document.getElementById("review-mockup-section")?.scrollIntoView({ behavior: "smooth" });
-            }}
+            role="tab"
+            aria-selected={activeViewTab === "facebook"}
+            className={`master-view-tab-btn ${activeViewTab === "facebook" ? "active facebook" : ""}`}
+            onClick={() => handleSelectViewTab("facebook")}
+            title="View Facebook Feed Mockup"
           >
-            <Smartphone size={13} color="#ea580c" />
-            <span>Review Post (LinkedIn, IG, FB, X)</span>
+            <FacebookGlyph size={15} />
+            <span>Facebook View</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeViewTab === "instagram"}
+            className={`master-view-tab-btn ${activeViewTab === "instagram" ? "active instagram" : ""}`}
+            onClick={() => handleSelectViewTab("instagram")}
+            title="View Instagram Feed Mockup"
+          >
+            <InstagramGlyph size={15} />
+            <span>Instagram View</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeViewTab === "linkedin"}
+            className={`master-view-tab-btn ${activeViewTab === "linkedin" ? "active linkedin" : ""}`}
+            onClick={() => handleSelectViewTab("linkedin")}
+            title="View LinkedIn Post Mockup"
+          >
+            <LinkedInGlyph size={15} />
+            <span>LinkedIn View</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeViewTab === "twitter"}
+            className={`master-view-tab-btn ${activeViewTab === "twitter" ? "active twitter" : ""}`}
+            onClick={() => handleSelectViewTab("twitter")}
+            title="View X / Twitter Feed Mockup"
+          >
+            <TwitterXGlyph size={13} />
+            <span>X (Twitter) View</span>
           </button>
         </div>
 
@@ -286,8 +341,10 @@ export function ImagePreviewCanvas({
         )}
       </div>
 
-      {/* 2. MAIN IMAGE DISPLAY & LOADING SKELETON */}
-      <div className="canvas-display-viewport" id="studio-canvas-section">
+      {/* 2. MAIN VIEWPORT SWITCHER: RAW 8K IMAGE CANVAS vs SOCIAL MEDIA FEED SIMULATOR */}
+      {activeViewTab === "image" ? (
+        <>
+          <div className="canvas-display-viewport" id="studio-canvas-section">
             {busy ? (
               <div className="generation-skeleton-box">
                 <div className="skeleton-spinner-halo">
@@ -351,73 +408,133 @@ export function ImagePreviewCanvas({
             </div>
           )}
 
-          {/* 4. SOCIAL MEDIA PLATFORM MOCKUP PREVIEW & CAPTION SUITE */}
-          <div className="social-mockup-scroll-frame" id="review-mockup-section">
-            {(() => {
-              const brandName = job?.request?.brand_name?.trim() || "PostPulse AI";
-              const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
-              const brandInitial = brandName.charAt(0).toUpperCase();
-              const captionText = getToneCaption();
-              const displayImage = currentImageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80";
-              const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI";
+          {/* QUICK SOCIAL PREVIEW BAR */}
+          <div className="social-view-quick-bar">
+            <span className="quick-bar-label">⚡ Switch to Platform Feed Mockups:</span>
+            <div className="quick-bar-buttons">
+              <button
+                type="button"
+                className="quick-pill-btn facebook"
+                onClick={() => handleSelectViewTab("facebook")}
+                title="View on Facebook"
+              >
+                <FacebookGlyph size={14} />
+                <span>Facebook View</span>
+              </button>
+              <button
+                type="button"
+                className="quick-pill-btn instagram"
+                onClick={() => handleSelectViewTab("instagram")}
+                title="View on Instagram"
+              >
+                <InstagramGlyph size={14} />
+                <span>Instagram View</span>
+              </button>
+              <button
+                type="button"
+                className="quick-pill-btn linkedin"
+                onClick={() => handleSelectViewTab("linkedin")}
+                title="View on LinkedIn"
+              >
+                <LinkedInGlyph size={14} />
+                <span>LinkedIn View</span>
+              </button>
+              <button
+                type="button"
+                className="quick-pill-btn twitter"
+                onClick={() => handleSelectViewTab("twitter")}
+                title="View on X (Twitter)"
+              >
+                <TwitterXGlyph size={12} />
+                <span>X (Twitter) View</span>
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        /* SOCIAL MEDIA PLATFORM MOCKUP PREVIEW */
+        <div className="social-mockup-scroll-frame" id="review-mockup-section">
+          {(() => {
+            const brandName = job?.request?.brand_name?.trim() || "PostPulse AI";
+            const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
+            const brandInitial = brandName.charAt(0).toUpperCase();
+            const captionText = getToneCaption();
+            const displayImage = currentImageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80";
+            const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI";
 
-              return (
-                <div className="social-mockup-card">
-                  {/* Review Banner */}
-                  <div className="review-post-banner">
-                    <div className="review-title-group">
-                      <div className="review-icon-wrap">
-                        <Smartphone size={18} color="#ea580c" />
-                      </div>
-                      <div>
-                        <h3 className="review-section-title">Review Generated Post</h3>
-                        <p className="review-section-desc">
-                          {job ? "Live multi-channel simulator with authentic social feed interactions" : "Interactive staged simulator for LinkedIn, Instagram, Facebook, and X (Twitter)"}
-                        </p>
-                      </div>
+            return (
+              <div className="social-mockup-card">
+                {/* Review Banner */}
+                <div className="review-post-banner">
+                  <div className="review-title-group">
+                    <div className="review-icon-wrap">
+                      <Smartphone size={18} color="#ea580c" />
                     </div>
+                    <div>
+                      <h3 className="review-section-title">
+                        {activePlatformTab === "facebook" && "Facebook Commercial Feed Simulator"}
+                        {activePlatformTab === "instagram" && "Instagram Mobile Feed Simulator"}
+                        {activePlatformTab === "linkedin" && "LinkedIn Professional Feed Simulator"}
+                        {activePlatformTab === "twitter" && "X (Twitter) Feed Simulator"}
+                      </h3>
+                      <p className="review-section-desc">
+                        {job ? "Live multi-channel simulator with authentic social feed interactions" : "Interactive staged simulator for Facebook, Instagram, LinkedIn, and X (Twitter)"}
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="btn-back-to-canvas"
+                      onClick={() => handleSelectViewTab("image")}
+                      title="Return to Raw 8K Image View"
+                    >
+                      <Eye size={13} />
+                      <span>Canvas View</span>
+                    </button>
                     <span className={`review-status-chip ${job ? "live" : "staged"}`}>
                       {job ? "✓ Live Post Ready" : "⚡ Real-Time Preview"}
                     </span>
                   </div>
+                </div>
 
-                  <div className="mockup-tabs-row">
-                    <span className="mockup-label">Select Social Feed to Review:</span>
-                    <div className="mockup-tab-pills">
-                      <button
-                        type="button"
-                        className={`mockup-tab-btn instagram ${activePlatformTab === "instagram" ? "active" : ""}`}
-                        onClick={() => setActivePlatformTab("instagram")}
-                      >
-                        <InstagramGlyph size={16} />
-                        <span>Instagram Feed</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`mockup-tab-btn linkedin ${activePlatformTab === "linkedin" ? "active" : ""}`}
-                        onClick={() => setActivePlatformTab("linkedin")}
-                      >
-                        <LinkedInGlyph size={16} />
-                        <span>LinkedIn Post</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`mockup-tab-btn facebook ${activePlatformTab === "facebook" ? "active" : ""}`}
-                        onClick={() => setActivePlatformTab("facebook")}
-                      >
-                        <FacebookGlyph size={16} />
-                        <span>Facebook Feed</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`mockup-tab-btn twitter ${activePlatformTab === "twitter" ? "active" : ""}`}
-                        onClick={() => setActivePlatformTab("twitter")}
-                      >
-                        <TwitterXGlyph size={14} />
-                        <span>X (Twitter)</span>
-                      </button>
-                    </div>
+                <div className="mockup-tabs-row">
+                  <span className="mockup-label">Select Social Feed to Review:</span>
+                  <div className="mockup-tab-pills">
+                    <button
+                      type="button"
+                      className={`mockup-tab-btn facebook ${activePlatformTab === "facebook" ? "active" : ""}`}
+                      onClick={() => handleSelectPlatform("facebook")}
+                    >
+                      <FacebookGlyph size={16} />
+                      <span>Facebook Feed</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mockup-tab-btn instagram ${activePlatformTab === "instagram" ? "active" : ""}`}
+                      onClick={() => handleSelectPlatform("instagram")}
+                    >
+                      <InstagramGlyph size={16} />
+                      <span>Instagram Feed</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mockup-tab-btn linkedin ${activePlatformTab === "linkedin" ? "active" : ""}`}
+                      onClick={() => handleSelectPlatform("linkedin")}
+                    >
+                      <LinkedInGlyph size={16} />
+                      <span>LinkedIn Post</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mockup-tab-btn twitter ${activePlatformTab === "twitter" ? "active" : ""}`}
+                      onClick={() => handleSelectPlatform("twitter")}
+                    >
+                      <TwitterXGlyph size={14} />
+                      <span>X (Twitter)</span>
+                    </button>
                   </div>
+                </div>
 
                   {/* PLATFORM 1: INSTAGRAM FEED MOCKUP */}
                   {activePlatformTab === "instagram" && (
@@ -619,70 +736,71 @@ export function ImagePreviewCanvas({
                 </div>
               );
             })()}
+          </div>
+        )}
 
-            {/* 5. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS */}
-            <div className="caption-generator-card">
-              <div className="caption-header-row">
-                <div>
-                  <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
-                  <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
-                </div>
-                <div className="tone-selector-pills">
-                  {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
-                    <button
-                      key={tone}
-                      type="button"
-                      className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
-                      onClick={() => setActiveCaptionTone(tone)}
-                    >
-                      {tone === "engaging" && "🌟 Engaging"}
-                      {tone === "short" && "⚡ Short"}
-                      {tone === "professional" && "💼 Professional"}
-                      {tone === "emotional" && "❤️ Emotional"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Caption Box */}
-              <div className="caption-display-area">
-                <p className="caption-text-body">{getToneCaption()}</p>
-                <div className="caption-actions-row">
-                  <button
-                    type="button"
-                    className="btn-copy-chip"
-                    onClick={() => handleCopyText(getToneCaption(), "caption")}
-                  >
-                    {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                    <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Hashtags Bar */}
-              <div className="hashtags-display-area">
-                <label className="input-label-sm">Curated High-Reach Hashtags:</label>
-                <div className="hashtags-flex-row">
-                  <span className="hashtags-text-inline">
-                    {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-copy-chip"
-                    onClick={() =>
-                      handleCopyText(
-                        job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
-                        "hashtags"
-                      )
-                    }
-                  >
-                    {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                    <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
-                  </button>
-                </div>
-              </div>
+        {/* 4. CONTEXT-AWARE 4-TONE CAPTIONS & HASHTAGS (ALWAYS ACCESSIBLE) */}
+        <div className="caption-generator-card">
+          <div className="caption-header-row">
+            <div>
+              <h3 className="card-title">Social Media Caption & Hashtag Suite</h3>
+              <p className="card-desc">Calibrated tones for high engagement and one-click copy.</p>
+            </div>
+            <div className="tone-selector-pills">
+              {(["engaging", "short", "professional", "emotional"] as const).map((tone) => (
+                <button
+                  key={tone}
+                  type="button"
+                  className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
+                  onClick={() => setActiveCaptionTone(tone)}
+                >
+                  {tone === "engaging" && "🌟 Engaging"}
+                  {tone === "short" && "⚡ Short"}
+                  {tone === "professional" && "💼 Professional"}
+                  {tone === "emotional" && "❤️ Emotional"}
+                </button>
+              ))}
             </div>
           </div>
+
+          {/* Caption Box */}
+          <div className="caption-display-area">
+            <p className="caption-text-body">{getToneCaption()}</p>
+            <div className="caption-actions-row">
+              <button
+                type="button"
+                className="btn-copy-chip"
+                onClick={() => handleCopyText(getToneCaption(), "caption")}
+              >
+                {copiedState === "caption" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                <span>{copiedState === "caption" ? "Copied" : "Copy Caption"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hashtags Bar */}
+          <div className="hashtags-display-area">
+            <label className="input-label-sm">Curated High-Reach Hashtags:</label>
+            <div className="hashtags-flex-row">
+              <span className="hashtags-text-inline">
+                {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
+              </span>
+              <button
+                type="button"
+                className="btn-copy-chip"
+                onClick={() =>
+                  handleCopyText(
+                    job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
+                    "hashtags"
+                  )
+                }
+              >
+                {copiedState === "hashtags" ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                <span>{copiedState === "hashtags" ? "Copied" : "Copy Tags"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
       {/* 6. INSPECT FULLSCREEN MODAL */}
       {inspectModalOpen && currentImageUrl && (
