@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ShieldCheck,
   Zap,
-  ExternalLink,
   CheckCircle2,
   Clock,
 } from "./Icons";
@@ -158,14 +157,8 @@ export function EnterpriseNavbar({
         </button>
       </div>
 
-      {/* Right: Telemetry, Notifications, Admin, Website & UserNav */}
+      {/* Right: Notifications, Admin & UserNav */}
       <div className="navbar-right-cluster">
-        {/* Engine Status Pill */}
-        <div className="nav-engine-pill" title="Gateway: OpenRouter (441 models) + FLUX.1 Diffusion · 8K">
-          <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
-          <span className="nav-engine-text">OpenRouter 8K · 32ms</span>
-        </div>
-
         {/* Notification Bell */}
         <div className="notification-bell-relative">
           <button
@@ -211,16 +204,6 @@ export function EnterpriseNavbar({
             <span className="nav-btn-label">Admin</span>
           </button>
         )}
-
-        <Link
-          href="/"
-          className="btn-website-ghost"
-          style={{ textDecoration: "none" }}
-          title="Visit Public Website"
-        >
-          <ExternalLink size={14} />
-          <span className="nav-btn-label">Website</span>
-        </Link>
 
         <UserNav onSelectTab={onSelectTab} />
       </div>

@@ -221,7 +221,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               </div>
               <div className="menu-item-text">
                 <span className="menu-item-title">AI Creative Studio</span>
-                <span className="menu-item-sub">2-column prompt & generation canvas</span>
+                <span className="menu-item-sub">Prompt & visual generation studio</span>
               </div>
               <span className="menu-item-badge orange">8K AI</span>
             </button>

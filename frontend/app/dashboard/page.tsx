@@ -217,7 +217,7 @@ export default function DashboardPage() {
   // Titles for top navbar
   const VIEW_TITLES: Record<ExtendedTab, { title: string; badge: string }> = {
     dashboard: { title: "Command Dashboard", badge: "Live Metrics" },
-    create: { title: "AI Creative Studio", badge: "2-Column Workspace" },
+    create: { title: "AI Creative Studio", badge: "" },
     library: { title: "AI Prompt Library", badge: "70+ Curated Prompts" },
     history: { title: "My Generations", badge: `${history.length} Assets` },
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
