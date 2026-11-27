@@ -164,7 +164,53 @@
 .landing-body .nav-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+}
+
+/* Enhanced Studio Button (Sleek Pill, Match Height with Profile Pill) */
+.landing-body .landing-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #ff7a2e 0%, #dc5309 100%);
+  color: #ffffff !important;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(220, 83, 9, 0.28);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.landing-body .landing-studio-btn:hover {
+  background: linear-gradient(135deg, #ff8c47 0%, #ea580c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(220, 83, 9, 0.42);
+  filter: brightness(1.05);
+}
+
+.landing-body .landing-studio-btn:active {
+  transform: translateY(0);
+}
+
+.landing-body .landing-studio-btn .btn-arrow {
+  transition: transform 0.2s ease;
+  display: inline-block;
+  font-size: 14px;
+}
+
+.landing-body .landing-studio-btn:hover .btn-arrow {
+  transform: translateX(3px);
 }
 
 /* Enhanced Interactive Landing Profile Button & Dropdown */
@@ -178,18 +224,22 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px 4px 5px;
-  border-radius: 999px;
+  height: 38px;
+  padding: 0 12px 0 5px;
+  border-radius: 9999px;
   background: var(--bg2);
   border: 1px solid var(--line);
   color: var(--ink);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   outline: none;
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .landing-body .nav-user-pill-btn:hover {
@@ -2775,12 +2825,19 @@
   }
 
   .landing-body .nav-user-name {
-    max-width: 85px !important;
+    max-width: 95px !important;
   }
 
-  .landing-body .btn.s {
-    padding: 8px 16px !important;
-    font-size: 14px !important;
+  .landing-body .landing-studio-btn {
+    height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+  }
+
+  .landing-body .nav-user-pill-btn {
+    height: 36px !important;
+    padding: 0 10px 0 4px !important;
+    font-size: 12.5px !important;
   }
 }
 
@@ -2799,17 +2856,27 @@
     display: none !important;
   }
 
-  .landing-body .landing-studio-btn {
-    display: none !important;
-  }
-
   .landing-body .nav-user-name,
   .landing-body .nav-user-role-badge {
     display: none !important;
   }
 
   .landing-body .nav-user-pill-btn {
-    padding: 3px 6px 3px 3px !important;
+    height: 34px !important;
+    padding: 0 6px 0 4px !important;
+  }
+
+  .landing-body .landing-studio-btn {
+    height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    gap: 4px !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-body .landing-studio-btn {
+    display: none !important;
   }
 }
 

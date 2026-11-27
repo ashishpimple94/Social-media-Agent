@@ -463,6 +463,11 @@ export function LandingPage() {
             <div className="nav-right">
               {mounted && isAuthenticated && user ? (
                 <>
+                  <Link className="landing-studio-btn" href="/dashboard">
+                    <span>Go to Studio</span>
+                    <span className="btn-arrow">→</span>
+                  </Link>
+
                   <div className="nav-profile-relative" ref={profileDropdownRef}>
                     <button
                       type="button"
@@ -576,18 +581,15 @@ export function LandingPage() {
                       </div>
                     )}
                   </div>
-
-                  <Link className="btn p s landing-studio-btn" href="/dashboard">
-                    Go to Studio →
-                  </Link>
                 </>
               ) : (
                 <>
                   <Link className="btn ghost s nav-btn-desktop" href="/login">
                     Sign In
                   </Link>
-                  <Link className="btn p s landing-studio-btn" href="/signup">
-                    Start free trial
+                  <Link className="landing-studio-btn" href="/signup">
+                    <span>Start free trial</span>
+                    <span className="btn-arrow">→</span>
                   </Link>
                 </>
               )}
