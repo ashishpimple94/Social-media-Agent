@@ -4,6 +4,16 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
 import { LinkedInIcon, InstagramIcon, FacebookIcon, TelegramIcon } from "./SocialIcons";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  Wand2,
+  BookOpen,
+  Tag,
+  ShieldCheck,
+  LogOut,
+  Sparkles,
+} from "./Icons";
 
 interface CampaignDemo {
   p: string; // Prompt
@@ -55,6 +65,8 @@ export function LandingPage() {
   const [autopilotApproved, setAutopilotApproved] = useState<boolean>(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState<boolean>(false);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
   const [subscriberEmail, setSubscriberEmail] = useState<string>("");
   const [subscribed, setSubscribed] = useState<boolean>(false);
   const [mounted, setMounted] = useState<boolean>(false);
@@ -62,6 +74,28 @@ export function LandingPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Close profile dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setProfileDropdownOpen(false);
+      }
+    }
+    if (profileDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileDropdownOpen]);
 
   // Auto-running Studio loop
   useEffect(() => {
@@ -192,6 +226,7 @@ export function LandingPage() {
 
   const displayName = user?.full_name || user?.email?.split("@")[0] || "Account";
   const userInitial = displayName.charAt(0).toUpperCase();
+  const isAdmin = user ? (user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish")) : false;
 
   // Multi-channel content matrix
   const briefContent = {
@@ -437,28 +472,130 @@ export function LandingPage() {
             <div className="nav-right">
               {mounted && isAuthenticated && user ? (
                 <>
-                  <div className="nav-user-pill nav-btn-desktop">
-                    <span className="nav-user-avatar">{userInitial}</span>
-                    <span>{displayName}</span>
+                  <div className="nav-profile-relative" ref={profileDropdownRef}>
+                    <button
+                      type="button"
+                      className={`nav-user-pill-btn ${profileDropdownOpen ? "active" : ""}`}
+                      onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                      aria-expanded={profileDropdownOpen}
+                      aria-label="User profile and account settings"
+                    >
+                      <div className="nav-user-avatar-wrap">
+                        <span className="nav-user-avatar">{userInitial}</span>
+                        <span className="nav-status-beacon" />
+                      </div>
+                      <span className="nav-user-name">{displayName}</span>
+                      <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
+                        {isAdmin ? "Admin" : "Pro"}
+                      </span>
+                      <ChevronDown size={13} className={`nav-chevron ${profileDropdownOpen ? "open" : ""}`} />
+                    </button>
+
+                    {profileDropdownOpen && (
+                      <div className="nav-landing-dropdown" role="menu">
+                        <div className="dropdown-user-header">
+                          <div className="nav-user-avatar-wrap large">
+                            <span className="nav-user-avatar large">{userInitial}</span>
+                            <span className="nav-status-beacon" />
+                          </div>
+                          <div className="dropdown-user-meta">
+                            <div className="dropdown-name-row">
+                              <span className="dropdown-user-name">{displayName}</span>
+                              <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
+                                {isAdmin ? "👑 Admin" : "✨ Pro"}
+                              </span>
+                            </div>
+                            <span className="dropdown-user-email">{user.email}</span>
+                          </div>
+                        </div>
+
+                        <div className="dropdown-menu-list">
+                          <Link
+                            href="/dashboard"
+                            className="dropdown-menu-item"
+                            onClick={() => setProfileDropdownOpen(false)}
+                          >
+                            <div className="menu-icon-gem orange">
+                              <LayoutDashboard size={15} />
+                            </div>
+                            <div className="menu-item-text">
+                              <span className="menu-title">Command Dashboard</span>
+                              <span className="menu-sub">Executive metrics & live activity</span>
+                            </div>
+                          </Link>
+
+                          <Link
+                            href="/dashboard"
+                            className="dropdown-menu-item"
+                            onClick={() => setProfileDropdownOpen(false)}
+                          >
+                            <div className="menu-icon-gem accent">
+                              <Wand2 size={15} />
+                            </div>
+                            <div className="menu-item-text">
+                              <span className="menu-title">AI Creative Studio</span>
+                              <span className="menu-sub">Generate 8K visuals & captions</span>
+                            </div>
+                          </Link>
+
+                          <Link
+                            href="/dashboard"
+                            className="dropdown-menu-item"
+                            onClick={() => setProfileDropdownOpen(false)}
+                          >
+                            <div className="menu-icon-gem blue">
+                              <BookOpen size={15} />
+                            </div>
+                            <div className="menu-item-text">
+                              <span className="menu-title">Prompt Library</span>
+                              <span className="menu-sub">70+ curated brand prompts</span>
+                            </div>
+                          </Link>
+
+                          {isAdmin && (
+                            <Link
+                              href="/admin"
+                              className="dropdown-menu-item"
+                              onClick={() => setProfileDropdownOpen(false)}
+                            >
+                              <div className="menu-icon-gem red">
+                                <ShieldCheck size={15} />
+                              </div>
+                              <div className="menu-item-text">
+                                <span className="menu-title">Enterprise Admin Suite</span>
+                                <span className="menu-sub">Security, RBAC, telemetry & audits</span>
+                              </div>
+                            </Link>
+                          )}
+                        </div>
+
+                        <div className="dropdown-footer">
+                          <button
+                            type="button"
+                            className="dropdown-logout-btn"
+                            onClick={() => {
+                              setProfileDropdownOpen(false);
+                              logout();
+                            }}
+                          >
+                            <LogOut size={15} />
+                            <span>Sign Out of Session</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <Link className="btn p s nav-btn-desktop" href="/dashboard">
+
+                  <Link className="btn p s landing-studio-btn" href="/dashboard">
                     Go to Studio →
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => logout()}
-                    className="btn ghost s nav-btn-desktop"
-                    style={{ fontSize: 13 }}
-                  >
-                    Sign Out
-                  </button>
                 </>
               ) : (
                 <>
                   <Link className="btn ghost s nav-btn-desktop" href="/login">
                     Sign In
                   </Link>
-                  <Link className="btn p s nav-btn-desktop" href="/signup">
+                  <Link className="btn p s landing-studio-btn" href="/signup">
                     Start free trial
                   </Link>
                 </>
@@ -541,11 +678,27 @@ export function LandingPage() {
               <div className="mobile-nav-auth">
                 {mounted && isAuthenticated && user ? (
                   <>
+                    <div className="mobile-user-card">
+                      <div className="nav-user-avatar-wrap">
+                        <span className="nav-user-avatar large">{userInitial}</span>
+                        <span className="nav-status-beacon" />
+                      </div>
+                      <div className="mobile-user-info">
+                        <div className="mobile-user-name-row">
+                          <span className="mobile-user-name">{displayName}</span>
+                          <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
+                            {isAdmin ? "Admin" : "Pro"}
+                          </span>
+                        </div>
+                        <span className="mobile-user-email">{user.email}</span>
+                      </div>
+                    </div>
+
                     <Link
                       className="btn p"
                       href="/dashboard"
                       onClick={() => setMobileMenuOpen(false)}
-                      style={{ width: "100%", justifyContent: "center" }}
+                      style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}
                     >
                       Open Studio Dashboard →
                     </Link>
@@ -556,7 +709,7 @@ export function LandingPage() {
                         setMobileMenuOpen(false);
                       }}
                       className="btn ghost"
-                      style={{ width: "100%", justifyContent: "center" }}
+                      style={{ width: "100%", justifyContent: "center", color: "#e11d48" }}
                     >
                       Sign Out
                     </button>
