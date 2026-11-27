@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
+import { PostPulseMarkSVG } from "./BrandLogo";
 
 export function AuthModal() {
   const {
@@ -117,16 +118,12 @@ export function AuthModal() {
       <div className="modal-container auth-card" ref={modalRef} style={{ maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="brand-logo" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8 }}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M12 6.5a5.5 5.5 0 1 0 5.5 5.5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
-                <circle cx="12" cy="12" r="1.8" fill="#fff" />
-              </svg>
+            <div className="brand-logo" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, background: "transparent", border: "none", display: "grid", placeItems: "center" }}>
+              <PostPulseMarkSVG size={32} />
             </div>
             <div>
               <span className="brand-name" style={{ fontSize: 14 }}>
-                PostPulse AI <span className="beta-badge">Agent v2</span>
+                POST<span style={{ color: "#4ADE80" }}>PULSE</span> AI <span className="beta-badge">Agent v2</span>
               </span>
               <span className="brand-tagline" style={{ display: "block" }}>Autonomous Social Media Agent by Metrova</span>
             </div>

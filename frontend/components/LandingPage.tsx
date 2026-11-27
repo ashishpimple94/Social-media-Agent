@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
+import { PostPulseMarkSVG } from "./BrandLogo";
 import { LinkedInIcon, InstagramIcon, FacebookIcon, TelegramIcon } from "./SocialIcons";
 import {
   ChevronDown,
@@ -442,22 +443,13 @@ export function LandingPage() {
         <div className="wrap">
           <nav>
             <Link className="logo" href="#top" aria-label="PostPulse AI home">
-              <span className="mark">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#fff"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M2 12h5l3-8 4 16 3-8h5" />
-                </svg>
+              <span className="mark" style={{ background: "transparent", border: "none", width: "auto", height: "auto", display: "inline-flex", alignItems: "center" }}>
+                <PostPulseMarkSVG size={32} />
               </span>
-              PostPulse AI<small>by Metrova</small>
+              <span className="logo-text">
+                POST<span style={{ color: "#4ADE80" }}>PULSE</span> <span style={{ fontSize: "0.85em", opacity: 0.9 }}>AI</span>
+              </span>
+              <small>by Metrova</small>
             </Link>
 
             <div className="links">
@@ -1700,13 +1692,14 @@ export function LandingPage() {
           <div className="footer-grid">
             {/* Brand Col */}
             <div>
-              <Link className="logo" href="#top" style={{ color: "#fff" }}>
-                <span className="mark">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 12h5l3-8 4 16 3-8h5" />
-                  </svg>
+              <Link className="logo" href="#top" style={{ color: "#fff", display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <span className="mark" style={{ background: "transparent", border: "none", width: "auto", height: "auto", display: "inline-flex", alignItems: "center" }}>
+                  <PostPulseMarkSVG size={28} />
                 </span>
-                PostPulse AI<small style={{ color: "#94a3b8" }}>by Metrova</small>
+                <span className="logo-text">
+                  POST<span style={{ color: "#4ADE80" }}>PULSE</span> AI
+                </span>
+                <small style={{ color: "#94a3b8" }}>by Metrova</small>
               </Link>
               <p className="footer-brand-bio">
                 Autonomous social media agent built for high-growth DTC brands, creative agencies, and global enterprises. Create once, native everywhere.

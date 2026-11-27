@@ -16,6 +16,7 @@ import {
 } from "./Icons";
 import { UserNav } from "./UserNav";
 import { useAuth } from "../context/AuthContext";
+import { PostPulseMarkSVG } from "./BrandLogo";
 
 interface EnterpriseNavbarProps {
   activeTabTitle: string;
@@ -74,11 +75,13 @@ export function EnterpriseNavbar({
       <div className="navbar-left-cluster">
         {/* Unified Top Brand Identity */}
         <Link href="/dashboard" className="navbar-brand-link" style={{ textDecoration: "none" }}>
-          <div className="brand-icon-gem">
-            <Zap size={18} color="#ffffff" strokeWidth={2.5} />
+          <div className="brand-icon-gem" style={{ background: "transparent", border: "none", boxShadow: "none", width: "auto", height: "auto", padding: 0 }}>
+            <PostPulseMarkSVG size={28} />
           </div>
           <div className="brand-title-wrap">
-            <span className="brand-title">PostPulse</span>
+            <span className="brand-title">
+              POST<span style={{ color: "#4ADE80" }}>PULSE</span>
+            </span>
             <span className="brand-badge">ENTERPRISE</span>
           </div>
         </Link>

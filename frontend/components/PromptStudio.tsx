@@ -4,7 +4,13 @@ import React, { useState, useEffect } from "react";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
 import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
-import { transformPromptClientSide, PromptTransformAction } from "../lib/promptEngine";
+import {
+  transformPromptClientSide,
+  PromptTransformAction,
+  calculatePromptStrength,
+  TRENDING_PROMPT_PRESETS,
+  TrendingPromptPreset,
+} from "../lib/promptEngine";
 import { GenerationRequest, enhancePromptApi } from "../lib/api";
 import {
   Sparkles,
@@ -15,6 +21,8 @@ import {
   Zap,
   Tag,
   SlidersHorizontal,
+  TrendingUp,
+  Layers,
   renderPlatformPresetIcon,
   renderCategoryIcon,
 } from "./Icons";
@@ -74,6 +82,9 @@ export function PromptStudio({
   const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
   const [transforming, setTransforming] = useState<boolean>(false);
+
+  // Computed Prompt Quality & Strength
+  const promptStrength = calculatePromptStrength(prompt);
 
   // Sync when initial props change
   useEffect(() => {
@@ -375,10 +386,23 @@ export function PromptStudio({
               <p className="card-desc">Context-aware lighting, composition, camera angles, and art direction.</p>
             </div>
           </div>
-          <span className="char-count-pill">{prompt.length} / 2000 chars</span>
+          <div className="prompt-header-meta">
+            <div
+              className={`prompt-strength-badge ${
+                promptStrength.score >= 80 ? "high" : promptStrength.score >= 50 ? "medium" : "low"
+              }`}
+              title="Evaluates studio lighting, camera specs, composition, and detail richness"
+            >
+              <span className="strength-dot" />
+              <span className="strength-label">
+                {promptStrength.label} ({promptStrength.score}%)
+              </span>
+            </div>
+            <span className="char-count-pill">{prompt.length} / 2000 chars</span>
+          </div>
         </div>
 
-        {/* 8 Instant Prompt Transform Tools */}
+        {/* 12 Instant Prompt Transform Tools */}
         <div className="prompt-transform-toolbar">
           <button
             type="button"
@@ -444,6 +468,46 @@ export function PromptStudio({
             type="button"
             className="transform-chip-btn"
             disabled={transforming}
+            onClick={() => handleTransformPrompt("typography")}
+            title="Inject 3D embossed gold/chrome volumetric typography"
+          >
+            <Layers size={13} color="#f59e0b" />
+            <span>3D Typography</span>
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("trending")}
+            title="Calibrate for maximum feed scroll-stop dwell time and social virality"
+          >
+            <TrendingUp size={13} color="#ec4899" />
+            <span>Trending Viral</span>
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("cinematic")}
+            title="Anamorphic widescreen lighting with ARRI Alexa 65 cinematography"
+          >
+            <Eye size={13} color="#06b6d4" />
+            <span>Cinematic 8K</span>
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
+            onClick={() => handleTransformPrompt("editorial")}
+            title="Kinfolk & Vogue architectural styling with travertine stone and raw silk"
+          >
+            <Star size={13} color="#8b5cf6" />
+            <span>Editorial Luxury</span>
+          </button>
+          <button
+            type="button"
+            className="transform-chip-btn"
+            disabled={transforming}
             onClick={() => handleTransformPrompt("simplify")}
             title="Strip clutter for clean minimal focus"
           >
@@ -460,6 +524,33 @@ export function PromptStudio({
             <Tag size={13} color="#16a34a" />
             <span>Add Brand Kit</span>
           </button>
+        </div>
+
+        {/* 1-Click Trending Viral Presets Bar */}
+        <div className="trending-presets-bar">
+          <div className="trending-presets-label">
+            <TrendingUp size={13} color="#ea580c" />
+            <span>Trending Inspiration Presets:</span>
+          </div>
+          <div className="trending-presets-scroll">
+            {TRENDING_PROMPT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="trending-preset-chip"
+                onClick={() => {
+                  setPrompt(preset.prompt);
+                  if (preset.negativePrompt) setNegativePrompt(preset.negativePrompt);
+                  const matched = PLATFORM_PRESETS.find((p) => p.aspectRatio === preset.aspectRatio);
+                  if (matched) setSelectedPreset(matched);
+                }}
+                title={preset.description || preset.title}
+              >
+                <span className="preset-chip-title">{preset.title}</span>
+                <span className="preset-chip-ratio">{preset.aspectRatio}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Editable Prompt Textarea */}

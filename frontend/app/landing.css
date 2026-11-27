@@ -128,12 +128,19 @@
 }
 
 .landing-body .mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--or);
-  display: grid;
-  place-items: center;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.landing-body .logo:hover .mark {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.5));
 }
 
 .landing-body .logo small {
@@ -2234,9 +2241,10 @@
   }
 
   .landing-body .mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
   }
 
   .landing-body .hero {
