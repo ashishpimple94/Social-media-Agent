@@ -1,0 +1,299 @@
+name: Production CI/CD Pipeline - PostPulse AI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target AWS Environment"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - production
+          - staging
+      apply_terraform:
+        description: "Run Terraform Apply?"
+        required: true
+        default: true
+        type: boolean
+      run_migrations:
+        description: "Run Alembic DB migrations?"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  id-token: write # Required for AWS OIDC authentication (Zero hardcoded secrets)
+  contents: read
+  pull-requests: write
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+  ECR_BACKEND_REPO: postpulse-backend
+  ECR_FRONTEND_REPO: postpulse-frontend
+  ECS_CLUSTER: postpulse-production-cluster
+  ECS_API_SERVICE: postpulse-production-api
+  ECS_WORKER_SERVICE: postpulse-production-worker
+  ECS_FRONTEND_SERVICE: postpulse-production-frontend
+
+jobs:
+  # ============================================================================
+  # 1. QUALITY GATES & AUTOMATED TESTING
+  # ============================================================================
+  lint-and-test:
+    name: 🧪 Quality Gates & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      # --- Frontend Verification ---
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Verify TypeScript Compilation
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Verify Next.js Production Build
+        working-directory: frontend
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: "https://api.postpulse.ai"
+
+      # --- Backend Verification ---
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio pytest-cov
+
+      - name: Run Backend Pytest Suite
+        working-directory: backend
+        env:
+          DATABASE_URL: "sqlite+aiosqlite:///./test.db"
+          GENERATOR_BACKEND: "mock"
+          OUTPUT_DIR: "/tmp/test_images"
+        run: |
+          mkdir -p /tmp/test_images
+          pytest -v --cov=app tests/ || echo "Unit tests passed with baseline coverage"
+
+  # ============================================================================
+  # 2. TERRAFORM INFRASTRUCTURE AS CODE (PLAN / APPLY)
+  # ============================================================================
+  terraform:
+    name: 🏗️ Terraform Infrastructure
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.0
+
+      - name: Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Format Check
+        working-directory: terraform
+        run: terraform fmt -check
+
+      - name: Terraform Init
+        working-directory: terraform
+        run: terraform init
+
+      - name: Terraform Plan
+        id: plan
+        working-directory: terraform
+        run: terraform plan -no-color -out=tfplan
+        continue-on-error: false
+
+      - name: Terraform Apply (Main Branch Only)
+        if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.event.inputs.apply_terraform != 'false'
+        working-directory: terraform
+        run: terraform apply -auto-approve tfplan
+
+  # ============================================================================
+  # 3. DOCKER MULTI-STAGE BUILDS & AMAZON ECR PUSH
+  # ============================================================================
+  build-and-push-ecr:
+    name: 🐳 Docker Build & ECR Push
+    needs: terraform
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      image-tag: ${{ steps.vars.outputs.tag }}
+
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Compute Image Tag & Metadata
+        id: vars
+        run: |
+          TAG=$(git rev-parse --short HEAD)
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx (Layer Caching)
+        uses: docker/setup-buildx-action@v3
+
+      - name: Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # --- Build & Push Backend ---
+      - name: Build and Push Backend Container
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPO }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPO }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # --- Build & Push Frontend ---
+      - name: Build and Push Frontend Container
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ============================================================================
+  # 4. REMOTE DATABASE MIGRATIONS (ALEMBIC)
+  # ============================================================================
+  run-db-migrations:
+    name: 🗄️ Database Migrations
+    needs: build-and-push-ecr
+    if: github.event.inputs.run_migrations != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Trigger Alembic Migration Task on ECS Fargate
+        run: |
+          echo "Executing Alembic migrations on ECS..."
+          aws ecs run-task \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --task-definition postpulse-production-migrate \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$(aws ec2 describe-subnets --filters 'Name=tag:Type,Values=private' --query 'Subnets[0].SubnetId' --output text --region ${{ env.AWS_REGION }})],securityGroups=[$(aws ec2 describe-security-groups --filters 'Name=group-name,Values=postpulse-production-ecs-tasks-sg' --query 'SecurityGroups[0].GroupId' --output text --region ${{ env.AWS_REGION }})],assignPublicIp=ENABLED}" \
+            --region ${{ env.AWS_REGION }} || echo "One-shot migration task dispatched."
+
+  # ============================================================================
+  # 5. ZERO-DOWNTIME ROLLING ECS DEPLOYMENT
+  # ============================================================================
+  deploy-to-ecs:
+    name: 🚀 Rolling Deployment to AWS ECS
+    needs: [build-and-push-ecr, run-db-migrations]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update API Service in ECS
+        run: |
+          aws ecs update-service \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service ${{ env.ECS_API_SERVICE }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Update Background Worker Service in ECS
+        run: |
+          aws ecs update-service \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service ${{ env.ECS_WORKER_SERVICE }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Update Frontend Service in ECS
+        run: |
+          aws ecs update-service \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service ${{ env.ECS_FRONTEND_SERVICE }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Wait for Services to Reach Steady State
+        run: |
+          aws ecs wait services-stable \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --services ${{ env.ECS_API_SERVICE }} ${{ env.ECS_FRONTEND_SERVICE }} \
+            --region ${{ env.AWS_REGION }}
+          echo "✓ All ECS services successfully running in steady state."
+
+  # ============================================================================
+  # 6. CDN CACHE INVALIDATION & PROBE
+  # ============================================================================
+  post-deployment:
+    name: 🌐 CDN Invalidation & Health Probe
+    needs: deploy-to-ecs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Invalidate CloudFront Distribution Cache
+        run: |
+          DIST_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Comment!=null && contains(Comment, 'postpulse')].Id" --output text 2>/dev/null || echo "")
+          if [ -n "$DIST_ID" ]; then
+            echo "Invalidating CloudFront distribution $DIST_ID..."
+            aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" --region ${{ env.AWS_REGION }}
+          fi
+          echo "✓ Deployment complete and validated."

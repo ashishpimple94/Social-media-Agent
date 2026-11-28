@@ -1,0 +1,46 @@
+{
+  "family": "postpulse-production-worker",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/postpulse-production-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/postpulse-production-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "worker",
+      "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/postpulse-backend:latest",
+      "command": ["arq", "app.worker.settings.WorkerSettings"],
+      "essential": true,
+      "environment": [
+        { "name": "ENVIRONMENT", "value": "production" },
+        { "name": "OUTPUT_DIR", "value": "/app/static/images" },
+        { "name": "PUBLIC_BASE_URL", "value": "https://api.postpulse.ai" },
+        { "name": "GENERATOR_BACKEND", "value": "openrouter" },
+        { "name": "MODEL_ID", "value": "stabilityai/sdxl-turbo" }
+      ],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:postpulse/production/database-url"
+        },
+        {
+          "name": "REDIS_URL",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:postpulse/production/redis-url"
+        },
+        {
+          "name": "OPENROUTER_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:postpulse/production/openrouter-api-key"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/postpulse-production-worker",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
