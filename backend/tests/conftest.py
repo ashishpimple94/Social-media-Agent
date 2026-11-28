@@ -32,14 +32,6 @@ class MockArqPool:
         return f"job-{len(self.enqueued)}"
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create event loop for session-scoped fixtures."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
 @pytest_asyncio.fixture
 async def test_settings(tmp_path: Any) -> Settings:
     """Fixture providing isolated test settings."""
