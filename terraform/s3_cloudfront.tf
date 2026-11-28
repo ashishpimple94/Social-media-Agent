@@ -35,6 +35,7 @@ resource "aws_s3_bucket_cors_configuration" "assets" {
 
 # CloudFront Origin Access Control (OAC)
 resource "aws_cloudfront_origin_access_control" "oac" {
+  count                             = var.enable_cloudfront ? 1 : 0
   name                              = "${local.name_prefix}-s3-oac"
   description                       = "OAC for PostPulse S3 assets"
   origin_access_control_origin_type = "s3"
@@ -44,6 +45,7 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 
 # CloudFront Distribution for High-Speed Asset Delivery
 resource "aws_cloudfront_distribution" "cdn" {
+  count               = var.enable_cloudfront ? 1 : 0
   enabled             = true
   is_ipv6_enabled     = true
   comment             = "CDN distribution for ${local.name_prefix} generated visuals"
@@ -52,7 +54,7 @@ resource "aws_cloudfront_distribution" "cdn" {
   origin {
     domain_name              = aws_s3_bucket.assets.bucket_regional_domain_name
     origin_id                = "S3-${aws_s3_bucket.assets.id}"
-    origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.oac[0].id
   }
 
   default_cache_behavior {
@@ -94,6 +96,7 @@ resource "aws_cloudfront_distribution" "cdn" {
 
 # Bucket Policy allowing CloudFront OAC only
 resource "aws_s3_bucket_policy" "assets" {
+  count  = var.enable_cloudfront ? 1 : 0
   bucket = aws_s3_bucket.assets.id
 
   policy = jsonencode({
@@ -109,7 +112,7 @@ resource "aws_s3_bucket_policy" "assets" {
         Resource = "${aws_s3_bucket.assets.arn}/*"
         Condition = {
           StringEquals = {
-            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn[0].arn
           }
         }
       }

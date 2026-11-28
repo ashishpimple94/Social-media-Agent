@@ -30,12 +30,12 @@ output "alb_dns_name" {
 
 output "cloudfront_domain_name" {
   description = "CloudFront CDN Domain Name for high-speed image delivery (1TB Free/Month)"
-  value       = aws_cloudfront_distribution.cdn.domain_name
+  value       = try(aws_cloudfront_distribution.cdn[0].domain_name, "N/A (CloudFront disabled for new unverified accounts)")
 }
 
 output "cloudfront_distribution_id" {
   description = "CloudFront Distribution ID (used for CI/CD cache invalidation)"
-  value       = aws_cloudfront_distribution.cdn.id
+  value       = try(aws_cloudfront_distribution.cdn[0].id, "N/A")
 }
 
 output "s3_assets_bucket_name" {

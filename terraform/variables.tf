@@ -41,6 +41,12 @@ variable "enable_managed_redis" {
   default     = true
 }
 
+variable "enable_cloudfront" {
+  description = "Enable CloudFront CDN distribution (requires verified AWS account with CloudFront enabled)"
+  type        = bool
+  default     = false
+}
+
 # --- Network Configuration ---
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
