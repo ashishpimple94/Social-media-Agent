@@ -4,7 +4,7 @@
 
 # S3 Bucket for AI Generated 8K Commercial Assets
 resource "aws_s3_bucket" "assets" {
-  bucket        = "${local.name_prefix}-assets-${data.aws_caller_identity.current.account_id}"
+  bucket        = "${local.name_prefix}-assets-${var.aws_region}-${data.aws_caller_identity.current.account_id}"
   force_destroy = var.environment == "production" ? false : true
 
   tags = {
@@ -103,8 +103,8 @@ resource "aws_s3_bucket_policy" "assets" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "AllowCloudFrontServicePrincipalReadOnly"
-        Effect    = "Allow"
+        Sid    = "AllowCloudFrontServicePrincipalReadOnly"
+        Effect = "Allow"
         Principal = {
           Service = "cloudfront.amazonaws.com"
         }

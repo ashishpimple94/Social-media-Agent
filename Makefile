@@ -9,7 +9,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # --- Configuration & Environment Variables ---
-AWS_REGION         ?= us-east-1
+AWS_REGION         ?= ap-south-1
 AWS_ACCOUNT_ID     ?= $(shell aws sts get-caller-identity --query Account --output text 2>/dev/null || echo "000000000000")
 ENVIRONMENT        ?= production
 PROJECT_NAME       ?= postpulse

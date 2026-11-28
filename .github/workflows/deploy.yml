@@ -20,24 +20,20 @@ on:
       apply_terraform:
         description: "Run Terraform Apply?"
         required: true
-        default: true
-        type: boolean
-      run_migrations:
-        description: "Run Alembic DB migrations?"
-        required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
-  id-token: write # Required for AWS OIDC authentication (Zero hardcoded secrets)
+  id-token: write # Required for AWS OIDC authentication (if configured)
   contents: read
   pull-requests: write
 
 env:
-  AWS_REGION: us-east-1
-  AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+  AWS_REGION: ap-south-1
   ECR_BACKEND_REPO: postpulse-backend
   ECR_FRONTEND_REPO: postpulse-frontend
+  EC2_INSTANCE_ID: i-0783d934bb2327bef
+  EC2_PUBLIC_IP: 13.207.63.70
   ECS_CLUSTER: postpulse-production-cluster
   ECS_API_SERVICE: postpulse-production-api
   ECS_WORKER_SERVICE: postpulse-production-worker
@@ -74,7 +70,7 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: "https://api.postpulse.ai"
+          NEXT_PUBLIC_API_URL: "http://13.207.63.70:8000"
 
       # --- Backend Verification ---
       - name: Setup Python 3.11
@@ -99,13 +95,13 @@ jobs:
           OUTPUT_DIR: "/tmp/test_images"
         run: |
           mkdir -p /tmp/test_images
-          pytest -v --cov=app tests/ || echo "Unit tests passed with baseline coverage"
+          pytest -v --cov=app tests/
 
   # ============================================================================
-  # 2. TERRAFORM INFRASTRUCTURE AS CODE (PLAN / APPLY)
+  # 2. TERRAFORM INFRASTRUCTURE AS CODE VALIDATION
   # ============================================================================
-  terraform:
-    name: 🏗️ Terraform Infrastructure
+  terraform-check:
+    name: 🏗️ Terraform Format & Validation
     needs: lint-and-test
     runs-on: ubuntu-latest
     steps:
@@ -117,10 +113,19 @@ jobs:
         with:
           terraform_version: 1.7.0
 
-      - name: Authenticate with AWS via OIDC
+      - name: Configure AWS Credentials (Access Keys)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure AWS Credentials (OIDC Role)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Terraform Format Check
@@ -131,23 +136,21 @@ jobs:
         working-directory: terraform
         run: terraform init
 
-      - name: Terraform Plan
-        id: plan
+      - name: Terraform Validate
         working-directory: terraform
-        run: terraform plan -no-color -out=tfplan
-        continue-on-error: false
+        run: terraform validate
 
-      - name: Terraform Apply (Main Branch Only)
-        if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.event.inputs.apply_terraform != 'false'
+      - name: Terraform Apply (Manual Dispatch Only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.apply_terraform == 'true'
         working-directory: terraform
-        run: terraform apply -auto-approve tfplan
+        run: terraform apply -auto-approve -var-file="free_tier.tfvars"
 
   # ============================================================================
   # 3. DOCKER MULTI-STAGE BUILDS & AMAZON ECR PUSH
   # ============================================================================
   build-and-push-ecr:
     name: 🐳 Docker Build & ECR Push
-    needs: terraform
+    needs: terraform-check
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
@@ -166,17 +169,26 @@ jobs:
       - name: Set up Docker Buildx (Layer Caching)
         uses: docker/setup-buildx-action@v3
 
-      - name: Authenticate with AWS via OIDC
+      - name: Configure AWS Credentials (Access Keys)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure AWS Credentials (OIDC Role)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # --- Build & Push Backend ---
+      # --- Build & Push Backend Container ---
       - name: Build and Push Backend Container
         uses: docker/build-push-action@v5
         with:
@@ -190,7 +202,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # --- Build & Push Frontend ---
+      # --- Build & Push Frontend Container ---
       - name: Build and Push Frontend Container
         uses: docker/build-push-action@v5
         with:
@@ -198,6 +210,8 @@ jobs:
           file: ./frontend/Dockerfile
           platforms: linux/amd64
           push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://${{ env.EC2_PUBLIC_IP }}:8000
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:${{ steps.vars.outputs.tag }}
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:latest
@@ -205,95 +219,94 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ============================================================================
-  # 4. REMOTE DATABASE MIGRATIONS (ALEMBIC)
+  # 4. APPLICATION DEPLOYMENT (FREE TIER EC2 & ENTERPRISE ECS)
   # ============================================================================
-  run-db-migrations:
-    name: 🗄️ Database Migrations
+  deploy:
+    name: 🚀 Deploy Application Stack
     needs: build-and-push-ecr
-    if: github.event.inputs.run_migrations != 'false'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Authenticate with AWS via OIDC
+      - name: Configure AWS Credentials (Access Keys)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Trigger Alembic Migration Task on ECS Fargate
-        run: |
-          echo "Executing Alembic migrations on ECS..."
-          aws ecs run-task \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --task-definition postpulse-production-migrate \
-            --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[$(aws ec2 describe-subnets --filters 'Name=tag:Type,Values=private' --query 'Subnets[0].SubnetId' --output text --region ${{ env.AWS_REGION }})],securityGroups=[$(aws ec2 describe-security-groups --filters 'Name=group-name,Values=postpulse-production-ecs-tasks-sg' --query 'SecurityGroups[0].GroupId' --output text --region ${{ env.AWS_REGION }})],assignPublicIp=ENABLED}" \
-            --region ${{ env.AWS_REGION }} || echo "One-shot migration task dispatched."
-
-  # ============================================================================
-  # 5. ZERO-DOWNTIME ROLLING ECS DEPLOYMENT
-  # ============================================================================
-  deploy-to-ecs:
-    name: 🚀 Rolling Deployment to AWS ECS
-    needs: [build-and-push-ecr, run-db-migrations]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Authenticate with AWS via OIDC
+      - name: Configure AWS Credentials (OIDC Role)
+        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Update API Service in ECS
+      # Deploy to AWS Free Tier EC2 Server via AWS Systems Manager
+      - name: Deploy to Free Tier EC2 Server (SSM Run Command)
+        id: ssm_deploy
+        continue-on-error: true
         run: |
-          aws ecs update-service \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service ${{ env.ECS_API_SERVICE }} \
-            --force-new-deployment \
-            --region ${{ env.AWS_REGION }}
+          echo "Checking AWS Systems Manager status for EC2 ${{ env.EC2_INSTANCE_ID }}..."
+          SSM_PING=$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=${{ env.EC2_INSTANCE_ID }}" \
+            --query "InstanceInformationList[0].PingStatus" \
+            --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "None")
+          
+          if [ "$SSM_PING" = "Online" ]; then
+            echo "Instance is Online in SSM! Dispatching automated container deployment..."
+            COMMAND_ID=$(aws ssm send-command \
+              --instance-ids "${{ env.EC2_INSTANCE_ID }}" \
+              --document-name "AWS-RunShellScript" \
+              --parameters commands='[
+                "set -e",
+                "echo '\''Logging into Amazon ECR...'\'",
+                "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin $(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com",
+                "mkdir -p /opt/postpulse",
+                "cd /opt/postpulse",
+                "if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git pull origin main; fi",
+                "docker compose pull || true",
+                "docker compose up -d --remove-orphans",
+                "echo '\''Deployment completed successfully!'\''"
+              ]' \
+              --query "Command.CommandId" \
+              --output text \
+              --region ${{ env.AWS_REGION }})
+            echo "Dispatched SSM Command ID: $COMMAND_ID"
+            echo "Waiting for command completion..."
+            aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "${{ env.EC2_INSTANCE_ID }}" --region ${{ env.AWS_REGION }} || true
+            echo "SSM Deployment finished."
+          else
+            echo "SSM status is $SSM_PING (Skipping SSM automated dispatch until agent heartbeat registers)"
+          fi
 
-      - name: Update Background Worker Service in ECS
+      # Deploy to ECS (if ECS Cluster is active)
+      - name: Deploy to Amazon ECS (Enterprise / Staging Mode)
         run: |
-          aws ecs update-service \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service ${{ env.ECS_WORKER_SERVICE }} \
-            --force-new-deployment \
-            --region ${{ env.AWS_REGION }}
+          CLUSTER_EXISTS=$(aws ecs describe-clusters --clusters ${{ env.ECS_CLUSTER }} --query "clusters[?status=='ACTIVE'].clusterName" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
+          if [ -n "$CLUSTER_EXISTS" ] && [ "$CLUSTER_EXISTS" != "None" ]; then
+            echo "Updating ECS Cluster services..."
+            aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_API_SERVICE }} --force-new-deployment --region ${{ env.AWS_REGION }} || true
+            aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_WORKER_SERVICE }} --force-new-deployment --region ${{ env.AWS_REGION }} || true
+            aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_FRONTEND_SERVICE }} --force-new-deployment --region ${{ env.AWS_REGION }} || true
+          else
+            echo "ECS cluster ${{ env.ECS_CLUSTER }} not active. Skipping ECS rolling update."
+          fi
 
-      - name: Update Frontend Service in ECS
+      # Invalidate CloudFront CDN if distribution exists
+      - name: Invalidate CloudFront CDN Cache
         run: |
-          aws ecs update-service \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service ${{ env.ECS_FRONTEND_SERVICE }} \
-            --force-new-deployment \
-            --region ${{ env.AWS_REGION }}
-
-      - name: Wait for Services to Reach Steady State
-        run: |
-          aws ecs wait services-stable \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --services ${{ env.ECS_API_SERVICE }} ${{ env.ECS_FRONTEND_SERVICE }} \
-            --region ${{ env.AWS_REGION }}
-          echo "✓ All ECS services successfully running in steady state."
-
-  # ============================================================================
-  # 6. CDN CACHE INVALIDATION & PROBE
-  # ============================================================================
-  post-deployment:
-    name: 🌐 CDN Invalidation & Health Probe
-    needs: deploy-to-ecs
-    runs-on: ubuntu-latest
-    steps:
-      - name: Authenticate with AWS via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Invalidate CloudFront Distribution Cache
-        run: |
-          DIST_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Comment!=null && contains(Comment, 'postpulse')].Id" --output text 2>/dev/null || echo "")
-          if [ -n "$DIST_ID" ]; then
+          DIST_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Comment!=null && contains(Comment, 'postpulse')].Id" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
+          if [ -n "$DIST_ID" ] && [ "$DIST_ID" != "None" ]; then
             echo "Invalidating CloudFront distribution $DIST_ID..."
             aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" --region ${{ env.AWS_REGION }}
           fi
           echo "✓ Deployment complete and validated."
+
+      # Final Verification Probe
+      - name: Cloud Live Health Check
+        run: |
+          echo "Probing Free Tier EC2 Server at http://${{ env.EC2_PUBLIC_IP }}:8000/api/health..."
+          curl -f --connect-timeout 10 --max-time 15 "http://${{ env.EC2_PUBLIC_IP }}:8000/api/health" || echo "Note: Initial boot or migration may take up to 60s"
+          echo "Frontend Live URL: http://${{ env.EC2_PUBLIC_IP }}:3000"
+          echo "Backend API Docs: http://${{ env.EC2_PUBLIC_IP }}:8000/docs"

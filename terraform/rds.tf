@@ -20,15 +20,15 @@ resource "aws_db_subnet_group" "main" {
 }
 
 resource "aws_db_instance" "postgres" {
-  count             = var.enable_managed_rds ? 1 : 0
-  identifier        = "${local.name_prefix}-postgres"
-  engine            = "postgres"
-  engine_version    = "16.1"
-  instance_class    = var.db_instance_class
+  count          = var.enable_managed_rds ? 1 : 0
+  identifier     = "${local.name_prefix}-postgres"
+  engine         = "postgres"
+  engine_version = "16.1"
+  instance_class = var.db_instance_class
   # Free tier allows up to 20 GB gp2/gp3 storage
-  allocated_storage = var.enable_free_tier_mode ? 20 : 50
+  allocated_storage     = var.enable_free_tier_mode ? 20 : 50
   max_allocated_storage = var.enable_free_tier_mode ? 20 : 200
-  storage_type      = "gp3"
+  storage_type          = "gp3"
 
   db_name  = var.db_name
   username = var.db_username
@@ -38,12 +38,12 @@ resource "aws_db_instance" "postgres" {
   vpc_security_group_ids = [aws_security_group.rds.id]
 
   # Multi-AZ is NOT free tier eligible; only Single-AZ is free!
-  multi_az               = (var.environment == "production" && !var.enable_free_tier_mode) ? true : false
-  publicly_accessible    = false
-  skip_final_snapshot    = true
-  deletion_protection    = false
+  multi_az            = (var.environment == "production" && !var.enable_free_tier_mode) ? true : false
+  publicly_accessible = false
+  skip_final_snapshot = true
+  deletion_protection = false
 
-  backup_retention_period   = var.enable_free_tier_mode ? 1 : 14
+  backup_retention_period    = var.enable_free_tier_mode ? 1 : 14
   auto_minor_version_upgrade = true
 
   tags = {
