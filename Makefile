@@ -87,6 +87,22 @@ tf-apply: ## Provision or update complete AWS infrastructure (VPC, RDS, Redis, E
 	cd terraform && terraform apply -auto-approve -var="environment=$(ENVIRONMENT)" -var="aws_region=$(AWS_REGION)"
 	@echo -e "$(GREEN)[✓] Terraform infrastructure provisioned successfully.$(RESET)"
 
+.PHONY: tf-freetier-plan
+tf-freetier-plan: ## Preview 100% AWS Free Tier infrastructure ($0/mo bill)
+	@echo -e "$(CYAN)[*] Running Terraform plan in 100% Free Tier Mode...$(RESET)"
+	cd terraform && terraform plan -var-file="free_tier.tfvars"
+
+.PHONY: tf-freetier-apply
+tf-freetier-apply: ## Provision 100% AWS Free Tier EC2 instance + Elastic IP ($0/mo bill)
+	@echo -e "$(CYAN)[*] Provisioning 100% Free Tier EC2 Server ($0/mo bill guaranteed)...$(RESET)"
+	cd terraform && terraform apply -auto-approve -var-file="free_tier.tfvars"
+	@echo -e "$(GREEN)[✓] Free Tier Server provisioned successfully!$(RESET)"
+	@cd terraform && terraform output
+
+.PHONY: tf-freetier-destroy
+tf-freetier-destroy: ## Destroy Free Tier EC2 infrastructure
+	cd terraform && terraform destroy -auto-approve -var-file="free_tier.tfvars"
+
 .PHONY: tf-destroy
 tf-destroy: ## Tear down all AWS infrastructure created by Terraform
 	@echo -e "$(RED)[!] WARNING: Tearing down all infrastructure...$(RESET)"

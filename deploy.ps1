@@ -21,7 +21,9 @@ param (
     [string]$Step = "All",
 
     [string]$Environment = "production",
-    [string]$Region = "us-east-1"
+    [string]$Region = "us-east-1",
+
+    [switch]$FreeTier
 )
 
 $ErrorActionPreference = "Stop"
@@ -81,9 +83,17 @@ if ($Step -eq "All" -or $Step -eq "Terraform") {
         Write-Info "Initializing Terraform..."
         terraform init
 
-        Write-Info "Applying Terraform configuration for environment: $Environment..."
-        terraform apply -auto-approve -var="environment=$Environment" -var="aws_region=$Region"
-        Write-Success "AWS Infrastructure provisioned successfully."
+        if ($FreeTier) {
+            Write-Info "Applying 100% AWS Free Tier single-instance configuration (free_tier.tfvars)..."
+            terraform apply -auto-approve -var-file="free_tier.tfvars" -var="environment=$Environment" -var="aws_region=$Region"
+            Write-Success "AWS Free Tier Single-Instance Infrastructure provisioned successfully."
+            Write-Info "Server IP and Service Access URLs:"
+            terraform output
+        } else {
+            Write-Info "Applying Terraform configuration for environment: $Environment..."
+            terraform apply -auto-approve -var="environment=$Environment" -var="aws_region=$Region"
+            Write-Success "AWS Infrastructure provisioned successfully."
+        }
     } finally {
         Pop-Location
     }
@@ -162,6 +172,24 @@ if ($Step -eq "All" -or $Step -eq "Deploy") {
 if ($Step -eq "Status") {
     Write-Header "ECS CLUSTER SERVICE STATUS"
     aws ecs describe-services --cluster $ClusterName --services "postpulse-$Environment-api" "postpulse-$Environment-worker" "postpulse-$Environment-frontend" --query "services[*].{Service:serviceName,Status:status,Desired:desiredCount,Running:runningCount,Pending:pendingCount}" --output table --region $Region
+}
+
+# DESTROY
+if ($Step -eq "Destroy") {
+    Write-Header "DESTROYING AWS INFRASTRUCTURE"
+    Push-Location terraform
+    try {
+        if ($FreeTier) {
+            Write-Info "Destroying AWS Free Tier configuration..."
+            terraform destroy -auto-approve -var-file="free_tier.tfvars" -var="environment=$Environment" -var="aws_region=$Region"
+        } else {
+            Write-Info "Destroying AWS infrastructure..."
+            terraform destroy -auto-approve -var="environment=$Environment" -var="aws_region=$Region"
+        }
+        Write-Success "AWS Infrastructure destroyed."
+    } finally {
+        Pop-Location
+    }
 }
 
 Write-Header "DEPLOYMENT OPERATION COMPLETED SUCCESSFULLY"

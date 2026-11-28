@@ -11,17 +11,44 @@ variable "project_name" {
 }
 
 variable "environment" {
-  description = "Environment identifier (staging, production)"
+  description = "Environment identifier (staging, production, free-tier)"
   type        = string
   default     = "production"
 }
 
+# --- Free Tier vs Production Switches ---
+variable "enable_free_tier_mode" {
+  description = "Set to true to enforce 100% AWS Free Tier compliance ($0/month bill)"
+  type        = bool
+  default     = false
+}
+
+variable "enable_ecs_cluster" {
+  description = "Deploy Amazon ECS Fargate cluster & ALB (disable for single-instance Free Tier)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_managed_rds" {
+  description = "Deploy Amazon RDS PostgreSQL instance (disable if running Postgres in Docker on EC2)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_managed_redis" {
+  description = "Deploy Amazon ElastiCache Redis replication group (disable if running Redis in Docker on EC2)"
+  type        = bool
+  default     = true
+}
+
+# --- Network Configuration ---
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
   default     = "10.0.0.0/16"
 }
 
+# --- Database & Cache Configuration ---
 variable "db_name" {
   description = "PostgreSQL Database name"
   type        = string
@@ -35,9 +62,9 @@ variable "db_username" {
 }
 
 variable "db_instance_class" {
-  description = "RDS instance class"
+  description = "RDS instance class (db.t3.micro for 100% Free Tier, db.t4g.medium for Production)"
   type        = string
-  default     = "db.t4g.medium"
+  default     = "db.t3.micro"
 }
 
 variable "redis_node_type" {
@@ -46,6 +73,7 @@ variable "redis_node_type" {
   default     = "cache.t4g.small"
 }
 
+# --- Compute Specs ---
 variable "api_cpu" {
   description = "Fargate CPU units for API (1024 = 1 vCPU)"
   type        = number

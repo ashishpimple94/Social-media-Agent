@@ -22,7 +22,7 @@ import { loadSavedImages } from "../../lib/favoritesStorage";
 
 type ExtendedTab = ActiveNavTab | "admin";
 
-export default function DashboardPage() {
+function DashboardContent() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
@@ -380,5 +380,41 @@ export default function DashboardPage() {
         onNavigateTab={(tab) => setActiveTab(tab as ExtendedTab)}
       />
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div
+          style={{
+            display: "flex",
+            minHeight: "100vh",
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "column",
+            gap: 16,
+            background: "#fdfbf7",
+          }}
+        >
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              border: "3px solid #fed7aa",
+              borderTopColor: "#ea580c",
+              animation: "spin 0.8s linear infinite",
+            }}
+          />
+          <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
+            Loading PostPulse Enterprise Studio...
+          </p>
+        </div>
+      }
+    >
+      <DashboardContent />
+    </React.Suspense>
   );
 }
