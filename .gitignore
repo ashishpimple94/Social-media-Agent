@@ -79,14 +79,12 @@ postpulse.db
 *.rdb
 dump.rdb
 
-# Generated Image Outputs & Cache (Exclude runtime-generated UUID images)
+# Generated Image Outputs & Cache (Exclude runtime-generated UUID images in backend)
 static/images/*.png
 static/images/*.jpg
 backend/static/images/*.png
 backend/static/images/*.jpg
 backend/static/images/*.jpeg
-frontend/public/images/[0-9a-f]*.png
-frontend/public/images/[0-9a-f]*.jpg
 !static/images/.gitkeep
 !backend/static/images/.gitkeep
 

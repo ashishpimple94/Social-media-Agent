@@ -1651,7 +1651,7 @@
   color: var(--ink);
   font: 600 15px "DM Sans", sans-serif;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: left;
   width: 100%;
   max-width: 100%;
@@ -1662,7 +1662,8 @@
 
 .landing-body .brief-pill-btn:hover {
   border-color: var(--or);
-  transform: translateX(2px);
+  transform: translateX(4px);
+  box-shadow: 0 6px 20px rgba(249, 115, 22, 0.12);
 }
 
 .landing-body .brief-pill-btn.active {
@@ -1670,6 +1671,8 @@
   background: var(--tint);
   color: var(--or);
   font-weight: 700;
+  transform: translateX(4px);
+  box-shadow: 0 6px 22px rgba(249, 115, 22, 0.18);
 }
 
 .landing-body .brief-pill-btn .brief-pill-label {
@@ -1734,12 +1737,19 @@
   color: #c9a48c;
   font: 700 13px "DM Sans", sans-serif;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-body .channel-tab-btn:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
 }
 
 .landing-body .channel-tab-btn.active {
   background: var(--or);
   color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.4);
 }
 
 .landing-body .mockup-display-card {
@@ -1747,7 +1757,7 @@
   color: #ffe9d8;
   border-radius: 20px;
   border: 1px solid rgba(255, 150, 70, 0.25);
-  box-shadow: var(--sh);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 35px rgba(249, 115, 22, 0.08);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1756,6 +1766,11 @@
   max-width: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-body .mockup-display-card:hover {
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 45px rgba(249, 115, 22, 0.14);
 }
 
 .landing-body .mockup-header {
@@ -1803,6 +1818,28 @@
   text-overflow: ellipsis;
 }
 
+@keyframes channelFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zorvynBadgeGlow {
+  0%, 100% {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 10px rgba(249, 115, 22, 0.25);
+    border-color: rgba(249, 115, 22, 0.45);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 18px rgba(249, 115, 22, 0.55);
+    border-color: rgba(249, 115, 22, 0.85);
+  }
+}
+
 .landing-body .mockup-image-box {
   width: 100%;
   max-width: 100%;
@@ -1811,11 +1848,21 @@
   border-radius: 12px;
   overflow: hidden;
   position: relative;
-  background: linear-gradient(135deg, #2b180d, #140c07);
+  background: linear-gradient(135deg, #1e130c, #0a0604);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 150, 70, 0.2);
+  border: 1px solid rgba(255, 150, 70, 0.25);
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4);
+  animation: channelFadeSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.landing-body .mockup-image-box img {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-body .mockup-display-card:hover .mockup-image-box img {
+  transform: scale(1.035);
 }
 
 .landing-body .mockup-image-overlay-content {
@@ -1851,13 +1898,17 @@
   top: 14px;
   left: 14px;
   padding: 5px 10px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  background: rgba(20, 20, 26, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #fff;
   font: 800 11px ui-monospace, sans-serif;
   letter-spacing: 0.05em;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  animation: zorvynBadgeGlow 4s ease-in-out infinite;
+  transition: all 0.3s ease;
+}
 }
 
 .landing-body .mockup-body-text {
@@ -1939,18 +1990,22 @@
   color: var(--ink);
   font: 700 13px ui-monospace, Menlo, monospace;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: left;
 }
 
 .landing-body .cmd-btn:hover {
   border-color: var(--or);
+  transform: translateX(3px);
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.12);
 }
 
 .landing-body .cmd-btn.active {
   border-color: var(--or);
   background: var(--tint);
   color: var(--or);
+  transform: translateX(3px);
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.18);
 }
 
 .landing-body .cmd-name {
