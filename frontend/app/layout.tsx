@@ -1,7 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./landing.css";
 import { AuthProvider } from "../context/AuthContext";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: "cover",
+  themeColor: "#dc5309",
+};
 
 export const metadata: Metadata = {
   title: "PostPulse AI by Metrova – Social media that posts itself",
