@@ -102,5 +102,8 @@ desktop.ini
 *.tfstate
 *.tfstate.*
 .terraform/
+**/.terraform/
+**/.terraform/*
+.terraform.lock.hcl
 crash.log
 [0-9]*.crash
