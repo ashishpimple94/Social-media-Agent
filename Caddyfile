@@ -1,4 +1,4 @@
-zorvyn.metrova.in, postpulse.metrova.in {
+zorvyn.metrova.in {
     # FastAPI Documentation & OpenAPI schema
     handle /docs* {
         reverse_proxy api:8000

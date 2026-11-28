@@ -255,6 +255,8 @@ jobs:
                 "if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi",
                 "docker compose pull || true",
                 "docker compose up -d --remove-orphans",
+                "docker compose restart caddy || true",
+                "docker compose logs --tail=25 caddy || true",
                 "echo '\''Deployment completed successfully!'\''"
               ]' \
               --query "Command.CommandId" \
