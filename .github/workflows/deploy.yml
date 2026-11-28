@@ -112,13 +112,6 @@ jobs:
         with:
           terraform_version: 1.7.0
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
-
       - name: Terraform Format Check
         working-directory: terraform
         run: terraform fmt -check
@@ -130,6 +123,14 @@ jobs:
       - name: Terraform Validate
         working-directory: terraform
         run: terraform validate
+
+      - name: Configure AWS Credentials (Apply Only)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.apply_terraform == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Terraform Apply (Manual Dispatch Only)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.apply_terraform == 'true'
@@ -159,6 +160,13 @@ jobs:
 
       - name: Set up Docker Buildx (Layer Caching)
         uses: docker/setup-buildx-action@v3
+
+      - name: Verify AWS Secrets Present
+        run: |
+          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ] || [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
+            echo "::error title=Missing AWS Credentials::AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY secrets must be configured in GitHub Repository Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
