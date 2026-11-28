@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "zorvyn.metrova.in",
+      },
+      {
+        protocol: "https",
         hostname: "postpulse.metrova.in",
       },
     ],

@@ -149,16 +149,13 @@ export const removeAuthToken = (): void => {
 
 const getBaseUrl = (): string => {
   if (typeof window !== "undefined") {
-    const envUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (envUrl && !envUrl.includes("localhost") && !envUrl.includes("127.0.0.1")) {
-      return envUrl.replace(/\/$/, "");
-    }
     const isLocalhost =
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1";
     if (!isLocalhost) {
       return "";
     }
+    const envUrl = process.env.NEXT_PUBLIC_API_URL;
     return envUrl || "http://localhost:8000";
   }
   return process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://api:8000";
