@@ -8,7 +8,7 @@ resource "aws_vpc" "main" {
   enable_dns_support   = true
 
   tags = {
-    Name = "${locals.name_prefix}-vpc"
+    Name = "${local.name_prefix}-vpc"
   }
 }
 
@@ -16,7 +16,7 @@ resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "${locals.name_prefix}-igw"
+    Name = "${local.name_prefix}-igw"
   }
 }
 
@@ -25,11 +25,11 @@ resource "aws_subnet" "public" {
   count                   = 2
   vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, count.index)
-  availability_zone       = locals.azs[count.index]
+  availability_zone       = local.azs[count.index]
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "${locals.name_prefix}-public-${locals.azs[count.index]}"
+    Name = "${local.name_prefix}-public-${local.azs[count.index]}"
     Type = "public"
   }
 }
@@ -39,10 +39,10 @@ resource "aws_subnet" "private" {
   count             = 2
   vpc_id            = aws_vpc.main.id
   cidr_block        = cidrsubnet(var.vpc_cidr, 4, count.index + 2)
-  availability_zone = locals.azs[count.index]
+  availability_zone = local.azs[count.index]
 
   tags = {
-    Name = "${locals.name_prefix}-private-${locals.azs[count.index]}"
+    Name = "${local.name_prefix}-private-${local.azs[count.index]}"
     Type = "private"
   }
 }
@@ -52,10 +52,10 @@ resource "aws_subnet" "database" {
   count             = 2
   vpc_id            = aws_vpc.main.id
   cidr_block        = cidrsubnet(var.vpc_cidr, 4, count.index + 4)
-  availability_zone = locals.azs[count.index]
+  availability_zone = local.azs[count.index]
 
   tags = {
-    Name = "${locals.name_prefix}-database-${locals.azs[count.index]}"
+    Name = "${local.name_prefix}-database-${local.azs[count.index]}"
     Type = "database"
   }
 }
@@ -67,7 +67,7 @@ resource "aws_eip" "nat" {
   depends_on = [aws_internet_gateway.igw]
 
   tags = {
-    Name = "${locals.name_prefix}-nat-eip"
+    Name = "${local.name_prefix}-nat-eip"
   }
 }
 
@@ -78,7 +78,7 @@ resource "aws_nat_gateway" "nat" {
   subnet_id     = aws_subnet.public[0].id
 
   tags = {
-    Name = "${locals.name_prefix}-nat-gw"
+    Name = "${local.name_prefix}-nat-gw"
   }
 }
 
@@ -92,7 +92,7 @@ resource "aws_route_table" "public" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-public-rt"
+    Name = "${local.name_prefix}-public-rt"
   }
 }
 
@@ -113,7 +113,7 @@ resource "aws_route_table" "private" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-private-rt"
+    Name = "${local.name_prefix}-private-rt"
   }
 }
 

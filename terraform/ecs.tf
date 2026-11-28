@@ -6,7 +6,7 @@
 # ECS Cluster
 resource "aws_ecs_cluster" "main" {
   count = var.enable_ecs_cluster ? 1 : 0
-  name  = "${locals.name_prefix}-cluster"
+  name  = "${local.name_prefix}-cluster"
 
   setting {
     name  = "containerInsights"
@@ -14,33 +14,33 @@ resource "aws_ecs_cluster" "main" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-cluster"
+    Name = "${local.name_prefix}-cluster"
   }
 }
 
 # CloudWatch Log Groups
 resource "aws_cloudwatch_log_group" "api" {
   count             = var.enable_ecs_cluster ? 1 : 0
-  name              = "/ecs/${locals.name_prefix}-api"
+  name              = "/ecs/${local.name_prefix}-api"
   retention_in_days = 30
 }
 
 resource "aws_cloudwatch_log_group" "worker" {
   count             = var.enable_ecs_cluster ? 1 : 0
-  name              = "/ecs/${locals.name_prefix}-worker"
+  name              = "/ecs/${local.name_prefix}-worker"
   retention_in_days = 30
 }
 
 resource "aws_cloudwatch_log_group" "frontend" {
   count             = var.enable_ecs_cluster ? 1 : 0
-  name              = "/ecs/${locals.name_prefix}-frontend"
+  name              = "/ecs/${local.name_prefix}-frontend"
   retention_in_days = 30
 }
 
 # --- IAM Roles for ECS ---
 resource "aws_iam_role" "ecs_execution_role" {
   count = var.enable_ecs_cluster ? 1 : 0
-  name  = "${locals.name_prefix}-ecs-execution-role"
+  name  = "${local.name_prefix}-ecs-execution-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -64,7 +64,7 @@ resource "aws_iam_role_policy_attachment" "ecs_execution_standard" {
 
 resource "aws_iam_policy" "ecs_secrets_access" {
   count = (var.enable_ecs_cluster && var.enable_managed_rds && var.enable_managed_redis) ? 1 : 0
-  name  = "${locals.name_prefix}-ecs-secrets-policy"
+  name  = "${local.name_prefix}-ecs-secrets-policy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -91,7 +91,7 @@ resource "aws_iam_role_policy_attachment" "ecs_secrets_attach" {
 
 resource "aws_iam_role" "ecs_task_role" {
   count = var.enable_ecs_cluster ? 1 : 0
-  name  = "${locals.name_prefix}-ecs-task-role"
+  name  = "${local.name_prefix}-ecs-task-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -109,7 +109,7 @@ resource "aws_iam_role" "ecs_task_role" {
 
 resource "aws_iam_policy" "s3_access" {
   count = var.enable_ecs_cluster ? 1 : 0
-  name  = "${locals.name_prefix}-ecs-s3-policy"
+  name  = "${local.name_prefix}-ecs-s3-policy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -139,21 +139,21 @@ resource "aws_iam_role_policy_attachment" "s3_access_attach" {
 # --- Application Load Balancer ---
 resource "aws_lb" "main" {
   count              = var.enable_ecs_cluster ? 1 : 0
-  name               = "${locals.name_prefix}-alb"
+  name               = "${local.name_prefix}-alb"
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
   subnets            = aws_subnet.public[*].id
 
   tags = {
-    Name = "${locals.name_prefix}-alb"
+    Name = "${local.name_prefix}-alb"
   }
 }
 
 # Target Group: Frontend (Port 3000)
 resource "aws_lb_target_group" "frontend" {
   count       = var.enable_ecs_cluster ? 1 : 0
-  name        = "${locals.name_prefix}-tg-front"
+  name        = "${local.name_prefix}-tg-front"
   port        = 3000
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
@@ -173,7 +173,7 @@ resource "aws_lb_target_group" "frontend" {
 # Target Group: API (Port 8000)
 resource "aws_lb_target_group" "api" {
   count       = var.enable_ecs_cluster ? 1 : 0
-  name        = "${locals.name_prefix}-tg-api"
+  name        = "${local.name_prefix}-tg-api"
   port        = 8000
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
@@ -224,7 +224,7 @@ resource "aws_lb_listener_rule" "api_routing" {
 # --- Task Definitions ---
 resource "aws_ecs_task_definition" "api" {
   count                    = var.enable_ecs_cluster ? 1 : 0
-  family                   = "${locals.name_prefix}-api"
+  family                   = "${local.name_prefix}-api"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = var.api_cpu
@@ -271,7 +271,7 @@ resource "aws_ecs_task_definition" "api" {
 
 resource "aws_ecs_task_definition" "worker" {
   count                    = var.enable_ecs_cluster ? 1 : 0
-  family                   = "${locals.name_prefix}-worker"
+  family                   = "${local.name_prefix}-worker"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = var.worker_cpu
@@ -310,7 +310,7 @@ resource "aws_ecs_task_definition" "worker" {
 
 resource "aws_ecs_task_definition" "frontend" {
   count                    = var.enable_ecs_cluster ? 1 : 0
-  family                   = "${locals.name_prefix}-frontend"
+  family                   = "${local.name_prefix}-frontend"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = var.frontend_cpu
@@ -349,7 +349,7 @@ resource "aws_ecs_task_definition" "frontend" {
 # --- ECS Services ---
 resource "aws_ecs_service" "api" {
   count           = var.enable_ecs_cluster ? 1 : 0
-  name            = "${locals.name_prefix}-api"
+  name            = "${local.name_prefix}-api"
   cluster         = aws_ecs_cluster.main[0].id
   task_definition = aws_ecs_task_definition.api[0].arn
   desired_count   = var.api_desired_count
@@ -376,7 +376,7 @@ resource "aws_ecs_service" "api" {
 
 resource "aws_ecs_service" "worker" {
   count           = var.enable_ecs_cluster ? 1 : 0
-  name            = "${locals.name_prefix}-worker"
+  name            = "${local.name_prefix}-worker"
   cluster         = aws_ecs_cluster.main[0].id
   task_definition = aws_ecs_task_definition.worker[0].arn
   desired_count   = var.worker_desired_count
@@ -395,7 +395,7 @@ resource "aws_ecs_service" "worker" {
 
 resource "aws_ecs_service" "frontend" {
   count           = var.enable_ecs_cluster ? 1 : 0
-  name            = "${locals.name_prefix}-frontend"
+  name            = "${local.name_prefix}-frontend"
   cluster         = aws_ecs_cluster.main[0].id
   task_definition = aws_ecs_task_definition.frontend[0].arn
   desired_count   = var.frontend_desired_count

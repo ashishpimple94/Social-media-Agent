@@ -49,7 +49,7 @@ data "aws_ami" "ubuntu" {
 # Free Tier Security Group
 resource "aws_security_group" "free_tier_ec2" {
   count       = var.enable_free_tier_ec2 ? 1 : 0
-  name        = "${locals.name_prefix}-freetier-sg"
+  name        = "${local.name_prefix}-freetier-sg"
   description = "Allow inbound HTTP, HTTPS, Next.js, FastAPI and SSH"
   vpc_id      = aws_vpc.main.id
 
@@ -107,7 +107,7 @@ resource "aws_security_group" "free_tier_ec2" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-freetier-sg"
+    Name = "${local.name_prefix}-freetier-sg"
   }
 }
 
@@ -162,7 +162,7 @@ resource "aws_instance" "free_tier" {
   EOF
 
   tags = {
-    Name        = "${locals.name_prefix}-freetier-server"
+    Name        = "${local.name_prefix}-freetier-server"
     Tier        = "FreeTier"
     Environment = var.environment
   }
@@ -175,7 +175,7 @@ resource "aws_eip" "free_tier" {
   domain   = "vpc"
 
   tags = {
-    Name = "${locals.name_prefix}-freetier-eip"
+    Name = "${local.name_prefix}-freetier-eip"
   }
 }
 

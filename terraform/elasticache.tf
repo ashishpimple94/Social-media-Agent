@@ -4,18 +4,18 @@
 
 resource "aws_elasticache_subnet_group" "main" {
   count       = var.enable_managed_redis ? 1 : 0
-  name        = "${locals.name_prefix}-redis-subnet-group"
+  name        = "${local.name_prefix}-redis-subnet-group"
   description = "Subnet group for Redis cluster"
   subnet_ids  = aws_subnet.database[*].id
 
   tags = {
-    Name = "${locals.name_prefix}-redis-subnet-group"
+    Name = "${local.name_prefix}-redis-subnet-group"
   }
 }
 
 resource "aws_elasticache_parameter_group" "redis" {
   count  = var.enable_managed_redis ? 1 : 0
-  name   = "${locals.name_prefix}-redis-params"
+  name   = "${local.name_prefix}-redis-params"
   family = "redis7"
 
   parameter {
@@ -26,7 +26,7 @@ resource "aws_elasticache_parameter_group" "redis" {
 
 resource "aws_elasticache_replication_group" "redis" {
   count                = var.enable_managed_redis ? 1 : 0
-  replication_group_id = "${locals.name_prefix}-redis"
+  replication_group_id = "${local.name_prefix}-redis"
   description          = "Redis cluster for PostPulse background queue & cache"
   engine               = "redis"
   engine_version       = "7.0"
@@ -44,18 +44,18 @@ resource "aws_elasticache_replication_group" "redis" {
   transit_encryption_enabled = false
 
   tags = {
-    Name = "${locals.name_prefix}-redis"
+    Name = "${local.name_prefix}-redis"
   }
 }
 
 # Store Redis URL in AWS Secrets Manager
 resource "aws_secretsmanager_secret" "redis_url" {
   count                   = var.enable_managed_redis ? 1 : 0
-  name                    = "${locals.name_prefix}/redis-url"
+  name                    = "${local.name_prefix}/redis-url"
   recovery_window_in_days = 0
 
   tags = {
-    Name = "${locals.name_prefix}-redis-url-secret"
+    Name = "${local.name_prefix}-redis-url-secret"
   }
 }
 
