@@ -11322,3 +11322,7 @@ body {
   }
 
   .studio-main-viewport {
+    padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
