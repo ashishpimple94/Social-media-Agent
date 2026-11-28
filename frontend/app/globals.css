@@ -4535,16 +4535,181 @@ html {
 .user-plan-tag {
   font-size: 0.65rem;
   color: #ea580c;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .btn-user-action {
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 6px;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.btn-user-action:hover {
+  background: #ffedd5;
+  color: #ea580c;
+  border-color: #fdba74;
+  transform: translateY(-1px);
+}
+
+/* Sidebar Workspace Environment Switcher Card */
+.sidebar-workspace-card {
+  margin: 0 0 16px 0;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.sidebar-workspace-card:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.sidebar-ws-trigger {
+  width: 100%;
   background: transparent;
   border: none;
-  font-size: 1rem;
+  padding: 0;
+  text-align: left;
   cursor: pointer;
-  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sidebar-ws-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ws-dot-emerald {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+  flex-shrink: 0;
+}
+
+.ws-dot-amber {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+  flex-shrink: 0;
+}
+
+.ws-dot-blue {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.6);
+  flex-shrink: 0;
+}
+
+.sidebar-ws-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+  flex: 1;
+}
+
+.ws-chevron {
   color: #94a3b8;
+  transition: transform 0.2s ease;
+}
+
+.ws-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.sidebar-ws-sub {
+  font-size: 0.68rem;
+  color: #64748b;
+  padding-left: 15px;
+  font-weight: 500;
+}
+
+.sidebar-ws-dropdown {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ws-env-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.ws-env-option:hover {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.ws-env-option.active {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.ws-env-option div {
+  display: flex;
+  flex-direction: column;
+}
+
+.ws-env-option strong {
+  font-size: 0.75rem;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.ws-env-option span {
+  font-size: 0.65rem;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+/* Desktop-only elements vs mobile hamburger drawer */
+.desktop-only-usernav {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .desktop-only-usernav {
+    display: none !important;
+  }
+  .navbar-center-search {
+    display: none !important;
+  }
 }
 
 .btn-sidebar-login {

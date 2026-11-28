@@ -21,6 +21,12 @@ import {
   Globe,
   Sparkles,
   ShieldCheck,
+  Eye,
+  EyeOff,
+  Activity,
+  Clock,
+  TrendingUp,
+  Wand2,
 } from "./Icons";
 
 interface AvirAuthSplitProps {
@@ -105,14 +111,14 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     linkedin: {
       headline:
         "This festive season, celebrate craftsmanship and light. Warmest Diwali wishes to our global partners, customers, and team members across the globe.",
-      image: "/images/test_diwali_text.png",
+      image: "/images/diwali_festival_special.png",
       reactions: "740",
       comments: "58",
     },
     instagram: {
       overlayTag: "FESTIVE CELEBRATION",
       overlayTitle: "Happy Diwali • Lights & Joy",
-      image: "/images/test_diwali_text.png",
+      image: "/images/diwali_festival_special.png",
       author: "postpulse.ai",
       caption:
         "Light up your festive moments with handcrafted artisan brews & festive confectionery. Special holiday gift boxes now shipping worldwide. 🪔✨",
@@ -122,7 +128,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     facebook: {
       headline:
         "Celebrate the Festival of Lights with our special festive collection. Enjoy complimentary worldwide priority shipping all week! 🪔",
-      image: "/images/test_diwali_text.png",
+      image: "/images/diwali_festival_special.png",
       cta: "Explore Gift Boxes",
       reactions: "2.3K",
       shares: "128",
@@ -396,7 +402,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 flexShrink: 0,
               }}
             >
-              {mode === "login" ? "🔑" : "✨"}
+              {mode === "login" ? <ShieldCheck size={16} /> : <Sparkles size={16} />}
             </div>
             <div>
               <h1
@@ -454,7 +460,9 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               }}
               title="Auto-fill verified Admin account credentials"
             >
-              👑 Admin
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <ShieldCheck size={12} /> Admin
+              </span>
             </button>
             <button
               type="button"
@@ -477,7 +485,9 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               }}
               title="Auto-fill verified Creator account credentials"
             >
-              🎨 Creator
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <Wand2 size={12} /> Creator
+              </span>
             </button>
           </div>
 
@@ -652,11 +662,14 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     background: "transparent",
                     color: "#8c7a6e",
                     cursor: "pointer",
-                    fontSize: "0.76rem",
-                    padding: 4,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: 6,
                   }}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? "🙈" : "👁️"}
+                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
             </div>
@@ -702,11 +715,14 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                         background: "transparent",
                         color: "#8c7a6e",
                         cursor: "pointer",
-                        fontSize: "0.76rem",
-                        padding: 4,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: 6,
                       }}
+                      aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                     >
-                      {showConfirmPassword ? "🙈" : "👁️"}
+                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                 </div>
@@ -912,14 +928,14 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             {/* Floating Telemetry Badges */}
             <div className="auth-telemetry-badge auth-badge-top-left">
               <span className="auth-status-dot-pulse" />
-              <span>OpenRouter 8K · 32ms Engine</span>
+              <span>PostPulse 8K · Studio Engine</span>
             </div>
             <div className="auth-telemetry-badge auth-badge-top-right">
               <Sparkles size={11} color="#fbbf24" />
               <span>Phase One 150MP Realism</span>
             </div>
             <div className="auth-telemetry-badge auth-badge-bottom-left">
-              <span style={{ color: "#38bdf8", fontWeight: 900 }}>🎯</span>
+              <Activity size={12} color="#38bdf8" />
               <span>{currentPreset.metricScore} Readability · Typo-Free</span>
             </div>
             <div className="auth-telemetry-badge auth-badge-bottom-right">
@@ -1277,22 +1293,22 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
           {/* Graphical Telemetry Metrics Bar */}
           <div className="auth-telemetry-metrics-bar">
             <div className="auth-metric-item">
-              <span className="auth-metric-icon">🔥</span>
+              <span className="auth-metric-icon"><TrendingUp size={14} color="#f97316" /></span>
               <span className="auth-metric-label">VISUAL IMPACT</span>
               <span className="auth-metric-val">{currentPreset.visualImpact}</span>
             </div>
             <div className="auth-metric-item">
-              <span className="auth-metric-icon">🎯</span>
+              <span className="auth-metric-icon"><Activity size={14} color="#38bdf8" /></span>
               <span className="auth-metric-label">TONE MATCH</span>
               <span className="auth-metric-val">{currentPreset.tone}</span>
             </div>
             <div className="auth-metric-item">
-              <span className="auth-metric-icon">✨</span>
+              <span className="auth-metric-icon"><Sparkles size={14} color="#fbbf24" /></span>
               <span className="auth-metric-label">READABILITY</span>
               <span className="auth-metric-val">{currentPreset.metricScore}</span>
             </div>
             <div className="auth-metric-item">
-              <span className="auth-metric-icon">🕒</span>
+              <span className="auth-metric-icon"><Clock size={14} color="#a855f7" /></span>
               <span className="auth-metric-label">PEAK POST</span>
               <span className="auth-metric-val">6:30 PM Today</span>
             </div>

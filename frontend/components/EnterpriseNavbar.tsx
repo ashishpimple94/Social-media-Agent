@@ -46,8 +46,8 @@ export function EnterpriseNavbar({
   const NOTIFICATIONS = [
     {
       id: "notif-1",
-      title: "OpenRouter Image Gateway Online",
-      desc: "google/gemini-2.5-flash-image & FLUX.1 active with $5.00 balance.",
+      title: "Image Synthesis Gateway Online",
+      desc: "PostPulse high-speed diffusion engine active and operational.",
       time: "Just now",
       read: false,
     },
@@ -61,7 +61,7 @@ export function EnterpriseNavbar({
     {
       id: "notif-3",
       title: "Platform Calibrations Synced",
-      desc: "Aspect ratios updated for IG 1:1/4:5, LI 1:1, FB 1:1, and 𝕏 16:9.",
+      desc: "Aspect ratios updated for Instagram, LinkedIn, Facebook, and X.",
       time: "1h ago",
       read: true,
     },
@@ -91,51 +91,11 @@ export function EnterpriseNavbar({
           type="button"
           className="btn-nav-drawer-toggle"
           onClick={onToggleDrawer}
-          title={isDrawerCollapsed ? "Expand sidebar drawer (Ctrl+B)" : "Collapse sidebar drawer (Ctrl+B)"}
-          aria-label={isDrawerCollapsed ? "Expand sidebar drawer" : "Collapse sidebar drawer"}
+          title={isDrawerCollapsed ? "Expand navigation drawer (Ctrl+B)" : "Collapse navigation drawer (Ctrl+B)"}
+          aria-label={isDrawerCollapsed ? "Expand navigation drawer" : "Collapse navigation drawer"}
         >
           {isDrawerCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
-
-        <span className="navbar-vertical-sep" />
-
-        {/* Workspace Switcher */}
-        <div className="workspace-switcher-relative">
-          <button
-            type="button"
-            className="workspace-switcher-btn"
-            onClick={() => setWorkspaceMenuOpen(!workspaceMenuOpen)}
-          >
-            <span className="ws-dot-emerald" />
-            <span className="ws-name">Metrova Enterprise</span>
-            <ChevronDown size={14} color="#64748b" />
-          </button>
-
-          {workspaceMenuOpen && (
-            <div className="workspace-dropdown-panel">
-              <div className="ws-drop-header">SWITCH WORKSPACE</div>
-              <div className="ws-drop-item selected">
-                <span className="ws-dot-emerald" />
-                <div>
-                  <div className="ws-drop-title">Metrova Enterprise</div>
-                  <div className="ws-drop-sub">Production · 10 Categories</div>
-                </div>
-              </div>
-              <div
-                className="ws-drop-item"
-                onClick={() => setWorkspaceMenuOpen(false)}
-              >
-                <span className="ws-dot-muted" />
-                <div>
-                  <div className="ws-drop-title">Staging / Development</div>
-                  <div className="ws-drop-sub">Sandbox Environment</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <span className="navbar-divider">/</span>
 
         {/* Active View Label */}
         <div className="active-view-chip">
@@ -208,7 +168,9 @@ export function EnterpriseNavbar({
           </button>
         )}
 
-        <UserNav onSelectTab={onSelectTab} />
+        <div className="desktop-only-usernav">
+          <UserNav onSelectTab={onSelectTab} />
+        </div>
       </div>
     </header>
   );

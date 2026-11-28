@@ -833,7 +833,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span>✨</span>
                 <strong style={{ fontSize: "0.8rem", color: "#dc5309", textTransform: "uppercase" }}>
-                  AI Synthesized 8K Diffusion Directive
+                  AI Synthesized Visual Directive
                 </strong>
                 <span className="badge-verified">Verified Safe</span>
               </div>
