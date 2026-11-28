@@ -45,6 +45,20 @@ function Write-Info ($text) {
 # 1. Check Prerequisites
 Write-Header "CHECKING AWS & DOCKER PREREQUISITES"
 
+# Auto-detect AWS CLI and add to PATH if installed in standard location
+if (-not (Get-Command aws -ErrorAction SilentlyContinue)) {
+    if (Test-Path "C:\Program Files\Amazon\AWSCLIV2\aws.exe") {
+        $env:Path = "C:\Program Files\Amazon\AWSCLIV2;$env:Path"
+    }
+}
+
+# Auto-detect Terraform in local bin or tools folder
+if (-not (Get-Command terraform -ErrorAction SilentlyContinue)) {
+    if (Test-Path "$PSScriptRoot\bin\terraform.exe") {
+        $env:Path = "$PSScriptRoot\bin;$env:Path"
+    }
+}
+
 try {
     $caller = aws sts get-caller-identity --output json | ConvertFrom-Json
     $AccountId = $caller.Account
