@@ -1775,7 +1775,7 @@ export function LandingPage() {
             <div className="footer-col">
               <h4>Resources</h4>
               <ul>
-                <li><a href="http://localhost:8000/docs" target="_blank" rel="noreferrer">Interactive FastAPI Docs</a></li>
+                <li><a href="/docs" target="_blank" rel="noreferrer">Interactive FastAPI Docs</a></li>
                 <li><a href="#faq">Platform FAQ</a></li>
                 <li><a href="#studio">Slash Commands Guide</a></li>
                 <li><a href="#brands">Brand Safety Guardrails</a></li>

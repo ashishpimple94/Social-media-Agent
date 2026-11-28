@@ -435,6 +435,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             <span style={{ fontSize: "0.68rem", color: "#8c7a6e", fontWeight: 700 }}>Demo:</span>
             <button
               type="button"
+              className="avir-auth-demo-pill"
               onClick={() => {
                 setEmail("ashishpimple94@gmail.com");
                 setPassword("admin123");
@@ -457,6 +458,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             </button>
             <button
               type="button"
+              className="avir-auth-demo-pill"
               onClick={() => {
                 setEmail("creator@postpulse.ai");
                 setPassword("creator123");
@@ -561,6 +563,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 </label>
                 <input
                   type="text"
+                  className="avir-auth-input"
                   placeholder="e.g. Alex Morgan"
                   autoComplete="name"
                   value={fullName}
@@ -588,6 +591,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               </label>
               <input
                 type="email"
+                className="avir-auth-input"
                 placeholder="name@company.com"
                 autoComplete="email"
                 required
@@ -616,6 +620,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               <div style={{ position: "relative" }}>
                 <input
                   type={showPassword ? "text" : "password"}
+                  className="avir-auth-input"
                   placeholder={mode === "login" ? "••••••••" : "At least 6 characters"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   required
@@ -665,6 +670,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   <div style={{ position: "relative" }}>
                     <input
                       type={showConfirmPassword ? "text" : "password"}
+                      className="avir-auth-input"
                       placeholder="Repeat password"
                       autoComplete="new-password"
                       required
@@ -723,6 +729,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
 
             <button
               type="submit"
+              className="avir-auth-submit-btn"
               disabled={busy || !email || !password || (mode === "signup" && (!confirmPassword || !agreedTerms))}
               style={{
                 width: "100%",
