@@ -12,6 +12,7 @@ enable_free_tier_ec2 = true
 enable_ecs_cluster   = false
 enable_managed_rds   = false
 enable_managed_redis = false
+enable_cloudfront    = false
 
 # 750 hours/month free for 12 months on AWS Free Tier
 ec2_instance_type    = "t3.micro"

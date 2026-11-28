@@ -251,7 +251,7 @@ resource "aws_ecs_task_definition" "api" {
         { name = "CACHE_TTL_SECONDS", value = "86400" },
         { name = "GENERATOR_BACKEND", value = "openrouter" },
         { name = "S3_BUCKET_NAME", value = aws_s3_bucket.assets.id },
-        { name = "CLOUDFRONT_DOMAIN", value = aws_cloudfront_distribution.cdn.domain_name }
+        { name = "CLOUDFRONT_DOMAIN", value = try(aws_cloudfront_distribution.cdn[0].domain_name, "") }
       ]
       secrets = (var.enable_managed_rds && var.enable_managed_redis) ? [
         { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url[0].arn },
@@ -290,7 +290,7 @@ resource "aws_ecs_task_definition" "worker" {
         { name = "OUTPUT_DIR", value = "/app/static/images" },
         { name = "GENERATOR_BACKEND", value = "openrouter" },
         { name = "S3_BUCKET_NAME", value = aws_s3_bucket.assets.id },
-        { name = "CLOUDFRONT_DOMAIN", value = aws_cloudfront_distribution.cdn.domain_name }
+        { name = "CLOUDFRONT_DOMAIN", value = try(aws_cloudfront_distribution.cdn[0].domain_name, "") }
       ]
       secrets = (var.enable_managed_rds && var.enable_managed_redis) ? [
         { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url[0].arn },
