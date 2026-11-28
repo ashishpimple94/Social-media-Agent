@@ -250,6 +250,8 @@ jobs:
                 "mkdir -p /opt/postpulse",
                 "cd /opt/postpulse",
                 "if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git pull origin main; fi",
+                "if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi",
+                "docker compose pull caddy || true",
                 "docker compose pull || true",
                 "docker compose up -d --remove-orphans",
                 "echo '\''Deployment completed successfully!'\''"
@@ -291,7 +293,7 @@ jobs:
       # Final Verification Probe
       - name: Cloud Live Health Check
         run: |
-          echo "Probing Free Tier EC2 Server at http://${{ env.EC2_PUBLIC_IP }}:8000/api/health..."
-          curl -f --connect-timeout 10 --max-time 15 "http://${{ env.EC2_PUBLIC_IP }}:8000/api/health" || echo "Note: Initial boot or migration may take up to 60s"
-          echo "Frontend Live URL: http://${{ env.EC2_PUBLIC_IP }}:3000"
-          echo "Backend API Docs: http://${{ env.EC2_PUBLIC_IP }}:8000/docs"
+          echo "Probing Free Tier EC2 Server at https://postpulse.metrova.in/api/v1/health..."
+          curl -f --connect-timeout 10 --max-time 15 "https://postpulse.metrova.in/api/v1/health" || echo "Note: Initial boot or migration may take up to 60s"
+          echo "Frontend Live URL: https://postpulse.metrova.in"
+          echo "Backend API Docs: https://postpulse.metrova.in/docs"
