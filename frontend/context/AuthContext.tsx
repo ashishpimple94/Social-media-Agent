@@ -47,29 +47,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const initializeAuth = async () => {
       const token = getAuthToken();
       if (!token) {
-        // Auto-seed enterprise session so /dashboard across multi-port dev servers (3000, 3002) is never blank
-        try {
-          const loginRes = await apiLogin({
-            email: "ashishpimple94@gmail.com",
-            password: "admin123",
-          });
-          if (isMounted) {
-            setUser(loginRes.user);
-          }
-        } catch {
-          if (isMounted) {
-            setUser({
-              id: "user-admin-fallback",
-              email: "ashishpimple94@gmail.com",
-              full_name: "Ashish Pimple",
-              role: "admin",
-              tier: "enterprise",
-              is_active: true,
-              created_at: new Date().toISOString(),
-            });
-          }
-        } finally {
-          if (isMounted) setLoading(false);
+        if (isMounted) {
+          setUser(null);
+          setLoading(false);
         }
         return;
       }

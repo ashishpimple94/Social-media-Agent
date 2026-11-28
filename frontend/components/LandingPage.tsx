@@ -240,7 +240,7 @@ export function LandingPage() {
   const briefContent = {
     hiring: {
       title: "Hiring Senior AI Engineer for Bangalore R&D center",
-      image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
+      image: "/images/hiring_ai_engineer.png",
       headline: "AI ENGINEER · BANGALORE",
       subheadline: "Bangalore R&D Center · Hybrid & Remote Friendly",
       linkedin: {
@@ -294,7 +294,7 @@ export function LandingPage() {
     },
     billboard: {
       title: "3D Anamorphic Curved Billboard in Times Square",
-      image: "/images/2c7212441a2f48119627f20a2869aaba.png",
+      image: "/images/billboard_times_square.png",
       headline: "3D ANAMORPHIC BILLBOARD",
       subheadline: "Live in Times Square & Shibuya",
       linkedin: {
@@ -321,7 +321,7 @@ export function LandingPage() {
     },
     scheduling: {
       title: "Announce our new smart scheduling feature",
-      image: "/images/0023d71d0adf4922b3eee678775523ea.png",
+      image: "/images/smart_scheduling_preview.png",
       headline: "POST AT THE PERFECT TIME",
       subheadline: "Smart Scheduling Engine · AI Optimization",
       linkedin: {
@@ -1036,9 +1036,11 @@ export function LandingPage() {
 
                 <div className="mockup-display-card">
                   <div className="mockup-header">
-                    <div className="mockup-avatar">YB</div>
+                    <div className="mockup-avatar" style={{ padding: 0, overflow: "hidden", background: "#14141A", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <ZorvynMarkSVG size={26} />
+                    </div>
                     <div className="mockup-title-meta">
-                      <strong>yourbrand</strong>
+                      <strong>zorvyn.ai</strong>
                       <span>
                         {selectedChannel === "linkedin"
                           ? "Company · 12,480 followers · 2h"
@@ -1053,7 +1055,7 @@ export function LandingPage() {
                   </div>
 
                   {/* Image with Brand Logo and Real Visual Artwork */}
-                  <div className="mockup-image-box" style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
+                  <div className="mockup-image-box" key={`${selectedBrief}-${selectedChannel}`} style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
                     <img
                       src={briefContent[selectedBrief].image}
                       alt={briefContent[selectedBrief].title}
@@ -1063,7 +1065,10 @@ export function LandingPage() {
                       }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.3) 60%, transparent 100%)" }} />
-                    <span className="mockup-logo-badge" style={{ zIndex: 3 }}>YOUR LOGO</span>
+                    <div className="mockup-logo-badge zorvyn-brand-watermark" style={{ zIndex: 3, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "rgba(20, 20, 26, 0.90)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderRadius: 8, border: "1px solid rgba(249, 115, 22, 0.5)", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.5)" }}>
+                      <ZorvynMarkSVG size={18} />
+                      <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "11px", letterSpacing: "1.2px", color: "#FFF7ED" }}>ZORVYN AI</span>
+                    </div>
                     <div className="mockup-image-overlay-content">
                       <span className="mockup-headline-text">
                         {briefContent[selectedBrief].headline}
@@ -1209,11 +1214,11 @@ export function LandingPage() {
                         selectedCmd === "/festive"
                           ? "/images/thanksgiving_thankyou_card.png"
                           : selectedCmd === "/3dbillboard"
-                            ? "/images/2c7212441a2f48119627f20a2869aaba.png"
+                            ? "/images/billboard_times_square.png"
                             : selectedCmd === "/catalog"
-                              ? "/images/0023d71d0adf4922b3eee678775523ea.png"
+                              ? "/images/smart_scheduling_preview.png"
                               : selectedCmd === "/premiumshowcase"
-                                ? "/images/33d6fa28621f4328ab9d155860ea2978.png"
+                                ? "/images/tech_showcase_preview.png"
                                 : selectedCmd === "/metaad"
                                   ? "/images/meta_ad_showcase.png"
                                   : selectedCmd === "/lifestyle"
@@ -1227,7 +1232,10 @@ export function LandingPage() {
                       }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%)" }} />
-                    <span className="mockup-logo-badge" style={{ zIndex: 3 }}>YOUR LOGO</span>
+                    <div className="mockup-logo-badge zorvyn-brand-watermark" style={{ zIndex: 3, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "rgba(20, 20, 26, 0.90)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderRadius: 8, border: "1px solid rgba(249, 115, 22, 0.5)", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.5)" }}>
+                      <ZorvynMarkSVG size={18} />
+                      <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "11px", letterSpacing: "1.2px", color: "#FFF7ED" }}>ZORVYN AI</span>
+                    </div>
                     <div style={{ position: "relative", zIndex: 2, textAlign: "center", padding: 20, marginTop: "auto" }}>
                       <span
                         style={{
