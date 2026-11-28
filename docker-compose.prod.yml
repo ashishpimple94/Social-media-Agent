@@ -52,8 +52,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
-      PUBLIC_BASE_URL: http://13.207.63.70:8000
-      CORS_ORIGINS: '["http://localhost:3000","http://13.207.63.70:3000"]'
+      PUBLIC_BASE_URL: https://postpulse.metrova.in
+      CORS_ORIGINS: '["https://postpulse.metrova.in","http://postpulse.metrova.in","http://localhost:3000","http://13.207.63.70:3000"]'
       RATE_LIMIT_PER_MINUTE: 60
       CACHE_TTL_SECONDS: 86400
       GENERATOR_BACKEND: mock
@@ -76,7 +76,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
-      PUBLIC_BASE_URL: http://13.207.63.70:8000
+      PUBLIC_BASE_URL: https://postpulse.metrova.in
       GENERATOR_BACKEND: mock
     volumes:
       - shared_images:/app/static/images
@@ -93,14 +93,30 @@ services:
     image: 381232272110.dkr.ecr.ap-south-1.amazonaws.com/postpulse-frontend:latest
     container_name: genai_frontend
     ports:
-      - "80:3000"
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://13.207.63.70:8000
+      NEXT_PUBLIC_API_URL: https://postpulse.metrova.in
     depends_on:
       - api
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: genai_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - api
+
 volumes:
   postgres_data:
   shared_images:
+  caddy_data:
+  caddy_config:
