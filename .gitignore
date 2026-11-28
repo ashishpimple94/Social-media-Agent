@@ -97,3 +97,10 @@ frontend/public/images/[0-9a-f]*.jpg
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Terraform Local State & Cache
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+[0-9]*.crash

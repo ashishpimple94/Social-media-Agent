@@ -22,7 +22,7 @@ param (
     [string]$Step = "All",
 
     [string]$Environment = "production",
-    [string]$Region = "us-east-1",
+    [string]$Region = "ap-south-1",
 
     [switch]$FreeTier
 )

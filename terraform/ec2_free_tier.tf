@@ -111,6 +111,47 @@ resource "aws_security_group" "free_tier_ec2" {
   }
 }
 
+# IAM Role for Free Tier EC2 (SSM Systems Manager + ECR Pull)
+resource "aws_iam_role" "free_tier" {
+  count = var.enable_free_tier_ec2 ? 1 : 0
+  name  = "${local.name_prefix}-freetier-ec2-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name = "${local.name_prefix}-freetier-ec2-role"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "free_tier_ssm" {
+  count      = var.enable_free_tier_ec2 ? 1 : 0
+  role       = aws_iam_role.free_tier[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_role_policy_attachment" "free_tier_ecr" {
+  count      = var.enable_free_tier_ec2 ? 1 : 0
+  role       = aws_iam_role.free_tier[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+}
+
+resource "aws_iam_instance_profile" "free_tier" {
+  count = var.enable_free_tier_ec2 ? 1 : 0
+  name  = "${local.name_prefix}-freetier-instance-profile"
+  role  = aws_iam_role.free_tier[0].name
+}
+
 # Free Tier EC2 Instance
 resource "aws_instance" "free_tier" {
   count                  = var.enable_free_tier_ec2 ? 1 : 0
@@ -118,6 +159,7 @@ resource "aws_instance" "free_tier" {
   instance_type          = var.ec2_instance_type
   subnet_id              = aws_subnet.public[0].id
   vpc_security_group_ids = [aws_security_group.free_tier_ec2[0].id]
+  iam_instance_profile   = aws_iam_instance_profile.free_tier[0].name
   key_name               = var.ssh_key_name != "" ? var.ssh_key_name : null
 
   # Free tier allows up to 30 GB gp3 / gp2 root volume
