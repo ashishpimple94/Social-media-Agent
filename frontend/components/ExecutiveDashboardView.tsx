@@ -55,7 +55,7 @@ export function ExecutiveDashboardView({
     {
       label: "DIFFUSION VELOCITY",
       value: "3.4s",
-      change: "⚡ Real-time OpenRouter",
+      change: "⚡ High-speed synthesis",
       positive: true,
       icon: <Zap size={20} color="#0284c7" />,
       sub: "8K neural cloud synthesis",
@@ -120,11 +120,11 @@ export function ExecutiveDashboardView({
                 <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
                 ENTERPRISE CREATIVE SUITE
               </span>
-              <span className="hero-badge-outline">OpenRouter + FLUX.1 Diffusion</span>
+              <span className="hero-badge-outline">AI Studio Engine Active</span>
             </div>
             <h1 className="hero-title">Executive Command Dashboard</h1>
             <p className="hero-desc">
-              Synthesize, schedule, and distribute high-impact social media assets across Instagram, LinkedIn, Facebook, and 𝕏 with zero brand hallucinations.
+              Synthesize, schedule, and distribute high-impact social media assets across Instagram, LinkedIn, Facebook, and X with zero brand hallucinations.
             </p>
           </div>
 
@@ -309,15 +309,15 @@ export function ExecutiveDashboardView({
             <div className="engine-telemetry-metrics">
               <div className="telemetry-item">
                 <span className="telemetry-label">Primary Gateway</span>
-                <span className="telemetry-value">OpenRouter ($5.00 Funded)</span>
+                <span className="telemetry-value">Unified Cloud Gateway</span>
               </div>
               <div className="telemetry-item">
                 <span className="telemetry-label">Synthesis Model</span>
-                <span className="telemetry-value">google/gemini-2.5-flash-image</span>
+                <span className="telemetry-value">Ultra-Fast 8K Visual Diffusion</span>
               </div>
               <div className="telemetry-item">
                 <span className="telemetry-label">Fallback Diffusion</span>
-                <span className="telemetry-value">FLUX.1-schnell (0 Watermarks)</span>
+                <span className="telemetry-value">Commercial Studio Pipeline</span>
               </div>
               <div className="telemetry-item">
                 <span className="telemetry-label">Strategy LLM</span>

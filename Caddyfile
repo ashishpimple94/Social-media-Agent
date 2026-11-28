@@ -15,9 +15,16 @@ postpulse.metrova.in {
         reverse_proxy api:8000
     }
 
-    # Static Generated Images
+    # Static Images: Check shared disk volume first, fallback to Next.js frontend assets
     handle /images/* {
-        reverse_proxy api:8000
+        root * /srv
+        @has_disk_file file
+        handle @has_disk_file {
+            file_server
+        }
+        handle {
+            reverse_proxy frontend:3000
+        }
     }
 
     # Next.js 15 Frontend

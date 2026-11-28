@@ -14,6 +14,13 @@ import {
   ShieldCheck,
   LogOut,
   Sparkles,
+  Briefcase,
+  Building2,
+  Clock,
+  Globe,
+  Zap,
+  Check,
+  Heart,
 } from "./Icons";
 
 interface CampaignDemo {
@@ -498,7 +505,17 @@ export function LandingPage() {
                             <div className="dropdown-name-row">
                               <span className="dropdown-user-name">{displayName}</span>
                               <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
-                                {isAdmin ? "👑 Admin" : "✨ Pro"}
+                                {isAdmin ? (
+                                  <>
+                                    <ShieldCheck size={11} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 3 }} />
+                                    <span>Admin</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Sparkles size={11} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 3 }} />
+                                    <span>Pro</span>
+                                  </>
+                                )}
                               </span>
                             </div>
                             <span className="dropdown-user-email">{user.email}</span>
@@ -729,7 +746,7 @@ export function LandingPage() {
                 )}
                 <div style={{ textAlign: "center", marginTop: 8 }}>
                   <span className="footer-status-pill">
-                    <span style={{ fontSize: "0.8rem" }}>🟢</span> Autonomous Agent Engine v2.4 Online
+                    <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 6px #10b981", marginRight: 6, verticalAlign: "middle" }} /> Autonomous Agent Engine v2.4 Online
                   </span>
                 </div>
               </div>
@@ -911,7 +928,10 @@ export function LandingPage() {
                     className={`brief-pill-btn ${selectedBrief === "hiring" ? "active" : ""}`}
                     onClick={() => setSelectedBrief("hiring")}
                   >
-                    <span className="brief-pill-label">💼 “We're hiring a Senior AI Engineer for Bangalore”</span>
+                    <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <Briefcase size={14} style={{ color: "#38bdf8", flexShrink: 0 }} />
+                      <span>“We&apos;re hiring a Senior AI Engineer for Bangalore”</span>
+                    </span>
                     <span className="brief-pill-arrow">→</span>
                   </button>
                   <button
@@ -919,7 +939,10 @@ export function LandingPage() {
                     className={`brief-pill-btn ${selectedBrief === "thanksgiving" ? "active" : ""}`}
                     onClick={() => setSelectedBrief("thanksgiving")}
                   >
-                    <span className="brief-pill-label">🍂 “Thanksgiving customer appreciation & gratitude”</span>
+                    <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <Sparkles size={14} style={{ color: "#f59e0b", flexShrink: 0 }} />
+                      <span>“Thanksgiving customer appreciation & gratitude”</span>
+                    </span>
                     <span className="brief-pill-arrow">→</span>
                   </button>
                   <button
@@ -927,7 +950,10 @@ export function LandingPage() {
                     className={`brief-pill-btn ${selectedBrief === "billboard" ? "active" : ""}`}
                     onClick={() => setSelectedBrief("billboard")}
                   >
-                    <span className="brief-pill-label">🏙️ “3D Anamorphic Curved Billboard in Times Square”</span>
+                    <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <Building2 size={14} style={{ color: "#a855f7", flexShrink: 0 }} />
+                      <span>“3D Anamorphic Curved Billboard in Times Square”</span>
+                    </span>
                     <span className="brief-pill-arrow">→</span>
                   </button>
                   <button
@@ -935,7 +961,10 @@ export function LandingPage() {
                     className={`brief-pill-btn ${selectedBrief === "scheduling" ? "active" : ""}`}
                     onClick={() => setSelectedBrief("scheduling")}
                   >
-                    <span className="brief-pill-label">⏰ “Announce our new smart scheduling feature”</span>
+                    <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <Clock size={14} style={{ color: "#10b981", flexShrink: 0 }} />
+                      <span>“Announce our new smart scheduling feature”</span>
+                    </span>
                     <span className="brief-pill-arrow">→</span>
                   </button>
                 </div>
@@ -992,7 +1021,7 @@ export function LandingPage() {
                           ? "Company · 12,480 followers · 2h"
                           : selectedChannel === "instagram"
                             ? "Original audio"
-                            : "Sponsored · 🌐 Public"}
+                            : "Sponsored · Public"}
                       </span>
                     </div>
                     <span className="checks-badge" style={{ marginLeft: "auto" }}>
@@ -1682,8 +1711,9 @@ export function LandingPage() {
                   value={subscriberEmail}
                   onChange={(e) => setSubscriberEmail(e.target.value)}
                 />
-                <button type="submit" className="footer-newsletter-btn">
-                  Get Updates ⚡
+                <button type="submit" className="footer-newsletter-btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <span>Get Updates</span>
+                  <Zap size={14} />
                 </button>
               </form>
             )}
@@ -1805,7 +1835,7 @@ export function LandingPage() {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <span className="footer-status-pill">
-                <span>🟢</span> All Systems Operational · Uptime 99.98%
+                <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 6px #10b981", marginRight: 6, verticalAlign: "middle" }} /> All Systems Operational · Uptime 99.98%
               </span>
               <button
                 type="button"

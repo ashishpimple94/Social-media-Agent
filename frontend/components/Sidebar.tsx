@@ -13,6 +13,7 @@ import {
   LogOut,
   Zap,
   Sparkles,
+  ChevronDown,
 } from "./Icons";
 import { useAuth } from "../context/AuthContext";
 
@@ -42,6 +43,8 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const { user, openLoginModal, logout } = useAuth();
+  const [selectedEnv, setSelectedEnv] = React.useState<"prod" | "staging" | "sandbox">("prod");
+  const [envMenuOpen, setEnvMenuOpen] = React.useState(false);
 
   const NAV_ITEMS: {
     id: ActiveNavTab;
@@ -99,9 +102,78 @@ export function Sidebar({
       className={`app-sidebar ${isCollapsed ? "collapsed-drawer" : ""}`}
       aria-label="Workspace Sidebar Navigation"
     >
+      {/* Workspace Switcher Card in Slider */}
+      <div className="sidebar-workspace-card">
+        <button
+          type="button"
+          className="sidebar-ws-trigger"
+          onClick={() => setEnvMenuOpen(!envMenuOpen)}
+          aria-expanded={envMenuOpen}
+          title="Switch workspace environment"
+        >
+          <div className="sidebar-ws-header">
+            <span className={`ws-dot-${selectedEnv === "prod" ? "emerald" : selectedEnv === "staging" ? "amber" : "blue"}`} />
+            <span className="sidebar-ws-title">Metrova Enterprise</span>
+            <ChevronDown size={14} className={`ws-chevron ${envMenuOpen ? "rotated" : ""}`} />
+          </div>
+          <div className="sidebar-ws-sub">
+            {selectedEnv === "prod" && "Production · 10 Categories"}
+            {selectedEnv === "staging" && "Staging / Development"}
+            {selectedEnv === "sandbox" && "Sandbox Environment"}
+          </div>
+        </button>
+
+        {envMenuOpen && (
+          <div className="sidebar-ws-dropdown">
+            <button
+              type="button"
+              className={`ws-env-option ${selectedEnv === "prod" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedEnv("prod");
+                setEnvMenuOpen(false);
+              }}
+            >
+              <span className="ws-dot-emerald" />
+              <div>
+                <strong>Production</strong>
+                <span>10 Categories · SOTA Active</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className={`ws-env-option ${selectedEnv === "staging" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedEnv("staging");
+                setEnvMenuOpen(false);
+              }}
+            >
+              <span className="ws-dot-amber" />
+              <div>
+                <strong>Staging / Development</strong>
+                <span>Candidate Models & Features</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className={`ws-env-option ${selectedEnv === "sandbox" ? "active" : ""}`}
+              onClick={() => {
+                setSelectedEnv("sandbox");
+                setEnvMenuOpen(false);
+              }}
+            >
+              <span className="ws-dot-blue" />
+              <div>
+                <strong>Sandbox Environment</strong>
+                <span>Isolated Testing & QA</span>
+              </div>
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Primary Navigation List */}
       <nav className="sidebar-nav-list">
-        <div className="nav-section-label">WORKSPACE</div>
+        <div className="nav-section-label">NAVIGATION</div>
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -124,16 +196,7 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* Provider Status Indicator */}
-      <div className="sidebar-engine-status">
-        <div className="engine-status-row">
-          <span className="status-dot-pulse" />
-          <span className="engine-name">OpenRouter + FLUX.1</span>
-        </div>
-        <p className="engine-sub">Zero-Watermark 8K Diffusion</p>
-      </div>
-
-      {/* User Tier / Action Footer */}
+      {/* User Tier & Profile Actions Footer */}
       <div className="sidebar-user-footer">
         {user ? (
           <div className="user-profile-widget">
@@ -142,16 +205,28 @@ export function Sidebar({
             </div>
             <div className="user-info-text">
               <p className="user-email">{user.email}</p>
-              <span className="user-plan-tag">Enterprise Tier</span>
+              <span className="user-plan-tag">
+                {user.role === "admin" ? "Admin" : user.tier ? user.tier.replace("_", " ") : "Enterprise"}
+              </span>
             </div>
-            <button
-              type="button"
-              className="btn-user-action"
-              title="Sign Out"
-              onClick={logout}
-            >
-              <LogOut size={16} />
-            </button>
+            <div className="user-actions-cluster">
+              <button
+                type="button"
+                className="btn-user-action"
+                title="Settings"
+                onClick={() => onSelectTab("settings")}
+              >
+                <Settings size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn-user-action"
+                title="Sign Out"
+                onClick={logout}
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
         ) : (
           <button

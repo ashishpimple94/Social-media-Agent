@@ -23,6 +23,9 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Layers,
+  Activity,
+  Image as ImageIcon,
+  Check,
   renderPlatformPresetIcon,
   renderCategoryIcon,
 } from "./Icons";
@@ -332,9 +335,9 @@ export function PromptStudio({
               <p className="card-desc">Fine-tune artistic art direction, viral hook intent, and multi-variation count.</p>
             </div>
           </div>
-          <span className="style-live-chip">
-            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.emoji || "🎨"}{" "}
-            {VISUAL_STYLES.find((s) => s.id === selectedStyle)?.name || selectedStyle}
+          <span className="style-live-chip" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <Sparkles size={12} style={{ color: "var(--accent)" }} />
+            <span>{VISUAL_STYLES.find((s) => s.id === selectedStyle)?.name || selectedStyle}</span>
           </span>
         </div>
 
@@ -343,7 +346,7 @@ export function PromptStudio({
             {/* Visual Style */}
             <div className="studio-field-box">
               <label className="input-label-sm">
-                <span className="field-label-icon">🎨</span>
+                <span className="field-label-icon"><Wand2 size={13} style={{ color: "var(--accent)" }} /></span>
                 <span>Visual Style:</span>
               </label>
               <div className="select-wrapper">
@@ -355,7 +358,7 @@ export function PromptStudio({
                 >
                   {VISUAL_STYLES.map((st) => (
                     <option key={st.id} value={st.id}>
-                      {st.emoji} {st.name}
+                      {st.name}
                     </option>
                   ))}
                 </select>
@@ -365,7 +368,7 @@ export function PromptStudio({
             {/* Campaign Objective */}
             <div className="studio-field-box">
               <label className="input-label-sm">
-                <span className="field-label-icon">🎯</span>
+                <span className="field-label-icon"><Activity size={13} style={{ color: "var(--accent)" }} /></span>
                 <span>Campaign Objective:</span>
               </label>
               <div className="select-wrapper">
@@ -389,7 +392,7 @@ export function PromptStudio({
           <div className="variations-full-field">
             <div className="variations-header-row">
               <label className="input-label-sm">
-                <span className="field-label-icon">🖼️</span>
+                <span className="field-label-icon"><ImageIcon size={13} style={{ color: "var(--accent)" }} /></span>
                 <span>Image Output:</span>
               </label>
               <span className="variations-summary-tag">
@@ -675,7 +678,7 @@ export function PromptStudio({
           {busy ? (
             <span className="btn-loading-flex">
               <span className="spinner-icon" />
-              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via FLUX.1 + OpenRouter 8K...</span>
+              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via PostPulse AI Studio...</span>
             </span>
           ) : (
             <span className="btn-content-flex">
@@ -690,10 +693,10 @@ export function PromptStudio({
         </button>
 
         <div className="guarantee-pills-row">
-          <span className="guarantee-pill">✓ 8K Commercial Diffusion</span>
-          <span className="guarantee-pill">✓ Zero AI Watermarks</span>
-          <span className="guarantee-pill">✓ Multi-Tone Copywriting</span>
-          <span className="guarantee-pill">✓ 100% Brand Color Fidelity</span>
+          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> Commercial Quality Diffusion</span>
+          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> High-Fidelity Synthesis</span>
+          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> Multi-Tone Copywriting</span>
+          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> 100% Brand Color Fidelity</span>
         </div>
       </div>
     </form>

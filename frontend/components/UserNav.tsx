@@ -163,7 +163,17 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               <div className="profile-drop-name-row">
                 <span className="profile-drop-name">{displayName}</span>
                 <span className={`profile-drop-role-pill ${isAdmin ? "admin" : "pro"}`}>
-                  {isAdmin ? "👑 Enterprise Admin" : "✨ Pro Creator"}
+                  {isAdmin ? (
+                    <>
+                      <ShieldCheck size={11} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 3 }} />
+                      <span>Enterprise Admin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={11} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 3 }} />
+                      <span>Pro Creator</span>
+                    </>
+                  )}
                 </span>
               </div>
               <span className="profile-drop-email">{user.email}</span>
@@ -176,7 +186,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
             <div className="quota-card-top">
               <div className="quota-label-flex">
                 <Zap size={13} color="#ea580c" />
-                <span>FLUX.1 Diffusion Credits</span>
+                <span>Studio Diffusion Credits</span>
               </div>
               <span className="quota-val">1,840 / 2,000</span>
             </div>
@@ -186,7 +196,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
             <div className="quota-sub-row">
               <span className="quota-gateway-tag">
                 <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
-                OpenRouter 8K · SOTA Active
+                Studio Engine · Active
               </span>
               <span className="quota-renew">Renews Dec 1</span>
             </div>
@@ -223,7 +233,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
                 <span className="menu-item-title">AI Creative Studio</span>
                 <span className="menu-item-sub">Prompt & visual generation studio</span>
               </div>
-              <span className="menu-item-badge orange">8K AI</span>
+              <span className="menu-item-badge orange">AI</span>
             </button>
 
             <button
@@ -280,7 +290,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               </div>
               <div className="menu-item-text">
                 <span className="menu-item-title">Studio Settings & API Health</span>
-                <span className="menu-item-sub">OpenRouter keys, models & quotas</span>
+                <span className="menu-item-sub">API keys, models & quotas</span>
               </div>
             </button>
           </div>

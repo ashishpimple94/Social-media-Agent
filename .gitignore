@@ -22,6 +22,7 @@ test_*.png
 test_*.jpg
 *.test.png
 *.test.jpg
+!frontend/public/images/**
 temp_*
 *.tmp
 *.bak

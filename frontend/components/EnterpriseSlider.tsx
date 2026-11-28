@@ -278,7 +278,7 @@ export function EnterpriseSlider({
                 <span style={{ color: "#6f5f54", fontFamily: "monospace" }}>{currentSlide.rawPrompt}</span>
               </div>
               <div style={{ paddingTop: 8, borderTop: "1px solid #f0dfd2" }}>
-                <strong style={{ color: "#157a4b", display: "block", fontSize: "0.72rem", textTransform: "uppercase" }}>Enhanced 8K Diffusion Directive:</strong>
+                <strong style={{ color: "#157a4b", display: "block", fontSize: "0.72rem", textTransform: "uppercase" }}>Enhanced Visual Directive:</strong>
                 <span style={{ color: "#2b1d14" }}>{currentSlide.enhancedPrompt}</span>
               </div>
             </div>

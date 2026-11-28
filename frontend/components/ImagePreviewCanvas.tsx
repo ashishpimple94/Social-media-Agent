@@ -25,6 +25,9 @@ import {
   Globe,
   X,
   Smartphone,
+  Sparkles,
+  Zap,
+  Briefcase,
 } from "./Icons";
 
 interface ImagePreviewCanvasProps {
@@ -221,8 +224,20 @@ export function ImagePreviewCanvas({
       <div className="preview-header-card">
         <div className="header-meta-left">
           <div className="meta-badge-row">
-            <span className="live-status-pill">
-              {busy ? "⚡ GENERATING..." : job ? "✓ READY FOR REVIEW" : "CANVAS READY"}
+            <span className="live-status-pill" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              {busy ? (
+                <>
+                  <Zap size={12} className="spin-slow" />
+                  <span>GENERATING...</span>
+                </>
+              ) : job ? (
+                <>
+                  <Check size={12} />
+                  <span>READY FOR REVIEW</span>
+                </>
+              ) : (
+                <span>CANVAS READY</span>
+              )}
             </span>
             {job && (
               <span className="meta-dim-tag">
@@ -428,7 +443,10 @@ export function ImagePreviewCanvas({
 
           {/* QUICK SOCIAL PREVIEW BAR */}
           <div className="social-view-quick-bar">
-            <span className="quick-bar-label">⚡ Switch to Platform Feed Mockups:</span>
+            <span className="quick-bar-label" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <Zap size={13} style={{ color: "var(--accent)" }} />
+              <span>Switch to Platform Feed Mockups:</span>
+            </span>
             <div className="quick-bar-buttons">
               <button
                 type="button"
@@ -499,11 +517,12 @@ export function ImagePreviewCanvas({
                           type="button"
                           className={`mockup-tone-btn ${activeCaptionTone === tone ? "active" : ""}`}
                           onClick={() => setActiveCaptionTone(tone)}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                         >
-                          {tone === "engaging" && "🌟 Engaging"}
-                          {tone === "short" && "⚡ Short"}
-                          {tone === "professional" && "💼 Pro"}
-                          {tone === "emotional" && "❤️ Emotion"}
+                          {tone === "engaging" && <><Sparkles size={11} /><span>Engaging</span></>}
+                          {tone === "short" && <><Zap size={11} /><span>Short</span></>}
+                          {tone === "professional" && <><Briefcase size={11} /><span>Pro</span></>}
+                          {tone === "emotional" && <><Heart size={11} /><span>Emotion</span></>}
                         </button>
                       ))}
                     </div>
@@ -666,9 +685,15 @@ export function ImagePreviewCanvas({
 
                       <div className="li-social-counts">
                         <div className="li-reactions-cluster">
-                          <span className="li-reaction-icon li-blue">👍</span>
-                          <span className="li-reaction-icon li-green">👏</span>
-                          <span className="li-reaction-icon li-red">❤️</span>
+                          <span className="li-reaction-icon li-blue" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                            <ThumbsUp size={10} fill="#0a66c2" color="#0a66c2" />
+                          </span>
+                          <span className="li-reaction-icon li-green" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                            <Sparkles size={10} fill="#16a34a" color="#16a34a" />
+                          </span>
+                          <span className="li-reaction-icon li-red" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                            <Heart size={10} fill="#dc2626" color="#dc2626" />
+                          </span>
                           <span className="li-count-text">482</span>
                         </div>
                         <span className="li-meta-counts">38 comments • 19 reposts</span>
@@ -720,8 +745,12 @@ export function ImagePreviewCanvas({
 
                       <div className="fb-counts-row">
                         <div className="fb-reactions">
-                          <span className="fb-thumb-circle">👍</span>
-                          <span className="fb-heart-circle">❤️</span>
+                          <span className="fb-thumb-circle" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                            <ThumbsUp size={10} fill="#ffffff" color="#ffffff" />
+                          </span>
+                          <span className="fb-heart-circle" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                            <Heart size={10} fill="#ffffff" color="#ffffff" />
+                          </span>
                           <span className="fb-count-label">1.4K</span>
                         </div>
                         <span className="fb-meta-label">94 Comments • 42 Shares</span>
@@ -797,11 +826,12 @@ export function ImagePreviewCanvas({
                     type="button"
                     className={`tone-pill-btn ${activeCaptionTone === tone ? "active" : ""}`}
                     onClick={() => setActiveCaptionTone(tone)}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                   >
-                    {tone === "engaging" && "🌟 Engaging"}
-                    {tone === "short" && "⚡ Short"}
-                    {tone === "professional" && "💼 Professional"}
-                    {tone === "emotional" && "❤️ Emotional"}
+                    {tone === "engaging" && <><Sparkles size={11} /><span>Engaging</span></>}
+                    {tone === "short" && <><Zap size={11} /><span>Short</span></>}
+                    {tone === "professional" && <><Briefcase size={11} /><span>Professional</span></>}
+                    {tone === "emotional" && <><Heart size={11} /><span>Emotional</span></>}
                   </button>
                 ))}
               </div>

@@ -230,7 +230,7 @@ function DashboardContent() {
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
     templates: { title: "Campaign Templates", badge: "Instant Blueprints" },
     brandkit: { title: "Brand Kit & Identity Studio", badge: "Brand Alignment" },
-    settings: { title: "Studio Settings & API Health", badge: "OpenRouter Active" },
+    settings: { title: "Studio Settings & API Health", badge: "Engine Active" },
     admin: { title: "Enterprise Admin Console", badge: "Live Monitoring" },
   };
 
