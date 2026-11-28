@@ -10,18 +10,18 @@ resource "random_password" "db_password" {
 
 resource "aws_db_subnet_group" "main" {
   count       = var.enable_managed_rds ? 1 : 0
-  name        = "${locals.name_prefix}-db-subnet-group"
+  name        = "${local.name_prefix}-db-subnet-group"
   description = "Subnet group for RDS PostgreSQL"
   subnet_ids  = aws_subnet.database[*].id
 
   tags = {
-    Name = "${locals.name_prefix}-db-subnet-group"
+    Name = "${local.name_prefix}-db-subnet-group"
   }
 }
 
 resource "aws_db_instance" "postgres" {
   count             = var.enable_managed_rds ? 1 : 0
-  identifier        = "${locals.name_prefix}-postgres"
+  identifier        = "${local.name_prefix}-postgres"
   engine            = "postgres"
   engine_version    = "16.1"
   instance_class    = var.db_instance_class
@@ -47,18 +47,18 @@ resource "aws_db_instance" "postgres" {
   auto_minor_version_upgrade = true
 
   tags = {
-    Name = "${locals.name_prefix}-postgres"
+    Name = "${local.name_prefix}-postgres"
   }
 }
 
 # Store Database URL in AWS Secrets Manager
 resource "aws_secretsmanager_secret" "database_url" {
   count                   = var.enable_managed_rds ? 1 : 0
-  name                    = "${locals.name_prefix}/database-url"
+  name                    = "${local.name_prefix}/database-url"
   recovery_window_in_days = 0
 
   tags = {
-    Name = "${locals.name_prefix}-database-url-secret"
+    Name = "${local.name_prefix}-database-url-secret"
   }
 }
 

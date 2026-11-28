@@ -4,11 +4,11 @@
 
 # S3 Bucket for AI Generated 8K Commercial Assets
 resource "aws_s3_bucket" "assets" {
-  bucket        = "${locals.name_prefix}-assets-${data.aws_caller_identity.current.account_id}"
+  bucket        = "${local.name_prefix}-assets-${data.aws_caller_identity.current.account_id}"
   force_destroy = var.environment == "production" ? false : true
 
   tags = {
-    Name = "${locals.name_prefix}-assets"
+    Name = "${local.name_prefix}-assets"
   }
 }
 
@@ -35,7 +35,7 @@ resource "aws_s3_bucket_cors_configuration" "assets" {
 
 # CloudFront Origin Access Control (OAC)
 resource "aws_cloudfront_origin_access_control" "oac" {
-  name                              = "${locals.name_prefix}-s3-oac"
+  name                              = "${local.name_prefix}-s3-oac"
   description                       = "OAC for PostPulse S3 assets"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -46,7 +46,7 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 resource "aws_cloudfront_distribution" "cdn" {
   enabled             = true
   is_ipv6_enabled     = true
-  comment             = "CDN distribution for ${locals.name_prefix} generated visuals"
+  comment             = "CDN distribution for ${local.name_prefix} generated visuals"
   default_root_object = ""
 
   origin {
@@ -88,7 +88,7 @@ resource "aws_cloudfront_distribution" "cdn" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-cdn"
+    Name = "${local.name_prefix}-cdn"
   }
 }
 

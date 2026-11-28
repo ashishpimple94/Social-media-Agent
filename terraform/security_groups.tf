@@ -4,7 +4,7 @@
 
 # 1. Application Load Balancer Security Group (Public Web Traffic)
 resource "aws_security_group" "alb" {
-  name        = "${locals.name_prefix}-alb-sg"
+  name        = "${local.name_prefix}-alb-sg"
   description = "Controls inbound web traffic to the ALB"
   vpc_id      = aws_vpc.main.id
 
@@ -33,13 +33,13 @@ resource "aws_security_group" "alb" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-alb-sg"
+    Name = "${local.name_prefix}-alb-sg"
   }
 }
 
 # 2. ECS Fargate Tasks Security Group (API, Worker, Frontend)
 resource "aws_security_group" "ecs_tasks" {
-  name        = "${locals.name_prefix}-ecs-tasks-sg"
+  name        = "${local.name_prefix}-ecs-tasks-sg"
   description = "Allows ingress from ALB only"
   vpc_id      = aws_vpc.main.id
 
@@ -68,13 +68,13 @@ resource "aws_security_group" "ecs_tasks" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-ecs-tasks-sg"
+    Name = "${local.name_prefix}-ecs-tasks-sg"
   }
 }
 
 # 3. PostgreSQL RDS Database Security Group
 resource "aws_security_group" "rds" {
-  name        = "${locals.name_prefix}-rds-sg"
+  name        = "${local.name_prefix}-rds-sg"
   description = "Allows inbound Postgres traffic from ECS tasks only"
   vpc_id      = aws_vpc.main.id
 
@@ -94,13 +94,13 @@ resource "aws_security_group" "rds" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-rds-sg"
+    Name = "${local.name_prefix}-rds-sg"
   }
 }
 
 # 4. ElastiCache Redis Security Group
 resource "aws_security_group" "redis" {
-  name        = "${locals.name_prefix}-redis-sg"
+  name        = "${local.name_prefix}-redis-sg"
   description = "Allows inbound Redis traffic from ECS tasks only"
   vpc_id      = aws_vpc.main.id
 
@@ -120,6 +120,6 @@ resource "aws_security_group" "redis" {
   }
 
   tags = {
-    Name = "${locals.name_prefix}-redis-sg"
+    Name = "${local.name_prefix}-redis-sg"
   }
 }
