@@ -873,7 +873,7 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
         recommendedPlatform: "instagram_post",
         palette: ["#18181b", "#a855f7", "#ec4899"],
         captions: {
-          engaging: "📱 Reimagined from the ground up for speed, fluidity, and focus. The brand new PostPulse Mobile App is now live on iOS and Android! 🚀✨",
+          engaging: "📱 Reimagined from the ground up for speed, fluidity, and focus. The brand new Zorvyn Mobile App is now live on iOS and Android! 🚀✨",
           short: "Your creative command center in your pocket. 📱⚡",
           professional: "Native Swift and Kotlin architecture ensuring offline-first synchronization, biometric auth, and instant push notifications.",
           emotional: "Designed with quiet elegance so your daily workflows feel effortless and joyful.",
@@ -893,7 +893,7 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
         recommendedPlatform: "linkedin_post",
         palette: ["#0f172a", "#f59e0b", "#38bdf8"],
         captions: {
-          engaging: "🚀 We are building the next frontier of autonomous intelligence in Bangalore! Metrova AI is hiring Senior AI Engineers to architect high-throughput neural systems. Come build with us! 💼✨",
+          engaging: "🚀 We are building the next frontier of autonomous intelligence in Bangalore! Zorvyn AI is hiring Senior AI Engineers to architect high-throughput neural systems. Come build with us! 💼✨",
           short: "We're hiring Senior AI Engineers in Bangalore! 🚀",
           professional: "Join a high-trust, low-bureaucracy engineering lab with venture-tier equity, deep technical autonomy, and venture-scale AI impact.",
           emotional: "If you thrive on solving fundamentally hard problems alongside people who care deeply about craft, this is your home.",

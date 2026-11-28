@@ -12,7 +12,7 @@ export interface BrandKitData {
 }
 
 export const DEFAULT_BRAND_KIT: BrandKitData = {
-  brandName: "Metrova AI",
+  brandName: "Zorvyn AI",
   tagline: "Autonomous Creative Intelligence for High-Growth Brands",
   primaryColor: "#0f172a",
   secondaryColor: "#38bdf8",

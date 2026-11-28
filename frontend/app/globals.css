@@ -8,7 +8,7 @@
   --text-secondary: #6f5f54;
   --text-muted: #8c7a6e;
 
-  /* PostPulse AI Brand Colors (Metrova Warm Palette) */
+  /* Zorvyn AI Brand Colors (Zorvyn Warm Palette) */
   --brand: #dc5309;
   --brand-light: #ff7a2e;
   --brand-strong: #bf4505;
@@ -809,7 +809,7 @@ body {
 }
 
 /* ==========================================================================
-   PostPulse AI by Metrova - Warm Editorial Auth & Split Screen System
+   Zorvyn AI by Zorvyn - Warm Editorial Auth & Split Screen System
    ========================================================================== */
 
 .auth-split-layout {
@@ -1860,7 +1860,7 @@ body {
 }
 
 /* ==========================================================================
-   Autonomous Social Media Agent Studio UI (PostPulse AI by Metrova)
+   Autonomous Social Media Agent Studio UI (Zorvyn AI by Zorvyn)
    ========================================================================== */
 
 .channel-status-pill {
@@ -2454,7 +2454,7 @@ body {
 }
 
 /* ==========================================================================
-   PostPulse AI Studio Navigation, Slash Commands, & Enterprise Modules
+   Zorvyn AI Studio Navigation, Slash Commands, & Enterprise Modules
    ========================================================================== */
 
 .studio-nav-bar {

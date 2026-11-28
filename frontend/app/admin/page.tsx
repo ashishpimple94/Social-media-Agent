@@ -389,7 +389,7 @@ export default function AdminPortalPage() {
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: "1.05rem", letterSpacing: "-0.01em" }}>
-                PostPulse AI <span style={{ color: "#ea580c" }}>Enterprise Admin Console</span>
+                Zorvyn AI <span style={{ color: "#ea580c" }}>Enterprise Admin Console</span>
               </div>
               <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
                 Executive Platform Governance • User RBAC • Subscriptions Depot

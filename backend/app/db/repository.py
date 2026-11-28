@@ -39,7 +39,7 @@ class UserRepository:
         is_designated_admin = (
             "admin" in email_clean
             or "ashish" in email_clean
-            or email_clean == "admin@postpulse.ai"
+            or email_clean == "admin@zorvyn.ai"
         )
 
         if is_first_user or is_designated_admin:
@@ -129,7 +129,7 @@ class JobRepository:
         """Create and persist a new generation job in queued status."""
         meta = {
             "campaign_name": getattr(request, "campaign_name", None),
-            "brand_name": getattr(request, "brand_name", None) or "Metrova AI",
+            "brand_name": getattr(request, "brand_name", None) or "Zorvyn AI",
             "product_service": getattr(request, "product_service", None),
             "objective": getattr(request, "objective", None),
             "target_audience": getattr(request, "target_audience", None),

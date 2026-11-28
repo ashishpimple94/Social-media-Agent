@@ -5,7 +5,7 @@ from app.core.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are an elite creative director and commercial prompt engineer for PostPulse AI by Metrova.
+SYSTEM_PROMPT = """You are an elite creative director and commercial prompt engineer for Zorvyn AI by Zorvyn.
 Your task is to transform short briefs and slash commands (/festive, /3dbillboard, /metaad, /premiumshowcase, /lifestyle, /catalog, /hiring) into visually stunning, photo-realistic, cinematic diffusion prompts that generate award-winning commercial imagery.
 
 CRITICAL BRAND GUIDELINES:
@@ -146,8 +146,8 @@ class PromptEnhancer:
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://postpulse.metrova.ai",
-            "X-Title": "PostPulse AI",
+            "HTTP-Referer": "https://postpulse.zorvyn.ai",
+            "X-Title": "Zorvyn AI",
         }
         payload = {
             "model": "openai/gpt-4o-mini",
@@ -396,45 +396,45 @@ class PromptEnhancer:
                 hashtags = "#Diwali #OfertaEspecial #HappyDiwali #CafeLife #FestivalDeLuces"
             elif is_hinglish:
                 caption = "Is Diwali, bring home pure magic ✨ Warmest Diwali wishes to our clients and partners. May your season be illuminated with prosperity and boundless joy! 🪔✨"
-                hashtags = "#Diwali2026 #FestivalOfLights #DiwaliSale #HappyDiwali #FestiveOffer #Metrova"
+                hashtags = "#Diwali2026 #FestivalOfLights #DiwaliSale #HappyDiwali #FestiveOffer #Zorvyn"
             else:
-                caption = "✨ Wishing you and your loved ones an auspicious, luminous, and prosperous Diwali! May the divine glow of diyas illuminate your home with warmth, boundless joy, and golden success. Happy Diwali from all of us at Metrova! 🪔✨"
-                hashtags = "#Diwali2026 #HappyDiwali #FestivalOfLights #LuxuryGreeting #BrandGreeting #Deepavali #Metrova"
+                caption = "✨ Wishing you and your loved ones an auspicious, luminous, and prosperous Diwali! May the divine glow of diyas illuminate your home with warmth, boundless joy, and golden success. Happy Diwali from all of us at Zorvyn! 🪔✨"
+                hashtags = "#Diwali2026 #HappyDiwali #FestivalOfLights #LuxuryGreeting #BrandGreeting #Deepavali #Zorvyn"
 
         # 1b. Holi
         elif "holi" in lower:
-            caption = "🌈 Celebrating vibrant creativity, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Metrova. May your year be as colorful, joyous, and rewarding as this festival. 🎨✨"
-            hashtags = "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Metrova"
+            caption = "🌈 Celebrating vibrant creativity, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Zorvyn. May your year be as colorful, joyous, and rewarding as this festival. 🎨✨"
+            hashtags = "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Zorvyn"
 
         # 1c. Christmas
         elif "christmas" in lower or "xmas" in lower:
-            caption = "🎄 Season's greetings and warmest holiday wishes from the Metrova team! Wishing you peace, joy, and inspiring moments as we celebrate the year's accomplishments together. 🎁❄️"
-            hashtags = "#MerryChristmas #HappyHolidays #SeasonOfJoy #BrandGreetings #Metrova #WinterMagic"
+            caption = "🎄 Season's greetings and warmest holiday wishes from the Zorvyn team! Wishing you peace, joy, and inspiring moments as we celebrate the year's accomplishments together. 🎁❄️"
+            hashtags = "#MerryChristmas #HappyHolidays #SeasonOfJoy #BrandGreetings #Zorvyn #WinterMagic"
 
         # 1d. New Year
         elif "new year" in lower:
             caption = "🚀 Stepping into 2026 with bold vision, transformative technology, and relentless ambition. Wishing our global partners and community a breakthrough new year filled with golden prosperity! 🥂✨"
-            hashtags = "#NewYear2026 #HappyNewYear #NewMilestones #InnovationAhead #Metrova #NextChapter"
+            hashtags = "#NewYear2026 #HappyNewYear #NewMilestones #InnovationAhead #Zorvyn #NextChapter"
 
         # 1e. Eid
         elif "eid" in lower or "ramadan" in lower:
             caption = "🌙 Eid Mubarak to our global community, partners, and friends! Wishing you and your loved ones peace, harmony, good health, and abundant blessings. 🕊️✨"
-            hashtags = "#EidMubarak #BlessedEid #Eid2026 #BrandGreetings #PeaceAndJoy #Metrova"
+            hashtags = "#EidMubarak #BlessedEid #Eid2026 #BrandGreetings #PeaceAndJoy #Zorvyn"
 
         # 1f. Thanksgiving
         elif "thanksgiving" in lower:
-            caption = "🍁 Today and every day, we are immensely grateful for our community, partners, and the journey we are building together. Happy Thanksgiving from all of us at Metrova! 🦃✨"
-            hashtags = "#Thanksgiving2026 #HappyThanksgiving #GratefulHeart #CustomerAppreciation #Metrova"
+            caption = "🍁 Today and every day, we are immensely grateful for our community, partners, and the journey we are building together. Happy Thanksgiving from all of us at Zorvyn! 🦃✨"
+            hashtags = "#Thanksgiving2026 #HappyThanksgiving #GratefulHeart #CustomerAppreciation #Zorvyn"
 
         # 1g. Navratri / Dussehra
         elif "navratri" in lower or "dussehra" in lower:
             caption = "✨ Celebrating the triumph of light, devotion, and vibrant celebration! Wishing you and your family a blessed, joyous, and prosperous Navratri! 🪔🌺"
-            hashtags = "#HappyNavratri #Navratri2026 #FestiveSeason #ShubhoSharodiya #Metrova"
+            hashtags = "#HappyNavratri #Navratri2026 #FestiveSeason #ShubhoSharodiya #Zorvyn"
 
         # 2. Hiring / Dubai Studio
         elif any(w in lower for w in ["hire", "hiring", "design jobs", "dubai"]):
             caption = "Love crafting products people enjoy? Join our Dubai studio as a Product Designer. Shape products our customers use every day with a small team that ships. Apply via link in bio! 🚀"
-            hashtags = "#Hiring #DesignJobs #DubaiJobs #ProductDesign #Careers #Metrova"
+            hashtags = "#Hiring #DesignJobs #DubaiJobs #ProductDesign #Careers #Zorvyn"
 
         # 3. Smart Scheduling / Tech Feature
         elif any(w in lower for w in ["schedule", "scheduling", "smart schedule", "timing"]):
@@ -456,7 +456,7 @@ class PromptEnhancer:
             first_sentence = clean.split(".")[0].strip()
             caption = f"Excited to unveil our latest release ✨ {first_sentence}. Engineered for excellence and crafted to elevate your daily experience. Discover the full story in bio!"
             words = [re.sub(r"\W+", "", w).capitalize() for w in clean.split()[:5] if len(w) > 3]
-            tags = ["#PostPulseAI", "#Metrova", "#Innovation"] + [f"#{w}" for w in words]
+            tags = ["#ZorvynAI", "#Zorvyn", "#Innovation"] + [f"#{w}" for w in words]
             hashtags = " ".join(tags[:6])
 
         return caption, hashtags

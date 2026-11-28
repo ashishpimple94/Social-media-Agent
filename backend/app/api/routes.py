@@ -342,7 +342,7 @@ async def health_check(
 
     return {
         "status": "healthy",
-        "service": "PostPulse AI - Autonomous Social Media Agent by Metrova",
+        "service": "Zorvyn AI - Autonomous Social Media Agent by Zorvyn",
         "database": db_status,
         "redis": redis_status,
     }
@@ -370,7 +370,7 @@ async def get_admin_telemetry(
 
     return {
         "status": "operational",
-        "service": "PostPulse AI Enterprise Agent by Metrova",
+        "service": "Zorvyn AI Enterprise Agent by Zorvyn",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "uptime_sla": 99.98,
         "compliance_score": 100.0,

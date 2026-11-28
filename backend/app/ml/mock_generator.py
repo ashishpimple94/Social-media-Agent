@@ -77,7 +77,7 @@ class MockImageGenerator(ImageGenerator):
             draw.rectangle([margin, margin, w - margin, h - margin], outline=accent_color, width=2)
 
             font = ImageFont.load_default()
-            draw.text((margin + 20, margin + 20), "POSTPULSE AI • STUDIO SUITE", fill=accent_color, font=font)
+            draw.text((margin + 20, margin + 20), "ZORVYN AI • STUDIO SUITE", fill=accent_color, font=font)
             draw.text((margin + 20, h - margin - 35), f"AUTONOMOUS DISPATCH // {w}x{h}PX", fill=(190, 175, 160), font=font)
 
             clean_prompt = re.sub(r"^/[a-zA-Z0-9]+\s*:?", "", request.prompt).strip()[:75]

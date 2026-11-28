@@ -678,7 +678,7 @@ export function PromptStudio({
           {busy ? (
             <span className="btn-loading-flex">
               <span className="spinner-icon" />
-              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via PostPulse AI Studio...</span>
+              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via Zorvyn AI Studio...</span>
             </span>
           ) : (
             <span className="btn-content-flex">

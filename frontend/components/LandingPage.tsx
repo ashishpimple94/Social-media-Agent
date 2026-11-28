@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
-import { PostPulseMarkSVG } from "./BrandLogo";
+import { ZorvynMarkSVG } from "./BrandLogo";
 import { LinkedInIcon, InstagramIcon, FacebookIcon, TelegramIcon } from "./SocialIcons";
 import {
   ChevronDown,
@@ -255,12 +255,12 @@ export function LandingPage() {
         cta: "Link in bio to apply",
       },
       facebook: {
-        text: `We're hiring Senior AI Engineers for our Bangalore R&D center! Come build next-generation autonomous AI platforms with Metrova.`,
+        text: `We're hiring Senior AI Engineers for our Bangalore R&D center! Come build next-generation autonomous AI platforms with Zorvyn.`,
         hashtags: "#BangaloreTech #AIEngineers #Hiring #TechCommunity",
         cta: "Comment or DM to connect",
       },
       telegram: {
-        text: `🚀 FLASH: Metrova AI Lab is hiring Senior AI Engineers in Bangalore. Apply directly via portal or DM team leads.`,
+        text: `🚀 FLASH: Zorvyn AI Lab is hiring Senior AI Engineers in Bangalore. Apply directly via portal or DM team leads.`,
         hashtags: "#JobAlert #BangaloreTech #AIEngineer",
         cta: "Apply via link",
       },
@@ -269,10 +269,10 @@ export function LandingPage() {
       title: "Thanksgiving customer appreciation & gratitude",
       image: "/images/thanksgiving_thankyou_card.png",
       headline: "GRATEFUL FOR YOU",
-      subheadline: "Happy Thanksgiving from PostPulse AI",
+      subheadline: "Happy Thanksgiving from Zorvyn AI",
       linkedin: {
         text: `This Thanksgiving, a simple thank you to the customers who trusted us this year. Here are three things you taught us along the way.\n\n1. High-converting creative is about genuine brand resonance\n2. Pure vector logos build brand trust\n3. Autonomous multi-channel scheduling gives hours back to teams`,
-        hashtags: "#Thanksgiving #Gratitude #CustomerFirst #Metrova #PostPulseAI",
+        hashtags: "#Thanksgiving #Gratitude #CustomerFirst #Zorvyn #ZorvynAI",
         cta: "Read full note",
       },
       instagram: {
@@ -287,7 +287,7 @@ export function LandingPage() {
         cta: "Learn more",
       },
       telegram: {
-        text: `✨ Happy Thanksgiving from all of us at Metrova & PostPulse AI. Thank you for building with us!`,
+        text: `✨ Happy Thanksgiving from all of us at Zorvyn & Zorvyn AI. Thank you for building with us!`,
         hashtags: "#Thanksgiving #Community",
         cta: "View updates",
       },
@@ -314,7 +314,7 @@ export function LandingPage() {
         cta: "Watch video",
       },
       telegram: {
-        text: `🏙️ Live reveal: 3D anamorphic curved billboard screen in Times Square. 4K visual synthesis powered by PostPulse AI.`,
+        text: `🏙️ Live reveal: 3D anamorphic curved billboard screen in Times Square. 4K visual synthesis powered by Zorvyn AI.`,
         hashtags: "#Billboard #LiveNow",
         cta: "Watch clip",
       },
@@ -326,18 +326,18 @@ export function LandingPage() {
       subheadline: "Smart Scheduling Engine · AI Optimization",
       linkedin: {
         text: `Stop guessing when to post ⏰ Smart Scheduling finds the moment your followers are online.\n\nOur models analyze global engagement clusters to publish at the exact peak window for each network, increasing reach by up to 42%.`,
-        hashtags: "#NewFeature #SocialMediaTips #Productivity #AIAgents #Metrova",
+        hashtags: "#NewFeature #SocialMediaTips #Productivity #AIAgents #Zorvyn",
         cta: "Read full announcement",
       },
       instagram: {
         headline: "Post at the perfect time",
         text: `Stop guessing when to post ⏰ Smart Scheduling finds the moment your followers are online. Tap the link in bio to automate your calendar!`,
-        hashtags: "#NewFeature #SocialMediaTips #ContentCreator #PostPulseAI",
+        hashtags: "#NewFeature #SocialMediaTips #ContentCreator #ZorvynAI",
         cta: "Try it in bio",
       },
       facebook: {
-        text: `Say goodbye to manual posting! PostPulse AI calculates when your followers are browsing and queues your updates automatically. What time do you usually post?`,
-        hashtags: "#SmartScheduling #SocialTips #MetrovaAI",
+        text: `Say goodbye to manual posting! Zorvyn AI calculates when your followers are browsing and queues your updates automatically. What time do you usually post?`,
+        hashtags: "#SmartScheduling #SocialTips #ZorvynAI",
         cta: "Learn more",
       },
       telegram: {
@@ -374,8 +374,8 @@ export function LandingPage() {
       tags: "#Diwali #OfertaEspecial #HappyDiwali #CafeLife",
     },
     "+46 more": {
-      copy: "PostPulse AI natively supports 52 global and regional languages. Your product names, numbers, and links stay untouched while captions resonate culturally.",
-      tags: "#GlobalReach #52Languages #MultilingualAI #Metrova",
+      copy: "Zorvyn AI natively supports 52 global and regional languages. Your product names, numbers, and links stay untouched while captions resonate culturally.",
+      tags: "#GlobalReach #52Languages #MultilingualAI #Zorvyn",
     },
   };
 
@@ -414,28 +414,28 @@ export function LandingPage() {
 
   const faqs = [
     {
-      q: "What is PostPulse AI?",
-      a: "PostPulse AI is an autonomous social media agent by Metrova. It reads your brand guidelines, monitors what is trending in your industry, crafts native captions and visuals for Instagram, LinkedIn, and Facebook, and schedules them for peak engagement.",
+      q: "What is Zorvyn AI?",
+      a: "Zorvyn AI is an autonomous social media agent by Zorvyn. It reads your brand guidelines, monitors what is trending in your industry, crafts native captions and visuals for Instagram, LinkedIn, and Facebook, and schedules them for peak engagement.",
     },
     {
-      q: "How does PostPulse AI learn my brand?",
-      a: "Simply add your website URL. PostPulse AI extracts your brand colors, logo, products, and tone of voice. Every generated post follows this exact profile, which you can fine-tune at any time.",
+      q: "How does Zorvyn AI learn my brand?",
+      a: "Simply add your website URL. Zorvyn AI extracts your brand colors, logo, products, and tone of voice. Every generated post follows this exact profile, which you can fine-tune at any time.",
     },
     {
       q: "Which social media platforms are supported?",
-      a: "PostPulse AI natively formats, sizes, and schedules content for LinkedIn, Instagram (Feed, Stories, Reels), and Facebook. Each platform receives customized copy and hashtags tailored to its specific audience.",
+      a: "Zorvyn AI natively formats, sizes, and schedules content for LinkedIn, Instagram (Feed, Stories, Reels), and Facebook. Each platform receives customized copy and hashtags tailored to its specific audience.",
     },
     {
       q: "Will Autopilot post without asking me?",
       a: "Never without your consent. Autopilot prepares your content calendar 2 to 14 days in advance and sends you a review link via Slack, Telegram, or email. You tap Approve, Edit, or Skip with one touch.",
     },
     {
-      q: "Will PostPulse AI change or redraw my logo?",
+      q: "Will Zorvyn AI change or redraw my logo?",
       a: "No. The AI never redraws your logo. Your actual high-resolution logo file is placed on top of campaign visuals in the exact position and scale you specify.",
     },
     {
       q: "Can my team review posts before they are published?",
-      a: "Yes. PostPulse AI supports multi-user collaboration with draft queues, review notifications, and role-based approvals so stakeholders can sign off before publication.",
+      a: "Yes. Zorvyn AI supports multi-user collaboration with draft queues, review notifications, and role-based approvals so stakeholders can sign off before publication.",
     },
     {
       q: "Do I need design or copywriting skills?",
@@ -449,13 +449,36 @@ export function LandingPage() {
       <header>
         <div className="wrap">
           <nav>
-            <Link className="logo" href="#top" aria-label="PostPulse AI home">
+            <Link className="logo" href="#top" aria-label="Zorvyn AI home" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
               <span className="mark" style={{ background: "transparent", border: "none", width: "auto", height: "auto", display: "inline-flex", alignItems: "center" }}>
-                <PostPulseMarkSVG size={32} />
+                <ZorvynMarkSVG size={34} />
               </span>
-              <span className="logo-text">
-                POST<span style={{ color: "#FF7A2E" }}>PULSE</span> <span style={{ fontSize: "0.85em", opacity: 0.9 }}>AI</span>
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, lineHeight: 1 }}>
+                <span
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontWeight: 700,
+                    fontSize: "24px",
+                    color: "var(--ink)",
+                    letterSpacing: "-0.5px",
+                  }}
+                >
+                  Zorvyn
+                </span>
+                <span
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    color: "#14141A",
+                    background: "#F97316",
+                    padding: "3px 8px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  AI
+                </span>
+              </div>
             </Link>
 
             <div className="links">
@@ -762,7 +785,7 @@ export function LandingPage() {
             <div>
               <h1>Social media that posts itself.</h1>
               <p className="l">
-                PostPulse AI finds what’s trending in your niche, writes the caption,
+                Zorvyn AI finds what’s trending in your niche, writes the caption,
                 creates the image and schedules it to Instagram, Facebook and LinkedIn.
               </p>
               <div className="cta">
@@ -789,7 +812,7 @@ export function LandingPage() {
                 <div
                   className="studio"
                   role="img"
-                  aria-label="Animated demo: PostPulse AI writes a prompt, generates an image, writes a caption and schedules the post"
+                  aria-label="Animated demo: Zorvyn AI writes a prompt, generates an image, writes a caption and schedules the post"
                 >
                   <div className="sb">
                     <span className="dots">
@@ -797,7 +820,7 @@ export function LandingPage() {
                       <i />
                       <i />
                     </span>
-                    <span className="sn">PostPulse studio</span>
+                    <span className="sn">Zorvyn Studio</span>
                     <span className="sp" ref={statusRef}>
                       Reading trends
                     </span>
@@ -1429,7 +1452,7 @@ export function LandingPage() {
               <div className="eyebrow">Built for brands</div>
               <h2 className="t">Everything you need to post with confidence</h2>
               <p style={{ color: "var(--mut)", fontSize: "18px", marginTop: "12px" }}>
-                PostPulse AI learns how your brand looks and sounds, then lets your team
+                Zorvyn AI learns how your brand looks and sounds, then lets your team
                 create, refine, approve, and publish in one place.
               </p>
             </div>
@@ -1444,7 +1467,7 @@ export function LandingPage() {
                 </div>
                 <h3>Learns from your website</h3>
                 <p>
-                  Add your website and PostPulse AI builds your brand profile: products, tone of
+                  Add your website and Zorvyn AI builds your brand profile: products, tone of
                   voice, colors and logo. Every post follows it.
                 </p>
               </div>
@@ -1496,7 +1519,7 @@ export function LandingPage() {
               {/* Feature 5 */}
               <div className="brand-feature-card">
                 <div className="brand-card-visual">
-                  <strong>PostPulse Review Request</strong>
+                  <strong>Zorvyn Review Request</strong>
                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                     <span style={{ background: "#157a4b", color: "#fff", padding: "2px 8px", borderRadius: 4 }}>
                       Approve
@@ -1522,7 +1545,7 @@ export function LandingPage() {
                 </div>
                 <h3>Never miss a celebration</h3>
                 <p>
-                  PostPulse AI knows the festivals and national days that matter to your audience,
+                  Zorvyn AI knows the festivals and national days that matter to your audience,
                   suggests timely ideas, and checks regional rules.
                 </p>
               </div>
@@ -1572,7 +1595,7 @@ export function LandingPage() {
                 <div className="three-step-num">1</div>
                 <h3>Add your website</h3>
                 <p>
-                  PostPulse AI reads it and builds your brand profile: voice, colors, products,
+                  Zorvyn AI reads it and builds your brand profile: voice, colors, products,
                   and logo automatically.
                 </p>
               </div>
@@ -1603,7 +1626,7 @@ export function LandingPage() {
           <div className="wrap">
             <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto" }}>
               <div className="eyebrow">FAQ</div>
-              <h2 className="t">Questions about PostPulse AI</h2>
+              <h2 className="t">Questions about Zorvyn AI</h2>
               <p style={{ color: "var(--mut)", fontSize: "16px", marginTop: "12px" }}>
                 Can&apos;t find what you&apos;re looking for? Reach the team at{" "}
                 <a href="mailto:hello@metrova.com" style={{ color: "var(--or)", fontWeight: 700 }}>
@@ -1640,7 +1663,7 @@ export function LandingPage() {
             <div className="cta-box">
               <h2>Your next post is one sentence away</h2>
               <p>
-                Connect your accounts, set your brand voice, and PostPulse AI takes it
+                Connect your accounts, set your brand voice, and Zorvyn AI takes it
                 from there.
               </p>
               <div className="cta">
@@ -1672,7 +1695,7 @@ export function LandingPage() {
             <div className="footer-newsletter-info">
               <h3>Stay ahead in autonomous AI social media</h3>
               <p>
-                Get weekly prompt engineering guides, viral hook templates, and autonomous agent playbooks curated by Metrova.
+                Get weekly prompt engineering guides, viral hook templates, and autonomous agent playbooks curated by Zorvyn.
               </p>
             </div>
             {subscribed ? (
@@ -1725,12 +1748,34 @@ export function LandingPage() {
             <div>
               <Link className="logo" href="#top" style={{ color: "#fff", display: "inline-flex", alignItems: "center", gap: 10 }}>
                 <span className="mark" style={{ background: "transparent", border: "none", width: "auto", height: "auto", display: "inline-flex", alignItems: "center" }}>
-                  <PostPulseMarkSVG size={28} />
+                  <ZorvynMarkSVG size={32} />
                 </span>
-                <span className="logo-text">
-                  POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI
-                </span>
-                <small style={{ color: "#94a3b8" }}>by Metrova</small>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, lineHeight: 1 }}>
+                  <span
+                    style={{
+                      fontFamily: "'Space Grotesk', sans-serif",
+                      fontWeight: 700,
+                      fontSize: "22px",
+                      color: "#FFFFFF",
+                      letterSpacing: "-0.5px",
+                    }}
+                  >
+                    Zorvyn
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "'Space Grotesk', sans-serif",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: "#14141A",
+                      background: "#F97316",
+                      padding: "2px 7px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    AI
+                  </span>
+                </div>
               </Link>
               <p className="footer-brand-bio">
                 Autonomous social media agent built for high-growth DTC brands, creative agencies, and global enterprises. Create once, native everywhere.
@@ -1741,7 +1786,7 @@ export function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                   className="footer-social-icon-btn"
-                  title="Follow PostPulse AI on LinkedIn"
+                  title="Follow Zorvyn AI on LinkedIn"
                 >
                   <LinkedInIcon size={16} />
                 </a>
@@ -1818,7 +1863,7 @@ export function LandingPage() {
             <div className="footer-col">
               <h4>Company</h4>
               <ul>
-                <li><a href="#top">About Metrova</a></li>
+                <li><a href="#top">About Zorvyn AI</a></li>
                 <li><a href="#channels">Careers (Bangalore AI Lab)</a></li>
                 <li><a href="#top">Security & SOC-2 Compliance</a></li>
                 <li><a href="#top">Privacy Policy</a></li>
@@ -1831,7 +1876,7 @@ export function LandingPage() {
           {/* Bottom Row */}
           <div className="footer-bottom-bar">
             <div>
-              <span>© 2026 METROVA. PostPulse AI v2.4 Enterprise Release. All rights reserved.</span>
+              <span>© 2026 ZORVYN AI. Social Media Agent Enterprise Release. All rights reserved.</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <span className="footer-status-pill">

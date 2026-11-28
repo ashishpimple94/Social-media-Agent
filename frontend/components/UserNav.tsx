@@ -177,7 +177,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
                 </span>
               </div>
               <span className="profile-drop-email">{user.email}</span>
-              <span className="profile-drop-workspace">Metrova Enterprise Studio</span>
+              <span className="profile-drop-workspace">Zorvyn Enterprise Studio</span>
             </div>
           </div>
 
@@ -304,7 +304,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               disabled={loggingOut}
             >
               <LogOut size={16} />
-              <span>{loggingOut ? "Signing out..." : "Sign Out of Metrova Studio"}</span>
+              <span>{loggingOut ? "Signing out..." : "Sign Out of Zorvyn Studio"}</span>
             </button>
           </div>
         </div>

@@ -45,7 +45,7 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     title: "Hiring: Senior AI Engineer",
     tagline: "We're hiring a Senior AI Engineer for Bangalore.",
     campaignName: "Bengaluru Senior AI Engineering Talent Acquisition",
-    brandName: "Metrova AI",
+    brandName: "Zorvyn AI",
     productService: "Autonomous Multi-Agent Foundation Systems & Core AI Lab",
     objective: "Recruitment & Talent Acquisition",
     targetAudience: "Senior & Principal AI/ML Engineers, Systems Architects in Bangalore",
@@ -56,8 +56,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     channels: ["linkedin", "twitter"],
     socialFormat: "portrait",
     prompt: '/hiring: Prestigious high-impact modern recruitment advertising poster for Senior AI Engineer in Bangalore, prominent bold modern advertising typography headline "WE ARE HIRING IN BANGALORE" and "Senior AI Engineer", sleek glowing glassmorphism neural network layers and holographic nodes floating in volumetric space, Bangalore tech corridor skyline silhouette with ambient amber and cyan illumination, Phase One IQ4 150MP commercial studio photography, 8k resolution, cinematic lighting, no people',
-    caption: "🚀 We are building the next frontier of autonomous intelligence right here in Bangalore. Metrova AI is hiring a Senior AI Engineer to architect high-throughput neural agents and low-latency inference pipelines. If you thrive on deep algorithmic ownership and venture-scale impact, let's talk. Apply via the link below! 💼✨",
-    hashtags: "#Hiring #BangaloreTech #AIEngineer #MachineLearning #TechJobs #BengaluruStartups #MetrovaAI #Careers",
+    caption: "🚀 We are building the next frontier of autonomous intelligence right here in Bangalore. Zorvyn AI is hiring a Senior AI Engineer to architect high-throughput neural agents and low-latency inference pipelines. If you thrive on deep algorithmic ownership and venture-scale impact, let's talk. Apply via the link below! 💼✨",
+    hashtags: "#Hiring #BangaloreTech #AIEngineer #MachineLearning #TechJobs #BengaluruStartups #ZorvynAI #Careers",
     cta: "Apply directly via the careers link in bio or send your portfolio to careers@metrova.ai",
   },
   {
@@ -67,8 +67,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     title: "Thanksgiving Gratitude",
     tagline: "Thanksgiving customer appreciation and gratitude.",
     campaignName: "Thanksgiving Customer Gratitude & Co-Innovation",
-    brandName: "Metrova",
-    productService: "PostPulse AI Social Studio & Enterprise Creative Suite",
+    brandName: "Zorvyn",
+    productService: "Zorvyn AI Social Studio & Enterprise Creative Suite",
     objective: "Customer Appreciation & Community Gratitude",
     targetAudience: "Valued Enterprise Clients, Creators & Community Partners",
     industry: "Creative Software & Technology",
@@ -78,8 +78,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     channels: ["instagram", "linkedin", "facebook"],
     socialFormat: "square",
     prompt: 'Prestigious luxury commercial Thanksgiving brand appreciation visual, elegant warm metallic gold script headline typography "Grateful For Our Journey Together", warm autumn harvest aesthetic with glowing candlelight, rustic mahogany studio table, delicate organic maple leaves, soft golden hour rim illumination, Hasselblad 100MP commercial studio photography, 8k resolution, no people',
-    caption: "🍁 Behind every milestone we have achieved this year are our extraordinary customers, partners, and community. We are deeply grateful for your relentless trust, co-innovation, and partnership. Wishing you and your families a joyous, warm, and fulfilling Thanksgiving from all of us at Metrova! 🦃✨",
-    hashtags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #HarvestBlessings #PartnershipInAction #Metrova",
+    caption: "🍁 Behind every milestone we have achieved this year are our extraordinary customers, partners, and community. We are deeply grateful for your relentless trust, co-innovation, and partnership. Wishing you and your families a joyous, warm, and fulfilling Thanksgiving from all of us at Zorvyn! 🦃✨",
+    hashtags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #HarvestBlessings #PartnershipInAction #Zorvyn",
     cta: "Tag a teammate or partner you are grateful for in the comments below!",
   },
   {
@@ -89,7 +89,7 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     title: "3D Times Square Billboard",
     tagline: "Create a 3D anamorphic curved billboard in Times Square.",
     campaignName: "Times Square 3D Anamorphic Brand Spectacle",
-    brandName: "Metrova Global",
+    brandName: "Zorvyn Global",
     productService: "Autonomous Generative Creative Intelligence Engine",
     objective: "Brand Awareness & Category Dominance",
     targetAudience: "Global Tech Executives, Creative Directors, Media Leaders",
@@ -101,7 +101,7 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     socialFormat: "landscape",
     prompt: "Spectacular 3D anamorphic curved digital billboard screen wrapping around a modern Times Square skyscraper corner, commercial brand visual breaking out of frame boundaries with striking optical illusion depth, vibrant volumetric neon reflections illuminating wet midnight asphalt streets, realistic cinematic atmosphere, 8k resolution, award-winning commercial advertising photography",
     caption: "🏙️ Taking our brand to the biggest canvas on Earth. Watch our autonomous creative engine illuminate the iconic Times Square skyline with full anamorphic depth. The future of brand storytelling has arrived. 🚀✨",
-    hashtags: "#3DBillboard #TimesSquare #OutdoorAdvertising #Anamorphic3D #BrandAwareness #MetrovaGlobal #NextGenMarketing",
+    hashtags: "#3DBillboard #TimesSquare #OutdoorAdvertising #Anamorphic3D #BrandAwareness #ZorvynGlobal #NextGenMarketing",
     cta: "Watch the full 3D anamorphic showcase breakdown via the link in bio!",
   },
   {
@@ -110,8 +110,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     icon: "🚀",
     title: "Product Launch",
     tagline: "Announce our new smart scheduling feature.",
-    campaignName: "PostPulse Smart Autonomous Scheduling Feature Launch",
-    brandName: "PostPulse AI",
+    campaignName: "Zorvyn Smart Autonomous Scheduling Feature Launch",
+    brandName: "Zorvyn AI",
     productService: "AI-Powered Predictive Peak-Engagement Social Scheduler",
     objective: "Product Launch & Feature Adoption",
     targetAudience: "Growth Marketers, Social Media Managers, Agency Founders",
@@ -122,8 +122,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     channels: ["linkedin", "twitter", "instagram"],
     socialFormat: "square",
     prompt: 'Cutting-edge commercial 3D product advertisement announcing smart scheduling software feature, bold modern illuminated typography "MEET SMART AUTONOMOUS SCHEDULING", sleek holographic floating timeline calendar interface with radiant purple and neon indigo light beams, polished obsidian studio pedestal, soft atmospheric fog, Hasselblad 100mm studio macro photography, 8k resolution, razor-sharp detail',
-    caption: "🚀 Eliminate social media scheduling guesswork forever. Introducing PostPulse Smart Scheduling: our autonomous engine analyzes real-time audience activity across LinkedIn, Instagram, and X to publish your campaigns at the exact second engagement peaks. Scale your distribution today with zero manual friction! ⚡📈",
-    hashtags: "#ProductLaunch #SmartScheduling #SocialMediaAutomation #MarTech #Productivity #PostPulseAI #GrowthHacking",
+    caption: "🚀 Eliminate social media scheduling guesswork forever. Introducing Zorvyn Smart Scheduling: our autonomous engine analyzes real-time audience activity across LinkedIn, Instagram, and X to publish your campaigns at the exact second engagement peaks. Scale your distribution today with zero manual friction! ⚡📈",
+    hashtags: "#ProductLaunch #SmartScheduling #SocialMediaAutomation #MarTech #Productivity #ZorvynAI #GrowthHacking",
     cta: "Start your free 14-day trial and automate your post scheduling today!",
   },
   {
@@ -132,8 +132,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     icon: "💡",
     title: "Brand Awareness",
     tagline: "Introduce our new AI-powered product.",
-    campaignName: "Meet Metrova: The Autonomous Social Agent",
-    brandName: "Metrova AI",
+    campaignName: "Meet Zorvyn: The Autonomous Social Agent",
+    brandName: "Zorvyn AI",
     productService: "Enterprise Autonomous Multi-Agent Marketing Platform",
     objective: "Brand Awareness & Category Leadership",
     targetAudience: "CMOs, Brand Directors, Startup Founders & Enterprise Teams",
@@ -144,8 +144,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     channels: ["linkedin", "facebook", "instagram"],
     socialFormat: "square",
     prompt: 'Minimalist luxury commercial brand hero showcase, prominent refined embossed platinum serif typography "THE AUTONOMOUS CREATIVE REVOLUTION", floating sleek frosted matte black hardware token with glowing copper circuit traces, cinematic dark studio pedestal with dramatic rim lighting, soft reflections, Phase One IQ4 150MP studio photography, 8k resolution, immaculate commercial quality, no people',
-    caption: "✨ What if your social media campaigns could design, write, and optimize themselves at enterprise standards? Meet Metrova AI: the world's first autonomous system acting simultaneously as Senior Strategist, Art Director, and Copywriter. Elevate your brand presence effortlessly. Link in bio! 🎯🌟",
-    hashtags: "#BrandAwareness #GenerativeAI #CreativeAutomation #EnterpriseMarketing #MetrovaAI #FutureOfWork",
+    caption: "✨ What if your social media campaigns could design, write, and optimize themselves at enterprise standards? Meet Zorvyn AI: the world's first autonomous system acting simultaneously as Senior Strategist, Art Director, and Copywriter. Elevate your brand presence effortlessly. Link in bio! 🎯🌟",
+    hashtags: "#BrandAwareness #GenerativeAI #CreativeAutomation #EnterpriseMarketing #ZorvynAI #FutureOfWork",
     cta: "Book an executive demonstration and experience autonomous marketing firsthand.",
   },
   {
@@ -155,7 +155,7 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     title: "Festival Campaign",
     tagline: "Generate premium festival creatives.",
     campaignName: "Seasonal Festival Brand Greetings Collection",
-    brandName: "Metrova",
+    brandName: "Zorvyn",
     productService: "Festive Brand Collection & Customer Appreciation",
     objective: "Community Engagement & Brand Goodwill",
     targetAudience: "Global Customers, Community Followers & Regional Partners",
@@ -166,8 +166,8 @@ const SAMPLE_BRIEFS: SampleBrief[] = [
     channels: ["instagram", "facebook", "linkedin"],
     socialFormat: "square",
     prompt: 'Artistic luxury brand commercial Holi greeting card, prominent dynamic artistic metallic 3D typography headline "Happy Holi" and subtitle "Festival of Colors", dynamic freeze-frame explosion of vibrant organic gulal powders in electric magenta, golden yellow, and cyan, clean luxury brand backdrop, soft golden hour studio lighting, ultra-sharp powder texture particles, 8k commercial photography, no people',
-    caption: "🌈 Celebrating vibrant innovation, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Metrova. May your journey be as colorful, joyous, and rewarding as this festival. 🎨✨",
-    hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Metrova",
+    caption: "🌈 Celebrating vibrant innovation, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Zorvyn. May your journey be as colorful, joyous, and rewarding as this festival. 🎨✨",
+    hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Zorvyn",
     cta: "Share your colorful moments with us in the comments below!",
   },
 ];
@@ -179,8 +179,8 @@ const FESTIVAL_SUB_CHOICES = [
     name: "Holi",
     emoji: "🎨",
     prompt: 'Artistic luxury brand commercial Holi greeting card, prominent dynamic artistic metallic 3D typography headline "Happy Holi" and subtitle "Festival of Colors", dynamic freeze-frame explosion of vibrant organic gulal powders in electric magenta, golden yellow, and cyan, clean luxury brand backdrop, soft golden hour studio lighting, ultra-sharp powder texture particles, 8k commercial photography, no people',
-    caption: "🌈 Celebrating vibrant innovation, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Metrova. May your year be as colorful, joyous, and rewarding as this festival. 🎨✨",
-    hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Metrova",
+    caption: "🌈 Celebrating vibrant innovation, fresh perspectives, and boundless energy! Warmest Holi greetings from all of us at Zorvyn. May your year be as colorful, joyous, and rewarding as this festival. 🎨✨",
+    hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #ColorBurst #BrandGreeting #Zorvyn",
     colors: ["#db2777", "#eab308", "#06b6d4"],
     cta: "Share your vibrant moments and tag @metrova.ai to celebrate with us!",
   },
@@ -189,10 +189,10 @@ const FESTIVAL_SUB_CHOICES = [
     name: "Christmas",
     emoji: "🎄",
     prompt: 'Sleek luxury brand commercial holiday greeting card, prominent elegant champagne gold script typography "Merry Christmas", frosted pine branches, elegant gold ribbon tied around minimalist matte gift packaging, soft warm fireplace bokeh, Phase One 8k commercial photography, no people',
-    caption: "🎄 Warmest season's greetings from all of us at Metrova! May your holiday season be filled with peace, boundless joy, and cozy moments with loved ones. Thank you for being a cherished part of our journey. 🌟🎁",
-    hashtags: "#MerryChristmas #SeasonsGreetings #HolidayCheer #BrandAppreciation #Metrova",
+    caption: "🎄 Warmest season's greetings from all of us at Zorvyn! May your holiday season be filled with peace, boundless joy, and cozy moments with loved ones. Thank you for being a cherished part of our journey. 🌟🎁",
+    hashtags: "#MerryChristmas #SeasonsGreetings #HolidayCheer #BrandAppreciation #Zorvyn",
     colors: ["#14532d", "#dc2626", "#fbbf24"],
-    cta: "Warmest holiday blessings from all of us at Metrova to you and your family!",
+    cta: "Warmest holiday blessings from all of us at Zorvyn to you and your family!",
   },
   {
     id: "newyear",
@@ -200,7 +200,7 @@ const FESTIVAL_SUB_CHOICES = [
     emoji: "🎆",
     prompt: 'Spectacular luxury brand New Year greeting card, prominent bold luxury illuminated metallic 3D typography "Happy New Year 2026" and subtext "New Horizons & Breakthrough Milestones", illuminated metropolitan skyline towers, golden celebratory sparkles and champagne gold light rays, luxury corporate architectural facade, 8k commercial photography, no people',
     caption: "🚀 Stepping into 2026 with bold vision, transformative technology, and relentless ambition. Wishing our global partners, clients, and community a breakthrough new year filled with golden prosperity! 🥂✨",
-    hashtags: "#NewYear2026 #HappyNewYear #BreakthroughYear #InnovationAhead #Metrova #NextChapter",
+    hashtags: "#NewYear2026 #HappyNewYear #BreakthroughYear #InnovationAhead #Zorvyn #NextChapter",
     colors: ["#09090b", "#f59e0b", "#38bdf8"],
     cta: "Here's to breakthrough milestones together in 2026 — Happy New Year!",
   },
@@ -210,7 +210,7 @@ const FESTIVAL_SUB_CHOICES = [
     emoji: "🌙",
     prompt: 'Prestigious corporate Eid Mubarak brand greeting card, prominent prestigious royal gold calligraphy typography "Eid Mubarak" and subtext "Peace, Harmony & Blessings", golden crescent moon with warm starry twilight sky, illuminated royal brass fanous lantern, 8k commercial photography, no people',
     caption: "🌙 Eid Mubarak to our global community, partners, and friends! Wishing you and your loved ones peace, harmony, good health, and abundant blessings on this joyful occasion. 🕊️✨",
-    hashtags: "#EidMubarak #BlessedEid #Eid2026 #BrandGreetings #PeaceAndHarmony #Metrova",
+    hashtags: "#EidMubarak #BlessedEid #Eid2026 #BrandGreetings #PeaceAndHarmony #Zorvyn",
     colors: ["#064e3b", "#d97706", "#fef3c7"],
     cta: "Eid Mubarak! May this blessed season bring joy, health, and peace to your home.",
   },
@@ -219,8 +219,8 @@ const FESTIVAL_SUB_CHOICES = [
     name: "Diwali",
     emoji: "🪔",
     prompt: 'Prestigious luxury brand commercial Diwali greeting card, prominent bold elegant 3D metallic embossed gold typography headline text "Happy Diwali" clearly centered in the composition, illuminated handcrafted golden brass diyas with flickering warm flames, delicate floral marigold rangoli patterns, shimmering golden bokeh, dark obsidian and royal gold accents, elegant commercial brand photography, 8k resolution, no people',
-    caption: "✨ Wishing you and your loved ones an auspicious, luminous, and prosperous Diwali! May the divine glow of diyas illuminate your home and business with warmth, boundless joy, and golden success. Happy Diwali from all of us at Metrova! 🪔✨",
-    hashtags: "#Diwali2026 #HappyDiwali #FestivalOfLights #LuxuryGreeting #BrandGreeting #Deepavali #Metrova",
+    caption: "✨ Wishing you and your loved ones an auspicious, luminous, and prosperous Diwali! May the divine glow of diyas illuminate your home and business with warmth, boundless joy, and golden success. Happy Diwali from all of us at Zorvyn! 🪔✨",
+    hashtags: "#Diwali2026 #HappyDiwali #FestivalOfLights #LuxuryGreeting #BrandGreeting #Deepavali #Zorvyn",
     colors: ["#451a03", "#d97706", "#fbbf24"],
     cta: "Wishing you and your family abundant peace, light, and prosperity this Diwali!",
   },
@@ -249,7 +249,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
   // Smart Campaign Brief Fields
   const [selectedBriefId, setSelectedBriefId] = useState<string>("hiring");
   const [campaignName, setCampaignName] = useState<string>("Bengaluru Senior AI Engineering Talent Acquisition");
-  const [brandName, setBrandName] = useState<string>("Metrova AI");
+  const [brandName, setBrandName] = useState<string>("Zorvyn AI");
   const [productService, setProductService] = useState<string>("Autonomous Multi-Agent Foundation Systems");
   const [objective, setObjective] = useState<string>("Recruitment & Talent Acquisition");
   const [targetAudience, setTargetAudience] = useState<string>("Senior & Principal AI/ML Engineers in Bangalore");
@@ -269,9 +269,9 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
 
   // Secondary & Generation Controls
   const [caption, setCaption] = useState<string>(
-    "🚀 We are building the next frontier of autonomous intelligence right here in Bangalore. Metrova AI is hiring a Senior AI Engineer to architect high-throughput neural agents and low-latency inference pipelines. If you thrive on deep algorithmic ownership and venture-scale impact, let's talk. Apply via the link below! 💼✨"
+    "🚀 We are building the next frontier of autonomous intelligence right here in Bangalore. Zorvyn AI is hiring a Senior AI Engineer to architect high-throughput neural agents and low-latency inference pipelines. If you thrive on deep algorithmic ownership and venture-scale impact, let's talk. Apply via the link below! 💼✨"
   );
-  const [hashtags, setHashtags] = useState<string>("#Hiring #BangaloreTech #AIEngineer #MachineLearning #TechJobs #BengaluruStartups #MetrovaAI #Careers");
+  const [hashtags, setHashtags] = useState<string>("#Hiring #BangaloreTech #AIEngineer #MachineLearning #TechJobs #BengaluruStartups #ZorvynAI #Careers");
   const [negativePrompt, setNegativePrompt] = useState<string>("");
   const [steps, setSteps] = useState<number>(20);
   const [seed, setSeed] = useState<string>("");
@@ -410,7 +410,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
 
       // Smart Campaign Brief Fields
       campaign_name: campaignName.trim() || undefined,
-      brand_name: brandName.trim() || "Metrova AI",
+      brand_name: brandName.trim() || "Zorvyn AI",
       product_service: productService.trim() || undefined,
       objective: objective.trim() || undefined,
       target_audience: targetAudience.trim() || undefined,
@@ -555,7 +555,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
               className="form-input"
               value={brandName}
               onChange={(e) => setBrandName(e.target.value)}
-              placeholder="e.g. Metrova AI"
+              placeholder="e.g. Zorvyn AI"
               disabled={busy}
             />
           </div>
