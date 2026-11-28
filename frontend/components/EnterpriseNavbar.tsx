@@ -74,15 +74,35 @@ export function EnterpriseNavbar({
       {/* Left: Brand Identity + Drawer Toggle + Workspace Switcher + Breadcrumb */}
       <div className="navbar-left-cluster">
         {/* Unified Top Brand Identity */}
-        <Link href="/dashboard" className="navbar-brand-link" style={{ textDecoration: "none" }}>
-          <div className="brand-icon-gem" style={{ background: "transparent", border: "none", boxShadow: "none", width: "auto", height: "auto", padding: 0 }}>
-            <PostPulseMarkSVG size={28} />
-          </div>
-          <div className="brand-title-wrap">
-            <span className="brand-title">
-              POST<span style={{ color: "#FF7A2E" }}>PULSE</span>
+        <Link href="/dashboard" className="navbar-brand-link" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 10 }}>
+          <PostPulseMarkSVG size={30} />
+          <div className="brand-title-wrap" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span
+              className="brand-title"
+              style={{
+                fontFamily: "'Space Grotesk', -apple-system, sans-serif",
+                fontWeight: 700,
+                fontSize: "1.25rem",
+                letterSpacing: "-0.5px",
+                color: "#0f172a",
+              }}
+            >
+              Zorvyn
             </span>
-            <span className="brand-badge">ENTERPRISE</span>
+            <span
+              style={{
+                fontFamily: "'Space Grotesk', -apple-system, sans-serif",
+                fontWeight: 700,
+                fontSize: "0.68rem",
+                color: "#14141A",
+                background: "#F97316",
+                padding: "2px 6px",
+                borderRadius: "5px",
+                letterSpacing: "0.5px",
+              }}
+            >
+              AI
+            </span>
           </div>
         </Link>
 

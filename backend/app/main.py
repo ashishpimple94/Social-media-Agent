@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
     """FastAPI lifespan managing database schema, Redis connection, and background pools."""
     settings = get_settings()
     logger.info("=" * 60)
-    logger.info("🚀 Launching PostPulse AI — Autonomous Social Media Agent by Metrova")
+    logger.info("🚀 Launching Zorvyn AI — Autonomous Social Media Agent by Zorvyn")
     logger.info("=" * 60)
 
     # Ensure static output directory exists
@@ -48,25 +48,25 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"ARQ Redis client notice: {e}")
 
-    logger.info("✅ PostPulse AI Backend online at http://localhost:8000")
+    logger.info("✅ Zorvyn AI Backend online at http://localhost:8000")
     logger.info("📖 Interactive API Docs available at http://localhost:8000/docs")
     logger.info("=" * 60)
     yield
 
-    logger.info("Stopping PostPulse AI backend...")
+    logger.info("Stopping Zorvyn AI backend...")
     await close_arq_pool()
     await close_redis()
     await close_engine()
-    logger.info("PostPulse AI cleanup complete.")
+    logger.info("Zorvyn AI cleanup complete.")
 
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application instance."""
     settings = get_settings()
     app = FastAPI(
-        title="PostPulse AI API — A Product of Metrova",
+        title="Zorvyn AI API — A Product of Zorvyn",
         version="2.0.0",
-        description="Autonomous Social Media Agent for Instagram, LinkedIn, and Facebook by Metrova.",
+        description="Autonomous Social Media Agent for Instagram, LinkedIn, and Facebook by Zorvyn.",
         lifespan=lifespan,
     )
 

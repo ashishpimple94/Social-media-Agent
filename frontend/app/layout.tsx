@@ -13,9 +13,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "PostPulse AI by Metrova – Social media that posts itself",
+  title: "Zorvyn AI – Autonomous Social Media Agent",
   description:
-    "PostPulse AI by Metrova finds what’s trending in your niche, writes the caption, creates the image and schedules it to Instagram, Facebook and LinkedIn.",
+    "Zorvyn AI finds what’s trending in your niche, writes high-converting captions, generates studio visuals, and publishes across Instagram, Facebook, and LinkedIn.",
+  icons: {
+    icon: "/zorvyn-logo.svg",
+    apple: "/zorvyn-logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -26,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="icon" type="image/svg+xml" href="/zorvyn-logo.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -33,7 +38,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>

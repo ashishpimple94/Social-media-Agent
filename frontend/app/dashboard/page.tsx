@@ -185,7 +185,7 @@ function DashboardContent() {
           }}
         />
         <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
-          Opening PostPulse Enterprise Studio...
+          Opening Zorvyn Enterprise Studio...
         </p>
       </div>
     );
@@ -215,7 +215,7 @@ function DashboardContent() {
           }}
         />
         <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
-          Connecting PostPulse Enterprise Studio...
+          Connecting Zorvyn Enterprise Studio...
         </p>
       </div>
     );
@@ -409,7 +409,7 @@ export default function DashboardPage() {
             }}
           />
           <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
-            Loading PostPulse Enterprise Studio...
+            Loading Zorvyn Enterprise Studio...
           </p>
         </div>
       }

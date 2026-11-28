@@ -174,10 +174,10 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
         else:
             first_clause = state["user_prompt"].split(",")[0].split(".")[0].strip()
             headline = first_clause[:40].title() if len(first_clause) > 5 else "THE FUTURE OF INNOVATION"
-            subtext = f"{state.get('brand_name') or 'Metrova AI'} • Commercial Intelligence"
+            subtext = f"{state.get('brand_name') or 'Zorvyn AI'} • Commercial Intelligence"
 
     # Senior Strategist Output
-    brand = state.get("brand_name") or "Metrova AI"
+    brand = state.get("brand_name") or "Zorvyn AI"
     target = state.get("target_audience") or "Global Tech Leaders & Innovators"
     tone = state.get("brand_tone") or "Bold & Visionary"
     user_cta = state.get("cta") or ""
@@ -186,7 +186,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
     if category == "Hiring":
         strategy = f"Target high-intent senior engineering talent in Bangalore by emphasizing technical autonomy, architectural ownership, and venture-scale AI impact. Position {brand} as an engineering-first innovation sanctuary."
         recommended_time = "Tuesday at 8:30 AM (Peak executive & tech talent engagement window)"
-        default_cta = "Apply directly via the careers link in bio or send your portfolio to careers@metrova.ai"
+        default_cta = "Apply directly via the careers link in bio or send your portfolio to careers@zorvyn.ai"
     elif category == "Thanksgiving":
         strategy = f"Build long-term enterprise brand affinity through authentic gratitude. Celebrate co-innovation milestones achieved with clients and partners while setting a humble, inspiring tone for the coming year."
         recommended_time = "Thursday at 9:00 AM (Optimal holiday morning reflection window)"
@@ -194,7 +194,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
     elif category == "3D Billboard":
         strategy = f"Maximise viral visual prestige by simulating an OOH Times Square installation. Leverage optical depth and metropolitan scale to demonstrate global market leadership."
         recommended_time = "Wednesday at 11:30 AM (Peak global creative & advertising sharing peak)"
-        default_cta = "Experience the full 3D interactive showcase at metrova.ai/billboard"
+        default_cta = "Experience the full 3D interactive showcase at zorvyn.ai/billboard"
     elif category == "Product Launch":
         strategy = f"Drive immediate product trial and feature adoption. Highlight the friction eliminated by autonomous scheduling and showcase measurable time saved for marketing teams."
         recommended_time = "Wednesday at 9:15 AM (Mid-week B2B decision-maker peak)"
@@ -202,7 +202,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
     elif category == "Brand Awareness":
         strategy = f"Establish category leadership in autonomous creative intelligence. Anchor the narrative on speed, visual excellence, and enterprise brand compliance."
         recommended_time = "Monday at 10:00 AM (Start-of-week inspiration window)"
-        default_cta = "Discover how leading studios scale with Metrova — visit metrova.ai"
+        default_cta = "Discover how leading studios scale with Zorvyn — visit zorvyn.ai"
     elif category == "Catalog & Showcase":
         strategy = f"Highlight product craftsmanship, premium material textures, and industrial design details for {brand}. Drive direct e-commerce conversions with clean, high-contrast commercial studio art direction."
         recommended_time = "Thursday at 1:00 PM (Peak online shopping & lifestyle browsing hour)"
@@ -276,7 +276,7 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
     raw = state["user_prompt"]
     category = state.get("category", "Commercial Brand")
     typo_dir = state.get("typography_directive_text", "")
-    brand = state.get("brand_name") or "Metrova AI"
+    brand = state.get("brand_name") or "Zorvyn AI"
     creative_style = (state.get("creative_style") or "").lower()
 
     components: list[str] = []
@@ -370,7 +370,7 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
 def social_copywriter_node(state: PromptGraphState) -> dict[str, Any]:
     """Generate platform-native captions, curated hashtags, and 3 diverse content variations."""
     category = state.get("category", "Commercial Brand")
-    brand = state.get("brand_name") or "Metrova AI"
+    brand = state.get("brand_name") or "Zorvyn AI"
     product = state.get("product_service") or "Autonomous Creative Agent"
     target = state.get("target_audience") or "Innovators and Growth Leaders"
     cta = state.get("cta") or "Learn more at the link in bio!"
@@ -452,7 +452,7 @@ def social_copywriter_node(state: PromptGraphState) -> dict[str, Any]:
             f"TIMES SQUARE, MEET THE FUTURE! 🏙️⚡\n\n"
             f"Our 3D anamorphic installation for {brand} is officially live on the big screen! Watch our autonomous creative vision break right through the frame boundaries. 🚀\n\n"
             f"📍 Times Square, New York City\n"
-            f"📸 Spot it in person? Tag @metrova.ai for a repost!\n\n"
+            f"📸 Spot it in person? Tag @zorvyn.ai for a repost!\n\n"
             f"🔗 {cta}"
         )
         facebook_caption = (

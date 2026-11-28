@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
-import { PostPulseMarkSVG } from "./BrandLogo";
+import { ZorvynMarkSVG } from "./BrandLogo";
 import {
   LinkedInGlyph,
   InstagramGlyph,
@@ -76,7 +76,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     visualImpact: "98/100",
     linkedin: {
       headline:
-        "This Thanksgiving, a humble thank you to the global clients and partners who build with PostPulse AI every single day. Here is what gratitude in enterprise looks like.",
+        "This Thanksgiving, a humble thank you to the global clients and partners who build with Zorvyn AI every single day. Here is what gratitude in enterprise looks like.",
       image: "/images/thanksgiving_verified.png",
       reactions: "612",
       comments: "44",
@@ -85,10 +85,10 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "SEASON'S GREETINGS",
       overlayTitle: "Grateful For Our Journey Together",
       image: "/images/thanksgiving_verified.png",
-      author: "postpulse.ai",
+      author: "zorvyn.ai",
       caption:
-        "Grateful today and every single day for this incredible community! ✨ To our clients, partners, and creators worldwide — thank you for trusting PostPulse AI to power your creative vision.",
-      tags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #PostPulseAI",
+        "Grateful today and every single day for this incredible community! ✨ To our clients, partners, and creators worldwide — thank you for trusting Zorvyn AI to power your creative vision.",
+      tags: "#Thanksgiving2026 #GratefulHeart #CustomerAppreciation #ZorvynAI",
       likes: "1,492",
     },
     facebook: {
@@ -119,10 +119,10 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "FESTIVE CELEBRATION",
       overlayTitle: "Happy Diwali • Lights & Joy",
       image: "/images/diwali_festival_special.png",
-      author: "postpulse.ai",
+      author: "zorvyn.ai",
       caption:
         "Light up your festive moments with handcrafted artisan brews & festive confectionery. Special holiday gift boxes now shipping worldwide. 🪔✨",
-      tags: "#HappyDiwali #FestivalOfLights #Diwali2026 #ArtisanCraft #PostPulseAI",
+      tags: "#HappyDiwali #FestivalOfLights #Diwali2026 #ArtisanCraft #ZorvynAI",
       likes: "2,840",
     },
     facebook: {
@@ -153,7 +153,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "WE ARE HIRING",
       overlayTitle: "Senior AI Engineer • Bangalore",
       image: "/images/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
-      author: "postpulse.careers",
+      author: "zorvyn.careers",
       caption:
         "Ready to build the future of agentic AI? We are hiring Senior AI Engineers in Bangalore. Work with SOTA diffusion models, autonomous swarms, and massive scale.",
       tags: "#AIEngineer #BangaloreTech #GenAI #TechCareers #Bengaluru",
@@ -187,7 +187,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
       overlayTag: "IMMERSIVE 3D DISPLAY",
       overlayTitle: "Live in Times Square",
       image: "/images/2c7212441a2f48119627f20a2869aaba.png",
-      author: "postpulse.studios",
+      author: "zorvyn.studios",
       caption:
         "Stop the scroll in real life. Our 3D curved digital billboard is now live in Times Square & Shibuya. Real-time generative diffusion in public spaces.",
       tags: "#3DBillboard #OOH #DigitalBillboard #TimesSquare #NYC",
@@ -342,33 +342,46 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               flexShrink: 0,
             }}
           >
-            <PostPulseMarkSVG size={36} strokeColor="#FF7A2E" />
+            <ZorvynMarkSVG size={40} />
           </div>
-          <div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, lineHeight: 1 }}>
+              <span
+                style={{
+                  fontFamily: "'Space Grotesk', sans-serif",
+                  fontSize: "1.45rem",
+                  fontWeight: 700,
+                  color: "#14141A",
+                  letterSpacing: "-0.5px",
+                }}
+              >
+                Zorvyn
+              </span>
+              <span
+                style={{
+                  fontFamily: "'Space Grotesk', sans-serif",
+                  fontSize: "0.75rem",
+                  fontWeight: 700,
+                  color: "#14141A",
+                  background: "#F97316",
+                  padding: "2px 7px",
+                  borderRadius: "6px",
+                }}
+              >
+                AI
+              </span>
+            </div>
             <span
               style={{
-                display: "block",
-                fontFamily: "var(--font-heading)",
-                fontSize: "1.25rem",
-                fontWeight: 800,
-                color: "#1d140e",
-                lineHeight: 1.15,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI
-            </span>
-            <span
-              style={{
-                display: "block",
-                fontSize: "0.68rem",
+                fontSize: "10px",
+                letterSpacing: "2.5px",
+                color: "#5B5B66",
                 fontWeight: 600,
-                color: "#8c7a6e",
-                letterSpacing: "0.06em",
+                marginTop: 4,
                 textTransform: "uppercase",
               }}
             >
-              Autonomous Social Intelligence
+              SOCIAL MEDIA AGENT
             </span>
           </div>
         </Link>
@@ -420,7 +433,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               <p style={{ fontSize: "0.72rem", color: "#8c7a6e", margin: "2px 0 0" }}>
                 {mode === "login"
                   ? "Access your autonomous multi-platform workspace"
-                  : "Start orchestrating social media campaigns with PostPulse AI"}
+                  : "Start orchestrating social media campaigns with Zorvyn AI"}
               </p>
             </div>
           </div>
@@ -468,7 +481,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
               type="button"
               className="avir-auth-demo-pill"
               onClick={() => {
-                setEmail("creator@postpulse.ai");
+                setEmail("creator@zorvyn.ai");
                 setPassword("creator123");
                 setMode("login");
               }}
@@ -928,7 +941,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             {/* Floating Telemetry Badges */}
             <div className="auth-telemetry-badge auth-badge-top-left">
               <span className="auth-status-dot-pulse" />
-              <span>PostPulse 8K · Studio Engine</span>
+              <span>Zorvyn AI · Studio Engine</span>
             </div>
             <div className="auth-telemetry-badge auth-badge-top-right">
               <Sparkles size={11} color="#fbbf24" />
@@ -976,7 +989,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
                         <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", lineHeight: 1.1 }}>
-                          PostPulse AI
+                          Zorvyn AI
                         </span>
                         <span style={{ fontSize: "0.58rem", color: "#64748b" }}>• 1st</span>
                       </div>
@@ -1016,7 +1029,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">POSTPULSE</div>
+                  <div className="auth-logo-badge">ZORVYN</div>
                 </div>
 
                 <div
@@ -1109,7 +1122,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">POSTPULSE</div>
+                  <div className="auth-logo-badge">ZORVYN</div>
                   <div
                     style={{
                       position: "absolute",
@@ -1187,7 +1200,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     </div>
                     <div>
                       <span style={{ fontWeight: 800, fontSize: "0.68rem", color: "#0f172a", display: "block", lineHeight: 1.1 }}>
-                        PostPulse AI
+                        Zorvyn AI
                       </span>
                       <div style={{ fontSize: "0.55rem", color: "#64748b", display: "flex", alignItems: "center", gap: 2 }}>
                         <span>Sponsored</span>
@@ -1211,7 +1224,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                     }}
                   />
-                  <div className="auth-logo-badge">POSTPULSE</div>
+                  <div className="auth-logo-badge">ZORVYN</div>
                 </div>
 
                 <div
@@ -1226,7 +1239,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 >
                   <div>
                     <span style={{ fontSize: "0.52rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", display: "block" }}>
-                      POSTPULSE.AI
+                      ZORVYN.AI
                     </span>
                     <span style={{ fontSize: "0.6rem", fontWeight: 700, color: "#0f172a" }}>
                       Autonomous AI Creative

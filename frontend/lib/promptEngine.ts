@@ -170,7 +170,7 @@ export function transformPromptClientSide(
       break;
 
     case "brand":
-      const brandName = brandKit.brandName || "Metrova AI";
+      const brandName = brandKit.brandName || "Zorvyn AI";
       const colors = [brandKit.primaryColor, brandKit.secondaryColor].filter(Boolean).join(" and ");
       prompt += `, bespoke commercial visual designed for ${brandName}, incorporating subtle calibrated ${colors} brand palette accents, refined corporate prestige`;
       break;

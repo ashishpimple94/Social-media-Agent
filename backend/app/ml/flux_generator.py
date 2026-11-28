@@ -33,7 +33,7 @@ class FluxImageGenerator(ImageGenerator):
 
     def load(self) -> None:
         """Initialize generator and verify runtime readiness."""
-        logger.info("Initializing PostPulse AI Image Generator...")
+        logger.info("Initializing Zorvyn AI Image Generator...")
         self._loaded = True
         logger.info("Image Generator loaded and ready.")
 
@@ -280,7 +280,7 @@ class FluxImageGenerator(ImageGenerator):
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:3000",
-            "X-Title": "PostPulse Studio",
+            "X-Title": "Zorvyn Studio",
         }
 
         for model in models:
@@ -639,7 +639,7 @@ class FluxImageGenerator(ImageGenerator):
         else:
             first_clause = prompt.split(",")[0].split(".")[0].strip()
             headline = headline or (first_clause[:40].title() if len(first_clause) > 5 else "THE FUTURE OF INNOVATION")
-            subtext = subtext or "Metrova AI • Autonomous Creative Intelligence"
+            subtext = subtext or "Zorvyn AI • Autonomous Creative Intelligence"
             return self._render_commercial_brand_hero(width, height, headline, subtext, seed, typo_engine)
 
     def _render_diwali_composition(
@@ -1251,7 +1251,7 @@ class FluxImageGenerator(ImageGenerator):
         final_img = typo_engine.render_headline_on_image(
             final_img,
             headline=headline or "THE AUTONOMOUS CREATIVE REVOLUTION",
-            subtext=subtext or "Metrova AI • Commercial Intelligence Studio",
+            subtext=subtext or "Zorvyn AI • Commercial Intelligence Studio",
             style="gold_3d",
             position="top",
         )

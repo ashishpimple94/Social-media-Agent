@@ -71,7 +71,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
                   className="input-text-sm"
                   value={brandKit.brandName}
                   onChange={(e) => handleChange("brandName", e.target.value)}
-                  placeholder="e.g. Metrova AI, Lumina, Aura Studio"
+                  placeholder="e.g. Zorvyn AI, Lumina, Aura Studio"
                   required
                 />
               </div>

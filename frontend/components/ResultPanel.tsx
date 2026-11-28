@@ -85,7 +85,7 @@ export function ResultPanel({
   React.useEffect(() => {
     if (job) {
       setEditedCaption(job.caption || job.request?.caption || job.request?.prompt || "");
-      setEditedHashtags(job.hashtags || job.request?.hashtags || "#Metrova #PostPulseAI #GenerativeAI");
+      setEditedHashtags(job.hashtags || job.request?.hashtags || "#Zorvyn #ZorvynAI #GenerativeAI");
       setIsEditingCopy(false);
     }
   }, [job?.id]);
@@ -123,7 +123,7 @@ export function ResultPanel({
     if (activePlatformTab === "instagram" && job?.platform_hashtags?.instagram) {
       return job.platform_hashtags.instagram;
     }
-    return editedHashtags || job?.hashtags || job?.request?.hashtags || "#Metrova #PostPulseAI #GenerativeAI";
+    return editedHashtags || job?.hashtags || job?.request?.hashtags || "#Zorvyn #ZorvynAI #GenerativeAI";
   })();
 
   const handleCopyCaption = () => {
@@ -245,7 +245,7 @@ export function ResultPanel({
                 <div className="mockup-avatar ig-avatar">M</div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>metrova.ai</div>
-                  <div style={{ fontSize: "0.72rem", color: "#64748b" }}>PostPulse Autonomous Agent • Fresh Canvas</div>
+                  <div style={{ fontSize: "0.72rem", color: "#64748b" }}>Zorvyn Autonomous Agent • Fresh Canvas</div>
                 </div>
               </div>
               <span style={{ fontSize: "0.7rem", background: "rgba(21, 122, 75, 0.12)", color: "#157a4b", padding: "3px 8px", borderRadius: 999, fontWeight: 700 }}>
@@ -320,7 +320,7 @@ export function ResultPanel({
             Synthesizing Social Campaign...
           </h3>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", maxWidth: 440, marginBottom: 18 }}>
-            PostPulse AI is analyzing your brief, crafting platform-native captions, and generating 1024px studio visual assets.
+            Zorvyn AI is analyzing your brief, crafting platform-native captions, and generating 1024px studio visual assets.
           </p>
 
           <div className="orchestration-steps-list">
@@ -674,7 +674,7 @@ export function ResultPanel({
                   <div className="mockup-avatar ig-avatar">M</div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>metrova.ai</div>
-                    <div style={{ fontSize: "0.72rem", color: "#64748b" }}>PostPulse Autonomous Agent</div>
+                    <div style={{ fontSize: "0.72rem", color: "#64748b" }}>Zorvyn Autonomous Agent</div>
                   </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -787,7 +787,7 @@ export function ResultPanel({
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div className="mockup-avatar li-avatar">M</div>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Metrova Technologies</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Zorvyn Technologies</div>
                     <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
                       54,120 followers · 1h · Autonomously Managed
                     </div>
@@ -889,7 +889,7 @@ export function ResultPanel({
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div className="mockup-avatar fb-avatar">M</div>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Metrova</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Zorvyn</div>
                     <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Just now · 🌐 Public</div>
                   </div>
                 </div>
@@ -984,7 +984,7 @@ export function ResultPanel({
                   <div className="mockup-avatar" style={{ background: "#0f172a", color: "#fff", fontWeight: 800 }}>𝕏</div>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: "0.88rem", display: "flex", alignItems: "center", gap: 4 }}>
-                      <span>Metrova AI</span>
+                      <span>Zorvyn AI</span>
                       <span style={{ color: "#38bdf8", fontSize: "0.85rem" }}>✓</span>
                       <span style={{ fontSize: "0.78rem", color: "#64748b", fontWeight: 400 }}>@metrova_ai · 2h</span>
                     </div>
@@ -1094,19 +1094,19 @@ export function ResultPanel({
                       {
                         angle: "Angle A (Product & Innovation Focus)",
                         headline: "Engineering Velocity & Precision",
-                        caption: `Built for those who demand precision. Our latest release combines autonomous strategy with 1024px studio visuals to elevate ${job.request?.brand_name || "Metrova"}'s presence across every network.`,
+                        caption: `Built for those who demand precision. Our latest release combines autonomous strategy with 1024px studio visuals to elevate ${job.request?.brand_name || "Zorvyn"}'s presence across every network.`,
                         cta: job.cta || "Experience the next era of autonomous marketing.",
                       },
                       {
                         angle: "Angle B (Culture, Community & Story Focus)",
                         headline: "Empowering Creative Minds Worldwide",
-                        caption: `Behind every great brand is a community that refused to settle for ordinary. Discover how leaders are leveraging ${job.request?.brand_name || "Metrova"} to tell unforgettable stories.`,
+                        caption: `Behind every great brand is a community that refused to settle for ordinary. Discover how leaders are leveraging ${job.request?.brand_name || "Zorvyn"} to tell unforgettable stories.`,
                         cta: "Join our community conversation today!",
                       },
                       {
                         angle: "Angle C (Direct Conversion & Action Focus)",
                         headline: "Scale Your Output 10x Today",
-                        caption: `Ready to eliminate social media friction? Stop manually formatting captions and generating generic templates. Start your free trial with ${job.request?.brand_name || "Metrova"}.`,
+                        caption: `Ready to eliminate social media friction? Stop manually formatting captions and generating generic templates. Start your free trial with ${job.request?.brand_name || "Zorvyn"}.`,
                         cta: job.cta || "Start your 14-day free trial today!",
                       },
                     ]

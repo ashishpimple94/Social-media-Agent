@@ -117,15 +117,38 @@ export function AuthModal() {
     >
       <div className="modal-container auth-card" ref={modalRef} style={{ maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="brand-logo" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, background: "transparent", border: "none", display: "grid", placeItems: "center" }}>
-              <PostPulseMarkSVG size={32} />
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <PostPulseMarkSVG size={32} />
             <div>
-              <span className="brand-name" style={{ fontSize: 14 }}>
-                POST<span style={{ color: "#FF7A2E" }}>PULSE</span> AI <span className="beta-badge">Agent v2</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 5, lineHeight: 1 }}>
+                <span
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontWeight: 700,
+                    fontSize: 16,
+                    color: "var(--ink)",
+                    letterSpacing: "-0.5px",
+                  }}
+                >
+                  Zorvyn
+                </span>
+                <span
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontWeight: 700,
+                    fontSize: 10,
+                    color: "#14141A",
+                    background: "#F97316",
+                    padding: "2px 5px",
+                    borderRadius: 4,
+                  }}
+                >
+                  AI
+                </span>
+              </div>
+              <span className="brand-tagline" style={{ display: "block", fontSize: 9, letterSpacing: "1.5px", color: "#5B5B66", textTransform: "uppercase", marginTop: 2 }}>
+                Social Media Agent
               </span>
-              <span className="brand-tagline" style={{ display: "block" }}>Autonomous Social Intelligence</span>
             </div>
           </div>
           <button
@@ -148,8 +171,8 @@ export function AuthModal() {
             </h2>
             <p className="auth-subheading">
               {authModalTab === "login"
-                ? "Welcome back to PostPulse AI"
-                : "Join Metrova Social Media Studio"}
+                ? "Welcome back to Zorvyn AI"
+                : "Join Zorvyn AI Social Media Studio"}
             </p>
           </div>
         </div>
@@ -351,21 +374,17 @@ export function AuthModal() {
             </div>
           )}
 
-          <a
+          <div
             className="auth-made-by"
-            href="https://metrova.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="PostPulse AI is a product of Metrova"
-            style={{ marginTop: 12, paddingTop: 12 }}
+            style={{ marginTop: 12, paddingTop: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
           >
-            A product of{" "}
-            <span className="stradit-badge">
-              <span style={{ color: "#fff", fontWeight: 700, fontSize: 10, letterSpacing: "0.1em" }}>
-                METROVA
+            <span style={{ fontSize: 11, color: "#64748b" }}>Powered by</span>
+            <span className="stradit-badge" style={{ background: "#F97316" }}>
+              <span style={{ color: "#14141A", fontWeight: 800, fontSize: 10, letterSpacing: "0.08em" }}>
+                ZORVYN AI
               </span>
             </span>
-          </a>
+          </div>
         </div>
       </div>
     </div>

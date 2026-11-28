@@ -159,7 +159,7 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
             fontWeight: 700,
           }}
         >
-          {logoConfig.type === "custom" && logoConfig.customUrl ? "● Custom Logo Active" : "● Metrova Vector"}
+          {logoConfig.type === "custom" && logoConfig.customUrl ? "● Custom Logo Active" : "● Zorvyn Z-Badge Active"}
         </span>
       </div>
 
@@ -284,7 +284,7 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
               borderColor: logoConfig.onlyLogo === false ? "#dc5309" : "#e5e7eb",
               fontWeight: 700,
             }}
-            onClick={() => updateConfig({ ...logoConfig, onlyLogo: false, text: logoConfig.text || "METROVA", style: logoConfig.style === "minimal" ? "terracotta" : logoConfig.style })}
+            onClick={() => updateConfig({ ...logoConfig, onlyLogo: false, text: logoConfig.text || "ZORVYN", style: logoConfig.style === "minimal" ? "terracotta" : logoConfig.style })}
           >
             🏷️ Logo + Brand Name Text
           </button>
@@ -325,9 +325,9 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
               color: logoConfig.type === "metrova" ? "#ffffff" : "#2b1d14",
               fontWeight: 700,
             }}
-            onClick={() => updateConfig({ ...logoConfig, type: "metrova", text: logoConfig.text || "METROVA" })}
+            onClick={() => updateConfig({ ...logoConfig, type: "metrova", text: logoConfig.text || "ZORVYN" })}
           >
-            ⚡ Metrova SVG
+            Zorvyn Z-Badge
           </button>
           <button
             type="button"

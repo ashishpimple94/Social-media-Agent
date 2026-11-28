@@ -194,7 +194,7 @@ export function ImagePreviewCanvas({
         case "short":
           return "Savor every bite. Handcrafted gourmet flavors, crafted for modern palates. ✨\n\n👉 Reserve your table today.";
         case "professional":
-          return "At PostPulse Studio, we architect category-defining culinary and commercial experiences. High-precision art direction meets seamless execution.\n\n👉 Discover reservation availability.";
+          return "At Zorvyn Studio, we architect category-defining culinary and commercial experiences. High-precision art direction meets seamless execution.\n\n👉 Discover reservation availability.";
         case "emotional":
           return "Food is more than a meal—it's a shared memory, a warmth of home, and passion on a plate. ❤️\n\n👉 Join our table this evening.";
         case "engaging":
@@ -209,7 +209,7 @@ export function ImagePreviewCanvas({
       case "short":
         return `${base.split(".")[0]}. ✨${cta}`;
       case "professional":
-        return `At ${job.request.brand_name || "PostPulse AI"}, we architect category-defining experiences.\n\n${base}${cta}`;
+        return `At ${job.request.brand_name || "Zorvyn AI"}, we architect category-defining experiences.\n\n${base}${cta}`;
       case "emotional":
         return `Built for those who pour their heart into their craft. ❤️\n\n${base}${cta}`;
       case "engaging":
@@ -491,12 +491,12 @@ export function ImagePreviewCanvas({
         /* SOCIAL MEDIA PLATFORM MOCKUP PREVIEW */
         <div className="social-mockup-scroll-frame" id="review-mockup-section">
           {(() => {
-            const brandName = job?.request?.brand_name?.trim() || "PostPulse AI";
+            const brandName = job?.request?.brand_name?.trim() || "Zorvyn AI";
             const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");
             const brandInitial = brandName.charAt(0).toUpperCase();
             const captionText = getToneCaption();
             const displayImage = currentImageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80";
-            const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI";
+            const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI";
 
             return (
               <div className="platform-feed-wrapper">
@@ -857,14 +857,14 @@ export function ImagePreviewCanvas({
               <label className="input-label-sm">Curated High-Reach Hashtags:</label>
               <div className="hashtags-flex-row">
                 <span className="hashtags-text-inline">
-                  {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI"}
+                  {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI"}
                 </span>
                 <button
                   type="button"
                   className="btn-copy-chip"
                   onClick={() =>
                     handleCopyText(
-                      job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #PostPulseAI",
+                      job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI",
                       "hashtags"
                     )
                   }

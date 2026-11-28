@@ -176,7 +176,7 @@ class GenerationRequest(BaseModel):
 
     # Advanced Smart Campaign Brief Fields
     campaign_name: Optional[str] = Field(default=None, description="Campaign title or identifier")
-    brand_name: Optional[str] = Field(default="Metrova AI", description="Brand name")
+    brand_name: Optional[str] = Field(default="Zorvyn AI", description="Brand name")
     product_service: Optional[str] = Field(default=None, description="Product or service featured")
     objective: Optional[str] = Field(default=None, description="Campaign marketing objective")
     target_audience: Optional[str] = Field(default=None, description="Target customer segment / audience")

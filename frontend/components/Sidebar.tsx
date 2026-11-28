@@ -113,7 +113,7 @@ export function Sidebar({
         >
           <div className="sidebar-ws-header">
             <span className={`ws-dot-${selectedEnv === "prod" ? "emerald" : selectedEnv === "staging" ? "amber" : "blue"}`} />
-            <span className="sidebar-ws-title">Metrova Enterprise</span>
+            <span className="sidebar-ws-title">Zorvyn Enterprise</span>
             <ChevronDown size={14} className={`ws-chevron ${envMenuOpen ? "rotated" : ""}`} />
           </div>
           <div className="sidebar-ws-sub">
