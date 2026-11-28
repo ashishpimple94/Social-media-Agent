@@ -1,19 +1,20 @@
-﻿<#
+<#
 .SYNOPSIS
     PostPulse AI - Native Windows PowerShell AWS Deployment Orchestrator
 .DESCRIPTION
     Equivalent to the Makefile targets for Windows environments without GNU Make.
     Executes Terraform, Docker Builds, Amazon ECR Pushes, and ECS Deployments.
 .PARAMETER Step
-    Which deployment step to execute: 'All', 'Terraform', 'Build', 'Push', 'Deploy', 'Status'
+    Which deployment step to execute: 'All', 'Terraform', 'Build', 'Push', 'Deploy', 'Status', 'Destroy'
 .PARAMETER Environment
     Target environment: 'production' or 'staging' (default: production)
 .PARAMETER Region
     Target AWS region (default: us-east-1)
+.PARAMETER FreeTier
+    Deploy 100% AWS Free Tier single-instance mode ($0/mo bill guaranteed)
 .EXAMPLE
-    .\scripts\deploy.ps1 -Step All
-    .\scripts\deploy.ps1 -Step Terraform
-    .\scripts\deploy.ps1 -Step Build
+    .\deploy.ps1 -Step Terraform -FreeTier
+    .\deploy.ps1 -Step All
 #>
 
 param (
@@ -28,54 +29,81 @@ param (
 
 $ErrorActionPreference = "Stop"
 
-function Write-Header ($text) {
-    Write-Host "`n======================================================================" -ForegroundColor Cyan
-    Write-Host "  $text" -ForegroundColor Cyan
+function Write-Header {
+    param([string]$Message)
+    Write-Host ""
+    Write-Host "======================================================================" -ForegroundColor Cyan
+    Write-Host "  $Message" -ForegroundColor Cyan
     Write-Host "======================================================================" -ForegroundColor Cyan
 }
 
-function Write-Success ($text) {
-    Write-Host "[✓] $text" -ForegroundColor Green
+function Write-Success {
+    param([string]$Message)
+    Write-Host "[OK] $Message" -ForegroundColor Green
 }
 
-function Write-Info ($text) {
-    Write-Host "[*] $text" -ForegroundColor Yellow
+function Write-Info {
+    param([string]$Message)
+    Write-Host "[*] $Message" -ForegroundColor Yellow
+}
+
+function Write-ErrorMsg {
+    param([string]$Message)
+    Write-Host "[ERROR] $Message" -ForegroundColor Red
 }
 
 # 1. Check Prerequisites
-Write-Header "CHECKING AWS & DOCKER PREREQUISITES"
+Write-Header "CHECKING AWS AND DOCKER PREREQUISITES"
 
 # Auto-detect AWS CLI and add to PATH if installed in standard location
 if (-not (Get-Command aws -ErrorAction SilentlyContinue)) {
     if (Test-Path "C:\Program Files\Amazon\AWSCLIV2\aws.exe") {
-        $env:Path = "C:\Program Files\Amazon\AWSCLIV2;$env:Path"
+        $env:Path = "C:\Program Files\Amazon\AWSCLIV2;" + $env:Path
     }
 }
 
-# Auto-detect Terraform in local bin or tools folder
+# Auto-detect Terraform in local bin, winget packages, or Program Files
 if (-not (Get-Command terraform -ErrorAction SilentlyContinue)) {
-    if (Test-Path "$PSScriptRoot\bin\terraform.exe") {
-        $env:Path = "$PSScriptRoot\bin;$env:Path"
+    $searchRoots = @(
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Packages",
+        "C:\Program Files\Terraform",
+        "$PSScriptRoot\bin"
+    )
+    foreach ($root in $searchRoots) {
+        if (Test-Path $root) {
+            $tfExe = Get-ChildItem -Path $root -Filter "terraform.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($tfExe) {
+                $env:Path = $tfExe.DirectoryName + ";" + $env:Path
+                break
+            }
+        }
     }
 }
 
+# Verify AWS CLI authentication
 try {
-    $caller = aws sts get-caller-identity --output json | ConvertFrom-Json
+    $callerJson = aws sts get-caller-identity --output json 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $callerJson) {
+        throw "AWS not authenticated"
+    }
+    $caller = $callerJson | ConvertFrom-Json
     $AccountId = $caller.Account
-    Write-Success "Authenticated with AWS Account: $AccountId (User/Role: $($caller.Arn))"
+    Write-Success "Authenticated with AWS Account: $AccountId (Role/User: $($caller.Arn))"
 } catch {
-    Write-Host "[!] AWS CLI is not configured or credentials have expired." -ForegroundColor Red
-    Write-Host "    Please run 'aws configure' with your AWS Access Key & Secret." -ForegroundColor Red
+    Write-ErrorMsg "AWS CLI is not configured or credentials have expired."
+    Write-Host "    Please run 'aws configure' with your AWS Access Key and Secret." -ForegroundColor Yellow
     exit 1
 }
 
-# Check Docker
-try {
-    docker info > $null 2>&1
-    Write-Success "Docker daemon is running."
-} catch {
-    Write-Host "[!] Docker Desktop is not running. Please start Docker Desktop first." -ForegroundColor Red
-    exit 1
+# Check Docker (only required if building/pushing containers or Step All)
+if ($Step -eq "All" -or $Step -eq "Build" -or $Step -eq "Push") {
+    try {
+        docker info > $null 2>&1
+        Write-Success "Docker daemon is running."
+    } catch {
+        Write-ErrorMsg "Docker Desktop is not running. Please start Docker Desktop first."
+        exit 1
+    }
 }
 
 $EcrRegistry = "$AccountId.dkr.ecr.$Region.amazonaws.com"
@@ -88,7 +116,8 @@ if ($Step -eq "All" -or $Step -eq "Terraform") {
     Write-Header "STEP 1: TERRAFORM INFRASTRUCTURE PROVISIONING"
 
     if (-not (Get-Command terraform -ErrorAction SilentlyContinue)) {
-        Write-Host "[!] Terraform CLI not found. Install via: winget install Hashicorp.Terraform" -ForegroundColor Red
+        Write-ErrorMsg "Terraform CLI not found in PATH."
+        Write-Host "    Install via: winget install Hashicorp.Terraform" -ForegroundColor Yellow
         exit 1
     }
 
@@ -171,7 +200,8 @@ if ($Step -eq "All" -or $Step -eq "Deploy") {
 
     # CloudFront Invalidation
     try {
-        $DistId = aws cloudfront list-distributions --query "DistributionList.Items[?Comment!=null && contains(Comment, 'postpulse')].Id" --output text --region $Region
+        $distQuery = "DistributionList.Items[?contains(Comment, 'postpulse')].Id"
+        $DistId = aws cloudfront list-distributions --query $distQuery --output text --region $Region
         if ($DistId -and $DistId -ne "None") {
             Write-Info "Invalidating CloudFront CDN cache ($DistId)..."
             aws cloudfront create-invalidation --distribution-id $DistId --paths "/*" --region $Region > $null
@@ -185,7 +215,8 @@ if ($Step -eq "All" -or $Step -eq "Deploy") {
 # STATUS
 if ($Step -eq "Status") {
     Write-Header "ECS CLUSTER SERVICE STATUS"
-    aws ecs describe-services --cluster $ClusterName --services "postpulse-$Environment-api" "postpulse-$Environment-worker" "postpulse-$Environment-frontend" --query "services[*].{Service:serviceName,Status:status,Desired:desiredCount,Running:runningCount,Pending:pendingCount}" --output table --region $Region
+    $svcQuery = "services[*].{Service:serviceName,Status:status,Desired:desiredCount,Running:runningCount}"
+    aws ecs describe-services --cluster $ClusterName --services "postpulse-$Environment-api" "postpulse-$Environment-worker" "postpulse-$Environment-frontend" --query $svcQuery --output table --region $Region
 }
 
 # DESTROY
