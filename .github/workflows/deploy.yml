@@ -24,7 +24,7 @@ on:
         type: boolean
 
 permissions:
-  id-token: write # Required for AWS OIDC authentication (if configured)
+  id-token: write
   contents: read
   pull-requests: write
 
@@ -113,19 +113,11 @@ jobs:
         with:
           terraform_version: 1.7.0
 
-      - name: Configure AWS Credentials (Access Keys)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
+      - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Configure AWS Credentials (OIDC Role)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Terraform Format Check
@@ -169,19 +161,11 @@ jobs:
       - name: Set up Docker Buildx (Layer Caching)
         uses: docker/setup-buildx-action@v3
 
-      - name: Configure AWS Credentials (Access Keys)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
+      - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Configure AWS Credentials (OIDC Role)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
@@ -227,19 +211,11 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Configure AWS Credentials (Access Keys)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME == '' }}"
+      - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Configure AWS Credentials (OIDC Role)
-        if: "${{ secrets.AWS_ROLE_TO_ASSUME != '' }}"
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
       # Deploy to AWS Free Tier EC2 Server via AWS Systems Manager
