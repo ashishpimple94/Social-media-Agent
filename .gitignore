@@ -28,6 +28,7 @@ temp_*
 scripts/
 *.bat
 *.ps1
+!deploy.ps1
 
 # Python / Pytest / Caches
 __pycache__/
