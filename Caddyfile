@@ -1,0 +1,27 @@
+postpulse.metrova.in {
+    # FastAPI Documentation & OpenAPI schema
+    handle /docs* {
+        reverse_proxy api:8000
+    }
+    handle /openapi.json {
+        reverse_proxy api:8000
+    }
+    handle /redoc* {
+        reverse_proxy api:8000
+    }
+
+    # FastAPI Backend Routes
+    handle /api/* {
+        reverse_proxy api:8000
+    }
+
+    # Static Generated Images
+    handle /images/* {
+        reverse_proxy api:8000
+    }
+
+    # Next.js 15 Frontend
+    handle {
+        reverse_proxy frontend:3000
+    }
+}
