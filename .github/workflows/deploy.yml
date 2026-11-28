@@ -245,13 +245,14 @@ jobs:
               --document-name "AWS-RunShellScript" \
               --parameters commands='[
                 "set -e",
+                "export HOME=/root",
                 "echo '\''Logging into Amazon ECR...'\'",
                 "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin $(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com",
                 "mkdir -p /opt/postpulse",
                 "cd /opt/postpulse",
-                "if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git pull origin main; fi",
+                "git config --global --add safe.directory /opt/postpulse || true",
+                "if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git fetch origin main && git reset --hard origin/main; fi",
                 "if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi",
-                "docker compose pull caddy || true",
                 "docker compose pull || true",
                 "docker compose up -d --remove-orphans",
                 "echo '\''Deployment completed successfully!'\''"
