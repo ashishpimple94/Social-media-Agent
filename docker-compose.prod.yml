@@ -52,8 +52,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
-      PUBLIC_BASE_URL: https://postpulse.metrova.in
-      CORS_ORIGINS: '["https://postpulse.metrova.in","http://postpulse.metrova.in","http://localhost:3000","http://13.207.63.70:3000"]'
+      PUBLIC_BASE_URL: https://zorvyn.metrova.in
+      CORS_ORIGINS: '["https://zorvyn.metrova.in","http://zorvyn.metrova.in","https://postpulse.metrova.in","http://postpulse.metrova.in","http://localhost:3000","http://13.207.63.70:3000"]'
       RATE_LIMIT_PER_MINUTE: 60
       CACHE_TTL_SECONDS: 86400
       GENERATOR_BACKEND: ${GENERATOR_BACKEND:-flux}
@@ -81,7 +81,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
-      PUBLIC_BASE_URL: https://postpulse.metrova.in
+      PUBLIC_BASE_URL: https://zorvyn.metrova.in
       GENERATOR_BACKEND: ${GENERATOR_BACKEND:-flux}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
@@ -102,7 +102,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: https://postpulse.metrova.in
+      NEXT_PUBLIC_API_URL: https://zorvyn.metrova.in
     depends_on:
       - api
     restart: unless-stopped

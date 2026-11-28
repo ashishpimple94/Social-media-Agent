@@ -68,7 +68,7 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: "http://13.207.63.70:8000"
+          NEXT_PUBLIC_API_URL: "https://zorvyn.metrova.in"
 
       # --- Backend Verification ---
       - name: Setup Python 3.11
@@ -204,7 +204,7 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: |
-            NEXT_PUBLIC_API_URL=
+            NEXT_PUBLIC_API_URL=https://zorvyn.metrova.in
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:${{ steps.vars.outputs.tag }}
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:latest
@@ -294,7 +294,7 @@ jobs:
       # Final Verification Probe
       - name: Cloud Live Health Check
         run: |
-          echo "Probing Free Tier EC2 Server at https://postpulse.metrova.in/api/v1/health..."
-          curl -f --connect-timeout 10 --max-time 15 "https://postpulse.metrova.in/api/v1/health" || echo "Note: Initial boot or migration may take up to 60s"
-          echo "Frontend Live URL: https://postpulse.metrova.in"
-          echo "Backend API Docs: https://postpulse.metrova.in/docs"
+          echo "Probing Free Tier EC2 Server at https://zorvyn.metrova.in/api/v1/health..."
+          curl -f --connect-timeout 10 --max-time 15 "https://zorvyn.metrova.in/api/v1/health" || echo "Note: Initial boot or migration may take up to 60s"
+          echo "Frontend Live URL: https://zorvyn.metrova.in"
+          echo "Backend API Docs: https://zorvyn.metrova.in/docs"
