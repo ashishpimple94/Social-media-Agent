@@ -14,6 +14,8 @@ from app.db.models import User
 from app.db.repository import UserRepository
 from app.db.session import get_session
 from app.schemas import (
+    CreditBalanceResponse,
+    CreditTopUpRequest,
     TokenResponse,
     UserClassificationUpdate,
     UserCreate,
@@ -116,6 +118,49 @@ async def get_me(
 ) -> UserResponse:
     """Return the profile information of the currently authenticated user."""
     return current_user.to_response()
+
+
+@auth_router.get(
+    "/credits",
+    response_model=CreditBalanceResponse,
+    summary="Get live credit and token balance of authenticated user",
+)
+async def get_credits(
+    current_user: User = Depends(get_current_user),
+) -> CreditBalanceResponse:
+    """Return the remaining diffusion tokens and per-generation cost."""
+    total = getattr(current_user, "tokens_total", 2000) or 2000
+    used = getattr(current_user, "tokens_used", 0) or 0
+    remaining = max(0, total - used)
+    return CreditBalanceResponse(
+        tokens_total=total,
+        tokens_used=used,
+        tokens_remaining=remaining,
+        cost_per_generation=10,
+        tier=current_user.tier or "enterprise",
+    )
+
+
+@auth_router.post(
+    "/credits/topup",
+    response_model=UserResponse,
+    summary="Top up diffusion generation credits",
+)
+async def topup_credits(
+    payload: CreditTopUpRequest,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> UserResponse:
+    """Add additional diffusion tokens to the user's available quota."""
+    user_repo = UserRepository(session)
+    updated = await user_repo.topup_tokens(current_user.id, payload.amount)
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+    logger.info(f"User {current_user.email} topped up {payload.amount} tokens. New total: {updated.tokens_total}")
+    return updated.to_response()
 
 
 @auth_router.post(

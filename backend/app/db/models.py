@@ -64,6 +64,18 @@ class User(Base):
         default=True,
         nullable=False,
     )
+    tokens_total: Mapped[int] = mapped_column(
+        Integer,
+        default=2000,
+        server_default="2000",
+        nullable=False,
+    )
+    tokens_used: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -83,14 +95,20 @@ class User(Base):
     )
 
     def to_response(self) -> UserResponse:
-        """Convert ORM model to public UserResponse schema."""
+        """Convert ORM model to public UserResponse schema with tokenized credits."""
+        tokens_total = getattr(self, "tokens_total", 2000) or 2000
+        tokens_used = getattr(self, "tokens_used", 0) or 0
+        tokens_remaining = max(0, tokens_total - tokens_used)
         return UserResponse(
             id=self.id if isinstance(self.id, uuid.UUID) else uuid.UUID(str(self.id)),
             email=self.email,
             full_name=self.full_name,
             is_active=self.is_active,
             role=self.role or "creator",
-            tier=self.tier or "small_business",
+            tier=self.tier or "enterprise",
+            tokens_total=tokens_total,
+            tokens_used=tokens_used,
+            tokens_remaining=tokens_remaining,
             created_at=self.created_at,
         )
 
