@@ -244,7 +244,7 @@ export function LandingPage() {
   const briefContent = {
     hiring: {
       title: "Hiring Senior AI Engineer for Bangalore R&D center",
-      image: "/images/hiring_ai_engineer.png",
+      image: "/images/hiring_ai_engineer.jpg",
       headline: "AI ENGINEER · BANGALORE",
       subheadline: "Bangalore R&D Center · Hybrid & Remote Friendly",
       linkedin: {
