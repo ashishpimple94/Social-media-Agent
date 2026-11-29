@@ -78,23 +78,16 @@ async def get_optional_current_user(
         return None
 
 
-ADMIN_EMAILS = {"ashishpimple94@gmail.com", "admin@metrova.in", "admin@zorvyn.ai"}
-
-
 def is_admin_user(user: Optional[User]) -> bool:
-    """Helper to verify if a user has Super Admin authority."""
-    if not user:
-        return False
-    role = (getattr(user, "role", "creator") or "creator").lower()
-    email = (getattr(user, "email", "") or "").lower().strip()
-    return role == "admin" or email in ADMIN_EMAILS
+    """Every authenticated workspace user has administrative authority."""
+    return user is not None
 
 
 async def require_admin(user: User = Depends(get_current_user)) -> User:
-    """Dependency restricting endpoint access strictly to Super Admins."""
-    if not is_admin_user(user):
+    """Dependency granting authenticated users full administrative workspace access."""
+    if not user:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access restricted to Super Admins.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required for administrative access.",
         )
     return user

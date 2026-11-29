@@ -513,7 +513,7 @@ export function LandingPage() {
                       </div>
                       <span className="nav-user-name">{displayName}</span>
                       <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
-                        {isAdmin ? "Admin" : "Pro"}
+                        {isAdmin ? "Admin" : "User"}
                       </span>
                       <ChevronDown size={13} className={`nav-chevron ${profileDropdownOpen ? "open" : ""}`} />
                     </button>
@@ -629,7 +629,7 @@ export function LandingPage() {
                     Sign In
                   </Link>
                   <Link className="landing-studio-btn" href="/signup">
-                    <span>Start free trial</span>
+                    <span>Create Account</span>
                     <span className="btn-arrow">→</span>
                   </Link>
                 </>
@@ -782,7 +782,7 @@ export function LandingPage() {
                       onClick={() => setMobileMenuOpen(false)}
                       style={{ width: "100%", justifyContent: "center" }}
                     >
-                      Start Free Trial
+                      Create Account
                     </Link>
                     <Link
                       className="btn o"
@@ -790,7 +790,7 @@ export function LandingPage() {
                       onClick={() => setMobileMenuOpen(false)}
                       style={{ width: "100%", justifyContent: "center" }}
                     >
-                      Sign In to Account
+                      Sign In
                     </Link>
                   </>
                 )}

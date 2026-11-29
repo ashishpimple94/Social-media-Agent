@@ -665,15 +665,7 @@ export async function scanBrandWebsiteApi(url: string): Promise<BrandProfile> {
   return response.json();
 }
 
-export const ADMIN_EMAILS = new Set([
-  "ashishpimple94@gmail.com",
-  "admin@metrova.in",
-  "admin@zorvyn.ai",
-]);
-
 export function isUserAdmin(user: User | null | undefined): boolean {
-  if (!user) return false;
-  const role = (user.role || "").toLowerCase().trim();
-  const email = (user.email || "").toLowerCase().trim();
-  return role === "admin" || ADMIN_EMAILS.has(email);
+  // All authenticated users have Enterprise Administrator privileges for their workspace
+  return !!user;
 }
