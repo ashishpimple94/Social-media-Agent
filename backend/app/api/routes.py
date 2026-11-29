@@ -15,7 +15,7 @@ from app.core.arq_pool import get_arq
 from app.core.config import Settings, get_settings
 from app.core.redis import get_redis
 from app.db.models import User
-from app.db.repository import JobRepository
+from app.db.repository import JobRepository, UserRepository
 from app.db.session import get_session
 from app.schemas import BrandProfileResponse, BrandScanRequest, GenerationRequest, JobListResponse, JobResponse
 from app.services.brand_scanner import brand_scanner_service
@@ -91,13 +91,28 @@ async def get_job_service(
 async def create_generation(
     request: GenerationRequest,
     current_user: Optional[User] = Depends(get_optional_current_user),
+    session: AsyncSession = Depends(get_session),
     service: JobService = Depends(get_job_service),
 ) -> JobResponse:
     """Accept and process a new social media post generation job.
     
     Returns HTTP 202 with the newly created or cache-hit job details.
+    Deducts 10 diffusion credits from user account.
     """
     user_id = current_user.id if current_user else None
+    if current_user:
+        user_repo = UserRepository(session)
+        db_user = await user_repo.get_by_id(current_user.id)
+        if db_user:
+            updated_user = await user_repo.deduct_tokens(current_user.id, amount=10)
+            if not updated_user:
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail="Insufficient diffusion credits. You need at least 10 tokens to generate a visual campaign. Please top up your credits.",
+                )
+            remaining = max(0, updated_user.tokens_total - updated_user.tokens_used)
+            logger.info(f"Deducted 10 tokens from user {current_user.email}. Remaining tokens: {remaining}")
+
     return await service.submit(request, user_id=user_id)
 
 

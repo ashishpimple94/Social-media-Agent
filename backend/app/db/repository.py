@@ -37,17 +37,17 @@ class UserRepository:
 
         is_first_user = user_count == 0
         is_designated_admin = (
-            "admin" in email_clean
-            or "ashish" in email_clean
-            or email_clean == "admin@zorvyn.ai"
+            email_clean == "admin@zorvyn.ai"
+            or email_clean.startswith("admin@")
+            or role == "admin"
         )
 
         if is_first_user or is_designated_admin:
             effective_role = "admin"
             effective_tier = "enterprise"
         else:
-            effective_role = "creator"
-            effective_tier = "small_business"
+            effective_role = role or "creator"
+            effective_tier = tier or "enterprise"
 
         user = User(
             email=email_clean,
@@ -55,6 +55,8 @@ class UserRepository:
             full_name=full_name.strip() if full_name else None,
             role=effective_role,
             tier=effective_tier,
+            tokens_total=2000,
+            tokens_used=0,
             is_active=True,
             created_at=datetime.now(timezone.utc),
             updated_at=datetime.now(timezone.utc),
@@ -112,6 +114,45 @@ class UserRepository:
         await self.session.delete(user)
         await self.session.commit()
         return True
+
+    async def deduct_tokens(self, user_id: UUID, amount: int = 10) -> Optional[User]:
+        """Atomically deduct tokens for generation. Returns None if insufficient balance."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            return None
+        total = getattr(user, "tokens_total", 2000) or 2000
+        used = getattr(user, "tokens_used", 0) or 0
+        if (total - used) < amount:
+            return None
+        user.tokens_used = used + amount
+        user.updated_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def topup_tokens(self, user_id: UUID, amount: int) -> Optional[User]:
+        """Top up total tokens for user."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            return None
+        current_total = getattr(user, "tokens_total", 2000) or 2000
+        user.tokens_total = current_total + amount
+        user.updated_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def reset_tokens(self, user_id: UUID, total: int = 2000) -> Optional[User]:
+        """Reset token usage and restore balance."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            return None
+        user.tokens_total = total
+        user.tokens_used = 0
+        user.updated_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
 
 
 class JobRepository:

@@ -15,6 +15,7 @@ import {
   getAuthToken,
   LoginPayload,
   SignupPayload,
+  topUpCredits,
   User,
 } from "../lib/api";
 
@@ -31,6 +32,8 @@ interface AuthContextType {
   login: (data: LoginPayload) => Promise<void>;
   signup: (data: SignupPayload) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  topUpTokens: (amount?: number) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -119,6 +122,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const currentUser = await apiGetCurrentUser();
+      setUser(currentUser);
+    } catch (err) {
+      console.warn("Failed to refresh user:", err);
+    }
+  }, []);
+
+  const topUpTokens = useCallback(async (amount: number = 500) => {
+    try {
+      const updatedUser = await topUpCredits(amount);
+      setUser(updatedUser);
+    } catch (err) {
+      console.error("Failed to top up tokens:", err);
+      throw err;
+    }
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -134,6 +156,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         signup,
         logout,
+        refreshUser,
+        topUpTokens,
       }}
     >
       {children}

@@ -23,7 +23,7 @@ import { loadSavedImages } from "../../lib/favoritesStorage";
 type ExtendedTab = ActiveNavTab | "admin";
 
 function DashboardContent() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const router = useRouter();
 
   const searchParams = useSearchParams();
@@ -116,7 +116,8 @@ function DashboardContent() {
   const handleJobCompleted = useCallback(() => {
     refreshHistory();
     refreshSavedCount();
-  }, [refreshHistory, refreshSavedCount]);
+    refreshUser();
+  }, [refreshHistory, refreshSavedCount, refreshUser]);
 
   // Generation hook
   const { job, error, busy, generate, selectJob } = useGeneration(handleJobCompleted);

@@ -74,7 +74,7 @@ class UserLogin(BaseModel):
 
 
 class UserResponse(BaseModel):
-    """Public representation of a user account."""
+    """Public representation of a user account with tokenized credit management."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -83,8 +83,27 @@ class UserResponse(BaseModel):
     full_name: Optional[str] = None
     is_active: bool
     role: str = "creator"
-    tier: str = "small_business"
+    tier: str = "enterprise"
+    tokens_total: int = 2000
+    tokens_used: int = 0
+    tokens_remaining: int = 2000
     created_at: datetime
+
+
+class CreditTopUpRequest(BaseModel):
+    """Payload for purchasing / allocating additional generation tokens."""
+
+    amount: int = Field(gt=0, le=100000, default=500, description="Number of tokens to add")
+
+
+class CreditBalanceResponse(BaseModel):
+    """Live credit and token balance information."""
+
+    tokens_total: int = 2000
+    tokens_used: int = 0
+    tokens_remaining: int = 2000
+    cost_per_generation: int = 10
+    tier: str = "enterprise"
 
 
 class TokenResponse(BaseModel):

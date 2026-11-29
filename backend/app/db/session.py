@@ -87,6 +87,14 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
         except Exception:
             pass
         try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN tokens_total INTEGER DEFAULT 2000"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN tokens_used INTEGER DEFAULT 0"))
+        except Exception:
+            pass
+        try:
             await conn.execute(text("ALTER TABLE jobs ADD COLUMN campaign_metadata TEXT DEFAULT '{}'"))
         except Exception:
             pass

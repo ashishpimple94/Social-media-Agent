@@ -79,15 +79,17 @@ async def get_optional_current_user(
 
 
 def is_admin_user(user: Optional[User]) -> bool:
-    """Every authenticated workspace user has administrative authority."""
-    return user is not None
+    """Check if user has platform administrative authority."""
+    if not user:
+        return False
+    return user.role == "admin"
 
 
 async def require_admin(user: User = Depends(get_current_user)) -> User:
-    """Dependency granting authenticated users full administrative workspace access."""
-    if not user:
+    """Dependency restricting administrative management routes to users with admin role."""
+    if not is_admin_user(user):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required for administrative access.",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrative privileges required.",
         )
     return user

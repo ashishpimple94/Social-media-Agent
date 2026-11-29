@@ -6,8 +6,19 @@ export interface User {
   full_name?: string | null;
   role?: "admin" | "manager" | "creator" | "viewer" | string;
   tier?: "individual" | "small_business" | "medium_business" | "enterprise" | string;
+  tokens_total?: number;
+  tokens_used?: number;
+  tokens_remaining?: number;
   is_active: boolean;
   created_at: string;
+}
+
+export interface CreditBalance {
+  tokens_total: number;
+  tokens_used: number;
+  tokens_remaining: number;
+  cost_per_generation: number;
+  tier: string;
 }
 
 export interface TokenResponse {
@@ -665,7 +676,50 @@ export async function scanBrandWebsiteApi(url: string): Promise<BrandProfile> {
   return response.json();
 }
 
+export async function getCreditBalance(): Promise<CreditBalance> {
+  const url = `${getBaseUrl()}/api/v1/auth/credits`;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (!response.ok) {
+    let err = `Failed to fetch credit balance (${response.status})`;
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+  return response.json();
+}
+
+export async function topUpCredits(amount: number = 500): Promise<User> {
+  const url = `${getBaseUrl()}/api/v1/auth/credits/topup`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ amount }),
+  });
+
+  if (!response.ok) {
+    let err = `Failed to top up credits (${response.status})`;
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+  return response.json();
+}
+
 export function isUserAdmin(user: User | null | undefined): boolean {
-  // All authenticated users have Enterprise Administrator privileges for their workspace
-  return !!user;
+  if (!user) return false;
+  return user.role === "admin";
 }

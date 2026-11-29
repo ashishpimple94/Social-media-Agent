@@ -23,9 +23,10 @@ interface UserNavProps {
 }
 
 export function UserNav({ onSelectTab }: UserNavProps) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, topUpTokens } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [toppingUp, setToppingUp] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside or pressing Escape
@@ -86,11 +87,11 @@ export function UserNav({ onSelectTab }: UserNavProps) {
   const displayName = user.full_name || user.email.split("@")[0];
   const initials = user.full_name
     ? user.full_name
-        .split(" ")
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
+      .split(" ")
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase()
     : user.email.slice(0, 2).toUpperCase();
 
   const handleLogout = async () => {
@@ -111,6 +112,20 @@ export function UserNav({ onSelectTab }: UserNavProps) {
   };
 
   const isAdmin = isUserAdmin(user);
+  const tokensRemaining = user.tokens_remaining ?? (user.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
+  const tokensTotal = user.tokens_total ?? 2000;
+  const quotaPct = Math.max(0, Math.min(100, Math.round((tokensRemaining / tokensTotal) * 100)));
+
+  const handleQuickTopUp = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (toppingUp) return;
+    setToppingUp(true);
+    try {
+      await topUpTokens(500);
+    } finally {
+      setToppingUp(false);
+    }
+  };
 
   return (
     <div className="user-nav-relative" ref={dropdownRef}>
@@ -135,9 +150,26 @@ export function UserNav({ onSelectTab }: UserNavProps) {
             <span className="user-name-text" title={user.email}>
               {displayName}
             </span>
-            <span className={`user-tag-admin ${isAdmin ? "admin" : "pro"}`}>
-              {isAdmin ? "Admin" : "User"}
+            <span className="user-credits-micro-badge" style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 3,
+              fontSize: 11,
+              fontWeight: 700,
+              padding: "1px 6px",
+              borderRadius: 6,
+              background: "rgba(234, 88, 12, 0.12)",
+              color: "#ea580c",
+              border: "1px solid rgba(234, 88, 12, 0.25)",
+            }}>
+              <Zap size={10} color="#ea580c" />
+              <span>{tokensRemaining.toLocaleString()}</span>
             </span>
+            {isAdmin && (
+              <span className="user-tag-admin admin">
+                Admin
+              </span>
+            )}
           </div>
           <span className="user-email-micro" title={user.email}>
             {user.email}
@@ -187,19 +219,39 @@ export function UserNav({ onSelectTab }: UserNavProps) {
             <div className="quota-card-top">
               <div className="quota-label-flex">
                 <Zap size={13} color="#ea580c" />
-                <span>Studio Diffusion Credits</span>
+                <span>Diffusion Tokens</span>
               </div>
-              <span className="quota-val">1,840 / 2,000</span>
+              <span className="quota-val">{tokensRemaining.toLocaleString()} / {tokensTotal.toLocaleString()}</span>
             </div>
             <div className="quota-bar-track">
-              <div className="quota-bar-fill" style={{ width: "92%" }} />
+              <div className="quota-bar-fill" style={{ width: `${quotaPct}%` }} />
             </div>
             <div className="quota-sub-row">
               <span className="quota-gateway-tag">
                 <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
-                Studio Engine · Active
+                10 tokens / visual
               </span>
-              <span className="quota-renew">Renews Dec 1</span>
+              <button
+                type="button"
+                onClick={handleQuickTopUp}
+                disabled={toppingUp}
+                style={{
+                  background: "rgba(234, 88, 12, 0.15)",
+                  border: "1px solid rgba(234, 88, 12, 0.35)",
+                  borderRadius: 6,
+                  color: "#ea580c",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: "3px 8px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                }}
+              >
+                <Zap size={10} color="#ea580c" />
+                <span>{toppingUp ? "Adding..." : "+ 500 Credits"}</span>
+              </button>
             </div>
           </div>
 

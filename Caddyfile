@@ -15,16 +15,15 @@ zorvyn.metrova.in {
         reverse_proxy api:8000
     }
 
-    # Static Images: Check shared disk volume first, fallback to Next.js frontend assets
+    # Known Frontend Landing Page Showcase Assets
+    @frontend_assets path /images/hiring_ai_engineer.png /images/thanksgiving_thankyou_card.png /images/billboard_times_square.png /images/smart_scheduling_preview.png /images/diwali_diya_special.png /images/diwali_festival_special.png /images/zorvyn_badge.png /images/zorvyn_logo.png /images/festive_user_ref.jpg
+    handle @frontend_assets {
+        reverse_proxy frontend:3000
+    }
+
+    # Generated Images & Uploaded Logos (FastAPI Backend)
     handle /images/* {
-        root * /srv
-        @has_disk_file file
-        handle @has_disk_file {
-            file_server
-        }
-        handle {
-            reverse_proxy frontend:3000
-        }
+        reverse_proxy api:8000
     }
 
     # Next.js 15 Frontend

@@ -236,6 +236,9 @@ export function LandingPage() {
   const displayName = user?.full_name || user?.email?.split("@")[0] || "Account";
   const userInitial = displayName.charAt(0).toUpperCase();
   const isAdmin = isUserAdmin(user);
+  const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
+  const tokensTotal = user?.tokens_total ?? 2000;
+  const quotaPct = Math.max(0, Math.min(100, Math.round((tokensRemaining / tokensTotal) * 100)));
 
   // Multi-channel content matrix
   const briefContent = {
@@ -512,9 +515,26 @@ export function LandingPage() {
                         <span className="nav-status-beacon" />
                       </div>
                       <span className="nav-user-name">{displayName}</span>
-                      <span className={`nav-user-role-badge ${isAdmin ? "admin" : "pro"}`}>
-                        {isAdmin ? "Admin" : "User"}
+                      <span className="nav-user-credit-pill" style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 3,
+                        padding: "2px 7px",
+                        borderRadius: 100,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background: "rgba(234, 88, 12, 0.15)",
+                        color: "#ea580c",
+                        border: "1px solid rgba(234, 88, 12, 0.3)",
+                      }}>
+                        <Zap size={10} color="#ea580c" />
+                        <span>{tokensRemaining.toLocaleString()}</span>
                       </span>
+                      {isAdmin && (
+                        <span className="nav-user-role-badge admin">
+                          Admin
+                        </span>
+                      )}
                       <ChevronDown size={13} className={`nav-chevron ${profileDropdownOpen ? "open" : ""}`} />
                     </button>
 
@@ -543,6 +563,37 @@ export function LandingPage() {
                               </span>
                             </div>
                             <span className="dropdown-user-email">{user.email}</span>
+                          </div>
+                        </div>
+
+                        {/* Tokenized Diffusion Credits Card */}
+                        <div style={{
+                          margin: "8px 12px 10px",
+                          padding: "10px 12px",
+                          background: "rgba(255, 255, 255, 0.03)",
+                          border: "1px solid rgba(255, 255, 255, 0.08)",
+                          borderRadius: "10px",
+                        }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "11px", fontWeight: 600, color: "#ea580c" }}>
+                              <Zap size={12} color="#ea580c" />
+                              <span>Diffusion Credits</span>
+                            </div>
+                            <span style={{ fontSize: "11px", fontWeight: 700, color: "#fff" }}>
+                              {tokensRemaining.toLocaleString()} / {tokensTotal.toLocaleString()}
+                            </span>
+                          </div>
+                          <div style={{ height: "5px", background: "rgba(255,255,255,0.08)", borderRadius: "3px", overflow: "hidden", marginBottom: "6px" }}>
+                            <div style={{
+                              height: "100%",
+                              width: `${quotaPct}%`,
+                              background: "linear-gradient(90deg, #ea580c, #f97316)",
+                              borderRadius: "3px",
+                            }} />
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "10px", color: "rgba(255,255,255,0.5)" }}>
+                            <span>⚡ 10 tokens / visual generation</span>
+                            <span style={{ color: "#34d399", fontWeight: 500 }}>Active</span>
                           </div>
                         </div>
 

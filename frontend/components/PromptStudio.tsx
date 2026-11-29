@@ -12,6 +12,7 @@ import {
   TrendingPromptPreset,
 } from "../lib/promptEngine";
 import { GenerationRequest, enhancePromptApi } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import {
   Sparkles,
   Wand2,
@@ -47,6 +48,9 @@ export function PromptStudio({
   initialSubId,
   initialPrompt,
 }: PromptStudioProps) {
+  const { user } = useAuth();
+  const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
+
   // Brand Kit State
   const [brandKit, setBrandKit] = useState<BrandKitData>(loadBrandKit());
 
@@ -668,12 +672,33 @@ export function PromptStudio({
         )}
       </div>
 
-      {/* 5. PRIMARY GENERATE BUTTON */}
+      {/* 5. PRIMARY GENERATE BUTTON & TOKEN MANAGEMENT */}
       <div className="generate-action-card">
+        {/* Token Cost and Balance Indicator */}
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "10px",
+          padding: "6px 12px",
+          background: "rgba(234, 88, 12, 0.08)",
+          border: "1px solid rgba(234, 88, 12, 0.2)",
+          borderRadius: "8px",
+          fontSize: "12px",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#ea580c", fontWeight: 600 }}>
+            <Zap size={13} color="#ea580c" />
+            <span>Cost: 10 Tokens / Campaign</span>
+          </div>
+          <div style={{ color: tokensRemaining < 10 ? "#ef4444" : "rgba(255, 255, 255, 0.8)", fontWeight: 600 }}>
+            Available: <span style={{ color: tokensRemaining < 10 ? "#ef4444" : "#f97316", fontWeight: 700 }}>{tokensRemaining.toLocaleString()}</span> Credits
+          </div>
+        </div>
+
         <button
           type="submit"
           className="btn-primary-generate"
-          disabled={busy || !prompt.trim()}
+          disabled={busy || !prompt.trim() || tokensRemaining < 10}
         >
           {busy ? (
             <span className="btn-loading-flex">
