@@ -11500,3 +11500,111 @@ body {
     padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* ==========================================================================
+   Auth Login/Signup Page - Mobile Responsiveness Polish
+   ========================================================================== */
+
+/* Tablet / small desktop: shrink left pane */
+@media (max-width: 1100px) {
+  .auth-left-pane {
+    flex: 0 0 400px !important;
+    max-width: 400px !important;
+    padding: 16px 22px !important;
+  }
+}
+
+/* Mobile: stack layout, show right pane below */
+@media (max-width: 960px) {
+  .auth-split-layout {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+
+  .auth-left-pane {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    padding: 28px 20px 20px !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+  }
+
+  /* Form card max width on mobile */
+  .auth-left-pane > div[style] {
+    max-width: 420px !important;
+    width: 100% !important;
+  }
+
+  .auth-right-pane {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    padding: 20px 14px 40px !important;
+    border-left: none !important;
+    border-top: 1px solid rgba(30,41,59,0.3) !important;
+  }
+}
+
+/* Small mobile phones */
+@media (max-width: 480px) {
+  .auth-left-pane {
+    padding: 20px 14px 16px !important;
+  }
+
+  /* Form card full width on small phones */
+  .auth-left-pane > div[style] {
+    max-width: 100% !important;
+    border-radius: 12px !important;
+    padding: 1rem 1rem 0.8rem !important;
+  }
+
+  /* Smaller logo text */
+  .auth-split-layout a span[style] {
+    font-size: 1.15rem !important;
+  }
+
+  /* Try pills wrap nicely */
+  .auth-try-row {
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    justify-content: center !important;
+  }
+
+  .auth-try-pill-btn {
+    font-size: 0.65rem !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Only Instagram card on tiny mobile */
+  .auth-card-linkedin,
+  .auth-card-facebook {
+    display: none !important;
+  }
+
+  .auth-card-instagram {
+    width: 100% !important;
+    max-width: 320px !important;
+    transform: none !important;
+  }
+
+  /* Metrics bar 2 columns */
+  .auth-telemetry-metrics-bar {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* Search pill full width */
+  .auth-search-pill {
+    max-width: 100% !important;
+  }
+
+  .auth-search-text {
+    font-size: 0.7rem !important;
+  }
+}
