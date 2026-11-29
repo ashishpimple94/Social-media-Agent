@@ -14,6 +14,7 @@ import {
   deleteUserApi,
   fetchAdminTelemetryApi,
   listGenerations,
+  isUserAdmin,
 } from "../../lib/api";
 import { SocialIcon } from "../../components/SocialIcons";
 
@@ -68,10 +69,7 @@ export default function AdminPortalPage() {
 
   // Route Protection: Admin Only
   const isSuperAdmin = useMemo(() => {
-    if (!user) return false;
-    const role = (user.role || "").toLowerCase();
-    const email = (user.email || "").toLowerCase();
-    return role === "admin" || email.includes("admin") || email.includes("ashish");
+    return isUserAdmin(user);
   }, [user]);
 
   useEffect(() => {

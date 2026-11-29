@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
+import { isUserAdmin } from "../lib/api";
 import { ZorvynMarkSVG } from "./BrandLogo";
 import { LinkedInIcon, InstagramIcon, FacebookIcon, TelegramIcon } from "./SocialIcons";
 import {
@@ -234,7 +235,7 @@ export function LandingPage() {
 
   const displayName = user?.full_name || user?.email?.split("@")[0] || "Account";
   const userInitial = displayName.charAt(0).toUpperCase();
-  const isAdmin = user ? (user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish")) : false;
+  const isAdmin = isUserAdmin(user);
 
   // Multi-channel content matrix
   const briefContent = {
@@ -735,6 +736,32 @@ export function LandingPage() {
                     >
                       Open Studio Dashboard →
                     </Link>
+
+                    {isAdmin && (
+                      <Link
+                        className="btn o mobile-admin-link"
+                        href="/admin"
+                        onClick={() => setMobileMenuOpen(false)}
+                        style={{
+                          width: "100%",
+                          justifyContent: "center",
+                          marginBottom: 8,
+                          border: "1px solid rgba(249, 115, 22, 0.4)",
+                          background: "rgba(249, 115, 22, 0.1)",
+                          color: "#ea580c",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          fontWeight: 700,
+                          padding: "10px 16px",
+                          borderRadius: 10,
+                          textDecoration: "none",
+                        }}
+                      >
+                        <ShieldCheck size={16} />
+                        <span>Enterprise Admin Suite</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

@@ -16,6 +16,7 @@ import {
 } from "./Icons";
 import { UserNav } from "./UserNav";
 import { useAuth } from "../context/AuthContext";
+import { isUserAdmin } from "../lib/api";
 import { PostPulseMarkSVG } from "./BrandLogo";
 
 interface EnterpriseNavbarProps {
@@ -176,7 +177,7 @@ export function EnterpriseNavbar({
         </div>
 
         {/* Admin Console for privileged users */}
-        {user && (user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish")) && onToggleAdmin && (
+        {user && isUserAdmin(user) && onToggleAdmin && (
           <button
             type="button"
             className={`btn-admin-console-pill ${isAdminActive ? "active" : ""}`}
@@ -184,11 +185,11 @@ export function EnterpriseNavbar({
             title="Toggle Enterprise Admin Console"
           >
             <ShieldCheck size={14} />
-            <span className="nav-btn-label">Admin</span>
+            <span className="nav-btn-label">Admin Suite</span>
           </button>
         )}
 
-        <div className="desktop-only-usernav">
+        <div className="navbar-usernav-container">
           <UserNav onSelectTab={onSelectTab} />
         </div>
       </div>
