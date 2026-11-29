@@ -959,9 +959,6 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     src={currentPreset.linkedin.image}
                     alt="LinkedIn campaign visual"
                     style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
-                    }}
                   />
                   <div className="auth-logo-badge">ZORVYN</div>
                 </div>
@@ -1052,9 +1049,6 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     src={currentPreset.instagram.image}
                     alt="Instagram visual"
                     style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
-                    }}
                   />
                   <div className="auth-logo-badge">ZORVYN</div>
                   <div
@@ -1154,9 +1148,6 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     src={currentPreset.facebook.image}
                     alt="Facebook campaign visual"
                     style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
-                    }}
                   />
                   <div className="auth-logo-badge">ZORVYN</div>
                 </div>
