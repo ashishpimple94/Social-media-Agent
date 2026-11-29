@@ -4698,7 +4698,8 @@ html {
 }
 
 /* Desktop-only elements vs mobile hamburger drawer */
-.desktop-only-usernav {
+.desktop-only-usernav,
+.navbar-usernav-container {
   display: flex;
   align-items: center;
 }

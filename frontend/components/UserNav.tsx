@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
+import { isUserAdmin } from "../lib/api";
 import {
   LogOut,
   ChevronDown,
@@ -109,7 +110,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
     }
   };
 
-  const isAdmin = user.role === "admin" || user.email.includes("admin") || user.email.includes("ashish");
+  const isAdmin = isUserAdmin(user);
 
   return (
     <div className="user-nav-relative" ref={dropdownRef}>
@@ -206,6 +207,31 @@ export function UserNav({ onSelectTab }: UserNavProps) {
 
           {/* Scrollable Navigation List */}
           <div className="profile-dropdown-scroll-list">
+            {isAdmin && (
+              <button
+                type="button"
+                className="profile-menu-item admin-featured-item"
+                onClick={() => handleItemClick("admin")}
+                style={{
+                  background: "linear-gradient(135deg, rgba(249,115,22,0.12), rgba(249,115,22,0.03))",
+                  border: "1px solid rgba(249,115,22,0.35)",
+                  borderRadius: 10,
+                  marginBottom: 6,
+                }}
+              >
+                <div className="menu-item-icon-box orange" style={{ background: "#ea580c", color: "#fff" }}>
+                  <ShieldCheck size={16} />
+                </div>
+                <div className="menu-item-text">
+                  <span className="menu-item-title" style={{ color: "#ea580c", fontWeight: 700 }}>
+                    Enterprise Admin Suite
+                  </span>
+                  <span className="menu-item-sub">Security, RBAC, telemetry & audits</span>
+                </div>
+                <span className="menu-item-badge orange" style={{ fontWeight: 700 }}>Admin</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="profile-menu-item"

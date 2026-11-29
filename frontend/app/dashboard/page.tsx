@@ -264,7 +264,7 @@ function DashboardContent() {
 
         {/* Left Collapsible Navigation Drawer */}
         <Sidebar
-          activeTab={activeTab === "admin" ? "dashboard" : activeTab}
+          activeTab={activeTab}
           onSelectTab={(tab) => {
             setActiveTab(tab);
             refreshSavedCount();

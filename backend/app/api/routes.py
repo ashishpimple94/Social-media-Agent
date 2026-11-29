@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 from pathlib import Path
 
-from app.api.auth import get_optional_current_user
+from app.api.auth import get_optional_current_user, is_admin_user, require_admin
 from app.core.arq_pool import get_arq
 from app.core.config import Settings, get_settings
 from app.core.redis import get_redis
@@ -142,11 +142,7 @@ async def list_generations(
     if not current_user:
         return JobListResponse(items=[], total=0, limit=limit, offset=offset)
 
-    is_admin = (
-        current_user.role == "admin"
-        or "admin" in current_user.email.lower()
-        or "ashish" in current_user.email.lower()
-    )
+    is_admin = is_admin_user(current_user)
 
     if is_admin and all_users:
         return await service.list_recent(limit=limit, offset=offset, user_id=None)
@@ -291,7 +287,8 @@ async def upload_brand_logo(
     with open(dest_path, "wb") as f:
         f.write(content)
 
-    url = f"http://localhost:8000/images/logos/{unique_filename}"
+    base_url = settings.PUBLIC_BASE_URL.rstrip("/") if settings.PUBLIC_BASE_URL else "https://zorvyn.metrova.in"
+    url = f"{base_url}/images/logos/{unique_filename}"
     logger.info(f"Brand logo uploaded successfully: {unique_filename} ({len(content)} bytes)")
 
     return {
@@ -354,7 +351,7 @@ async def health_check(
 )
 async def get_admin_telemetry(
     session: AsyncSession = Depends(get_session),
-    current_user: Optional[User] = Depends(get_optional_current_user),
+    admin: User = Depends(require_admin),
 ) -> dict[str, Any]:
     """Retrieve full enterprise infrastructure telemetry, model latencies, and service connectivity for management audit."""
     from sqlalchemy import select, func

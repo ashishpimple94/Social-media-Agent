@@ -14,8 +14,10 @@ import {
   Zap,
   Sparkles,
   ChevronDown,
+  ShieldCheck,
 } from "./Icons";
 import { useAuth } from "../context/AuthContext";
+import { isUserAdmin } from "../lib/api";
 
 export type ActiveNavTab =
   | "dashboard"
@@ -25,7 +27,8 @@ export type ActiveNavTab =
   | "saved"
   | "templates"
   | "brandkit"
-  | "settings";
+  | "settings"
+  | "admin";
 
 interface SidebarProps {
   activeTab: ActiveNavTab;
@@ -95,6 +98,18 @@ export function Sidebar({
       label: "Settings & API",
       icon: (active) => <Settings size={18} color={active ? "#ea580c" : "#64748b"} />,
     },
+    ...(isUserAdmin(user)
+      ? [
+          {
+            id: "admin" as ActiveNavTab,
+            label: "Enterprise Admin",
+            icon: (active: boolean) => (
+              <ShieldCheck size={18} color={active ? "#ea580c" : "#64748b"} />
+            ),
+            badge: "Admin",
+          },
+        ]
+      : []),
   ];
 
   return (
