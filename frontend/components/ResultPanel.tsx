@@ -348,7 +348,7 @@ export function ResultPanel({
             <div className={`orchestration-step-item ${activeStep >= 4 ? "active" : ""}`}>
               <div className="step-circle">{activeStep >= 4 ? "⚡" : "4"}</div>
               <div>
-                <strong>Post-Production & YOUR LOGO Watermark</strong>
+                <strong>Post-Production & Zorvyn Brand Watermark</strong>
                 <span>Assembling multi-platform mockups and staging for Autopilot approval</span>
               </div>
             </div>

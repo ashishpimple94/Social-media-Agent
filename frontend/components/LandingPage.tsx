@@ -350,19 +350,19 @@ export function LandingPage() {
 
   const languageSamples: Record<string, { copy: string; tags: string }> = {
     Hinglish: {
-      copy: "Iss Diwali celebrate karo with our special festive drinks! 20% off all week at Your Brand Café. Miss mat karna! ✨",
-      tags: "#DiwaliSpecial #OfferHinglish #HappyDiwali #CafeLife",
+      copy: "Iss Diwali celebrate karo with our special festive drinks! 20% off all week at Zorvyn Café. Miss mat karna! ✨",
+      tags: "#DiwaliSpecial #OfferHinglish #HappyDiwali #ZorvynAI",
     },
     हिन्दी: {
-      copy: "इस दिवाली हमारे स्पेशल फेस्टिव ड्रिंक्स के साथ जश्न मनाएं! पूरे हफ्ते योर ब्रांड कैफे में 20% की विशेष छूट। हम आपका इंतजार कर रहे हैं! ✨",
-      tags: "#दिवाली #स्पेशलऑफर #त्योहार #शुभदीपावली",
+      copy: "इस दिवाली हमारे स्पेशल फेस्टिव ड्रिंक्स के साथ जश्न मनाएं! पूरे हफ्ते ज़ोर्विन कैफे में 20% की विशेष छूट। हम आपका इंतजार कर रहे हैं! ✨",
+      tags: "#दिवाली #स्पेशलऑफर #त्योहार #शुभदीपावली #ZorvynAI",
     },
     ગુજરાતી: {
-      copy: "આ દિવાળીએ અમારા સ્પેશિયલ ઉત્સવના પીણાં સાથે ઉજવો! યોર બ્રાન્ડ કાફેમાં આખા અઠવાડિયામાં 20% ડિસ્કાઉન્ટ. અમે તમારી રાહ જોઈ રહ્યા છીએ! ✨",
-      tags: "#દિવાળી #ઓફર #સુભદિવાળી #કાફેલાઇફ",
+      copy: "આ દિવાળીએ અમારા સ્પેશિયલ ઉત્સવના પીણાં સાથે ઉજવો! ઝોર્વિન કાફેમાં આખા અઠવાડિયામાં 20% ડિસ્કાઉન્ટ. અમે તમારી રાહ જોઈ રહ્યા છીએ! ✨",
+      tags: "#દિવાળી #ઓફર #સુભદિવાળી #ZorvynAI",
     },
     தமிழ்: {
-      copy: "இந்த தீபாவளியை எங்கள் சிறப்பு பண்டிகை பானங்களுடன் கொண்டாடுங்கள்! யுவர் பிராண்ட் கஃபேயில் வாரம் முழுவதும் 20% தள்ளுபடி. ✨",
+      copy: "இந்த தீபாவளியை எங்கள் சிறப்பு பண்டிகை பானங்களுடன் கொண்டாடுங்கள்! சோர்வின் கஃபேயில் வாரம் முழுவதும் 20% தள்ளுபடி. ✨",
       tags: "#தீபாவளி #சிறப்புசலுகை #மகிழ்ச்சி #CafeLife",
     },
     العربية: {
@@ -1126,9 +1126,11 @@ export function LandingPage() {
             <div style={{ maxWidth: 640, margin: "0 auto" }}>
               <div className="mockup-display-card">
                 <div className="mockup-header">
-                  <div className="mockup-avatar">YB</div>
+                  <div className="mockup-avatar" style={{ padding: 0, overflow: "hidden", background: "#14141A", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <ZorvynMarkSVG size={26} />
+                  </div>
                   <div className="mockup-title-meta">
-                    <strong>yourbrand</strong>
+                    <strong>zorvyn.ai</strong>
                     <span>Diwali Special · 20% off</span>
                   </div>
                   <span className="checks-badge" style={{ marginLeft: "auto" }}>
@@ -1469,7 +1471,7 @@ export function LandingPage() {
               {/* Feature 1 */}
               <div className="brand-feature-card">
                 <div className="brand-card-visual">
-                  <strong style={{ color: "var(--or)" }}>yourbrand.com</strong>
+                  <strong style={{ color: "var(--or)" }}>zorvyn.ai</strong>
                   <span style={{ color: "var(--mut)" }}>Tone: warm, expert · 12 products</span>
                   <span style={{ color: "var(--ok)", fontWeight: 700 }}>✓ Logo & colors found</span>
                 </div>
@@ -1482,10 +1484,11 @@ export function LandingPage() {
 
               {/* Feature 2 */}
               <div className="brand-feature-card">
-                <div className="brand-card-visual" style={{ background: "#140c07", color: "#fff" }}>
-                  <span className="mockup-logo-badge" style={{ position: "static" }}>
-                    YOUR LOGO
-                  </span>
+                <div className="brand-card-visual" style={{ background: "#140c07", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <div className="mockup-logo-badge zorvyn-brand-watermark" style={{ position: "static", display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", background: "rgba(20, 20, 26, 0.90)", border: "1px solid rgba(249, 115, 22, 0.5)", borderRadius: 8 }}>
+                    <ZorvynMarkSVG size={18} />
+                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "11px", letterSpacing: "1.2px", color: "#FFF7ED" }}>ZORVYN AI</span>
+                  </div>
                   <span style={{ color: "#c9a48c", fontSize: "11px" }}>
                     Real vector / PNG file placed as is
                   </span>
