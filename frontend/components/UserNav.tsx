@@ -136,7 +136,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               {displayName}
             </span>
             <span className={`user-tag-admin ${isAdmin ? "admin" : "pro"}`}>
-              {isAdmin ? "Admin" : "Pro"}
+              {isAdmin ? "Admin" : "User"}
             </span>
           </div>
           <span className="user-email-micro" title={user.email}>
