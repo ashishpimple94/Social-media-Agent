@@ -1138,9 +1138,6 @@ export function LandingPage() {
                       src={briefContent[selectedBrief].image}
                       alt={briefContent[selectedBrief].title}
                       style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/images/thanksgiving_thankyou_card.png";
-                      }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.3) 60%, transparent 100%)" }} />
                     <div className="mockup-logo-badge zorvyn-brand-watermark" style={{ zIndex: 3, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "rgba(20, 20, 26, 0.90)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderRadius: 8, border: "1px solid rgba(249, 115, 22, 0.5)", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.5)" }}>
@@ -1307,9 +1304,6 @@ export function LandingPage() {
                       }
                       alt={commandDetails[selectedCmd].name}
                       style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/images/thanksgiving_thankyou_card.png";
-                      }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%)" }} />
                     <div className="mockup-logo-badge zorvyn-brand-watermark" style={{ zIndex: 3, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "rgba(20, 20, 26, 0.90)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderRadius: 8, border: "1px solid rgba(249, 115, 22, 0.5)", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.5)" }}>
