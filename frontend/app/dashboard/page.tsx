@@ -11,6 +11,7 @@ import { PromptLibraryView } from "../../components/PromptLibraryView";
 import { GalleryView } from "../../components/GalleryView";
 import { BrandKitView } from "../../components/BrandKitView";
 import { TemplatesView } from "../../components/TemplatesView";
+import { SchedulerCalendarView } from "../../components/SchedulerCalendarView";
 import { SettingsView } from "../../components/SettingsView";
 import { EnterpriseAdminSuite } from "../../components/EnterpriseAdminSuite";
 import { CommandPaletteModal } from "../../components/CommandPaletteModal";
@@ -31,7 +32,7 @@ function DashboardContent() {
   // Active view state (supports ?tab=create or ?tab=dashboard, defaults to dashboard)
   const initialTab = (searchParams?.get("tab") as ExtendedTab) || "dashboard";
   const [activeTab, setActiveTab] = useState<ExtendedTab>(
-    ["dashboard", "create", "library", "history", "saved", "templates", "brandkit", "settings", "admin"].includes(initialTab)
+    ["dashboard", "create", "schedule", "library", "history", "saved", "templates", "brandkit", "settings", "admin"].includes(initialTab)
       ? initialTab
       : "dashboard"
   );
@@ -226,6 +227,7 @@ function DashboardContent() {
   const VIEW_TITLES: Record<ExtendedTab, { title: string; badge: string }> = {
     dashboard: { title: "Command Dashboard", badge: "Live Metrics" },
     create: { title: "AI Creative Studio", badge: "" },
+    schedule: { title: "Autonomous Post Scheduler", badge: "Auto-Dispatch" },
     library: { title: "AI Prompt Library", badge: "70+ Curated Prompts" },
     history: { title: "My Generations", badge: `${history.length} Assets` },
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
@@ -316,6 +318,11 @@ function DashboardContent() {
                 />
               </div>
             </div>
+          )}
+
+          {/* VIEW: AUTONOMOUS POST SCHEDULER & QUEUE */}
+          {activeTab === "schedule" && (
+            <SchedulerCalendarView />
           )}
 
           {/* VIEW 2: AI PROMPT LIBRARY */}
