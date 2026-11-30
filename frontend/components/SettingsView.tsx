@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import { SocialConnectModal } from "./SocialConnectModal";
+import { ShieldCheck, Zap } from "./Icons";
+import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 
 export function SettingsView() {
   const [defaultAspect, setDefaultAspect] = useState<string>("1:1");
   const [defaultVariations, setDefaultVariations] = useState<number>(1);
   const [autoSaveFavorites, setAutoSaveFavorites] = useState<boolean>(true);
   const [savedSettingsNotice, setSavedSettingsNotice] = useState<boolean>(false);
+  const [isSocialModalOpen, setIsSocialModalOpen] = useState<boolean>(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +142,61 @@ export function SettingsView() {
             </button>
           </form>
         </div>
+
+        {/* Connected Social Media Platforms */}
+        <div className="studio-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+            <h3 className="card-title" style={{ margin: 0 }}>Social Media Platform Integrations</h3>
+            <span style={{ fontSize: "0.72rem", background: "rgba(22, 163, 74, 0.1)", color: "#16a34a", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>
+              OAuth 2.0 Ready
+            </span>
+          </div>
+          <p className="card-desc">
+            Link your LinkedIn, Facebook, and Instagram accounts to enable 1-Click direct broadcasting and autonomous scheduled publishing.
+          </p>
+
+          <div style={{ display: "flex", gap: 12, margin: "16px 0", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <LinkedInIcon size={18} />
+              <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>LinkedIn</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <InstagramIcon size={18} />
+              <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>Instagram</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <FacebookIcon size={18} />
+              <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>Facebook</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsSocialModalOpen(true)}
+            style={{
+              padding: "10px 18px",
+              borderRadius: 10,
+              border: "none",
+              background: "#0f172a",
+              color: "#ffffff",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              boxShadow: "0 4px 12px rgba(15, 23, 42, 0.15)",
+            }}
+          >
+            <ShieldCheck size={16} /> Manage Connected Social Accounts
+          </button>
+        </div>
       </div>
+
+      <SocialConnectModal
+        isOpen={isSocialModalOpen}
+        onClose={() => setIsSocialModalOpen(false)}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.auth_routes import auth_router
 from app.api.routes import router
 from app.api.schedule_routes import router as schedule_router
+from app.api.social_oauth_routes import router as social_router
 from app.core.arq_pool import close_arq_pool, get_arq_redis
 from app.core.config import get_settings
 from app.core.redis import close_redis, init_redis
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(router)
     app.include_router(schedule_router, prefix="/api/v1")
+    app.include_router(social_router, prefix="/api/v1")
 
     return app
 

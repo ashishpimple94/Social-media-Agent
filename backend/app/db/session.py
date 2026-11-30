@@ -95,6 +95,30 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
         except Exception:
             pass
         try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN linkedin_access_token VARCHAR(1000)"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN linkedin_author_urn VARCHAR(255)"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN meta_access_token VARCHAR(1000)"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN instagram_account_id VARCHAR(255)"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN facebook_page_id VARCHAR(255)"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN connected_platforms JSON DEFAULT '{}'"))
+        except Exception:
+            pass
+        try:
             await conn.execute(text("ALTER TABLE jobs ADD COLUMN campaign_metadata TEXT DEFAULT '{}'"))
         except Exception:
             pass

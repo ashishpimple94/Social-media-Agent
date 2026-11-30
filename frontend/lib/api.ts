@@ -854,3 +854,98 @@ export async function apiCancelSchedule(scheduleId: string): Promise<void> {
   }
 }
 
+export interface SocialPlatformStatus {
+  connected: boolean;
+  platform: string;
+  account_name?: string | null;
+  account_id?: string | null;
+  connected_at?: string | null;
+}
+
+export interface ConnectedPlatformsResponse {
+  platforms: {
+    linkedin: SocialPlatformStatus;
+    instagram: SocialPlatformStatus;
+    facebook: SocialPlatformStatus;
+    [key: string]: SocialPlatformStatus;
+  };
+}
+
+export interface SocialConnectPayload {
+  platform: "linkedin" | "facebook" | "instagram" | string;
+  access_token: string;
+  author_urn?: string;
+  account_id?: string;
+  page_id?: string;
+}
+
+export async function apiGetConnectedPlatforms(): Promise<ConnectedPlatformsResponse> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/social/status`, {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    let err = "Failed to get connected platforms";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiConnectSocialPlatform(payload: SocialConnectPayload): Promise<ConnectedPlatformsResponse> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/social/connect`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let err = "Failed to connect social platform";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiDisconnectSocialPlatform(platform: string): Promise<ConnectedPlatformsResponse> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/social/disconnect/${platform}`, {
+    method: "DELETE",
+    headers,
+  });
+
+  if (!response.ok) {
+    let err = `Failed to disconnect ${platform}`;
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+

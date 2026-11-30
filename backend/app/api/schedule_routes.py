@@ -82,11 +82,23 @@ async def create_scheduled_post(
         logger.info(f"Scheduled post {post.id} scheduled for immediate dispatch.")
         await repo.mark_publishing(post.id)
         publisher = get_social_publisher()
+
+        user_creds = {}
+        if user:
+            user_creds = {
+                "linkedin_access_token": getattr(user, "linkedin_access_token", None),
+                "linkedin_author_urn": getattr(user, "linkedin_author_urn", None),
+                "meta_access_token": getattr(user, "meta_access_token", None),
+                "instagram_account_id": getattr(user, "instagram_account_id", None),
+                "facebook_page_id": getattr(user, "facebook_page_id", None),
+            }
+
         outcome = await publisher.dispatch_multi_channel(
             platforms=post.platforms,
             caption=post.caption,
             image_url=post.image_url,
             hashtags=post.hashtags,
+            user_credentials=user_creds,
         )
         post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
         updated = await repo.mark_published(post.id, platform_post_ids=post_ids)
@@ -172,11 +184,23 @@ async def publish_now(
 
     await repo.mark_publishing(schedule_id)
     publisher = get_social_publisher()
+
+    user_creds = {}
+    if user:
+        user_creds = {
+            "linkedin_access_token": getattr(user, "linkedin_access_token", None),
+            "linkedin_author_urn": getattr(user, "linkedin_author_urn", None),
+            "meta_access_token": getattr(user, "meta_access_token", None),
+            "instagram_account_id": getattr(user, "instagram_account_id", None),
+            "facebook_page_id": getattr(user, "facebook_page_id", None),
+        }
+
     outcome = await publisher.dispatch_multi_channel(
         platforms=post.platforms,
         caption=post.caption,
         image_url=post.image_url,
         hashtags=post.hashtags,
+        user_credentials=user_creds,
     )
     post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
     updated = await repo.mark_published(schedule_id, platform_post_ids=post_ids)

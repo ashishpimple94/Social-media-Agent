@@ -83,6 +83,14 @@ class User(Base):
         server_default="0",
         nullable=False,
     )
+    # Social Media Authentication & Platform Tokens
+    linkedin_access_token: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    linkedin_author_urn: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    meta_access_token: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    instagram_account_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    facebook_page_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    connected_platforms: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
