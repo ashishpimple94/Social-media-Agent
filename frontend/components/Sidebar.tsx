@@ -4,6 +4,7 @@ import React from "react";
 import {
   LayoutDashboard,
   Wand2,
+  Calendar,
   BookOpen,
   Image as ImageIcon,
   Star,
@@ -22,6 +23,7 @@ import { isUserAdmin } from "../lib/api";
 export type ActiveNavTab =
   | "dashboard"
   | "create"
+  | "schedule"
   | "library"
   | "history"
   | "saved"
@@ -65,6 +67,12 @@ export function Sidebar({
         label: "Create Visual",
         icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
         badge: "8K AI",
+      },
+      {
+        id: "schedule",
+        label: "Post Scheduler",
+        icon: (active) => <Calendar size={18} color={active ? "#ea580c" : "#64748b"} />,
+        badge: "Auto",
       },
       {
         id: "library",
