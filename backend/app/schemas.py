@@ -338,3 +338,27 @@ class ScheduleListResponse(BaseModel):
     published_count: int = 0
 
 
+class SocialConnectRequest(BaseModel):
+    """Payload to connect or update social media platform credentials."""
+    platform: str = Field(..., description="Platform: linkedin, facebook, instagram")
+    access_token: str = Field(..., description="OAuth or Graph API access token")
+    author_urn: Optional[str] = Field(default=None, description="LinkedIn author URN e.g. urn:li:person:xyz or urn:li:organization:xyz")
+    account_id: Optional[str] = Field(default=None, description="Instagram business account ID or user ID")
+    page_id: Optional[str] = Field(default=None, description="Facebook page ID")
+
+
+class SocialPlatformStatus(BaseModel):
+    """Status details for a single social platform connection."""
+    connected: bool
+    platform: str
+    account_name: Optional[str] = None
+    account_id: Optional[str] = None
+    connected_at: Optional[datetime] = None
+
+
+class ConnectedPlatformsResponse(BaseModel):
+    """Summary of all connected social accounts for the user."""
+    platforms: dict[str, SocialPlatformStatus]
+
+
+

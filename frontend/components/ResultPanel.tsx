@@ -5,6 +5,8 @@ import { JobResponse } from "../lib/api";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import { BrandLogoWatermark, DEFAULT_LOGO_CONFIG, LogoConfig, sanitizeLogoConfig } from "./BrandLogo";
 import { ScheduleModal } from "./ScheduleModal";
+import { SocialConnectModal } from "./SocialConnectModal";
+import { apiSchedulePost } from "../lib/api";
 
 interface ResultPanelProps {
   job: JobResponse | null;
@@ -45,6 +47,9 @@ export function ResultPanel({
   const [editedHashtags, setEditedHashtags] = useState("");
   const [copiedVariationIndex, setCopiedVariationIndex] = useState<number | null>(null);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState<boolean>(false);
+  const [isSocialConnectOpen, setIsSocialConnectOpen] = useState<boolean>(false);
+  const [isInstantPublishing, setIsInstantPublishing] = useState<boolean>(false);
+  const [instantSuccess, setInstantSuccess] = useState<boolean>(false);
 
   React.useEffect(() => {
     const loadConfig = () => {
@@ -634,6 +639,55 @@ export function ResultPanel({
                 type="button"
                 className="btn-accent-sm"
                 style={{
+                  background: instantSuccess
+                    ? "#157a4b"
+                    : "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  fontWeight: 700,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 14px",
+                  borderRadius: 8,
+                  cursor: isInstantPublishing ? "not-allowed" : "pointer",
+                  boxShadow: "0 2px 8px rgba(37, 99, 235, 0.25)",
+                }}
+                disabled={isInstantPublishing}
+                onClick={async () => {
+                  if (!primaryImage) return;
+                  setIsInstantPublishing(true);
+                  try {
+                    await apiSchedulePost({
+                      job_id: job.id,
+                      image_url: primaryImage,
+                      platforms: ["instagram", "linkedin", "facebook"],
+                      caption: currentCaption,
+                      hashtags: currentHashtags,
+                      scheduled_at: new Date().toISOString(),
+                      auto_slot: false,
+                    });
+                    setInstantSuccess(true);
+                    setPublishedLocally(true);
+                    setTimeout(() => setInstantSuccess(false), 3000);
+                  } catch (e: any) {
+                    alert(e.message || "Failed to 1-Click publish. Please check accounts.");
+                  } finally {
+                    setIsInstantPublishing(false);
+                  }
+                }}
+              >
+                {isInstantPublishing
+                  ? "🚀 Publishing..."
+                  : instantSuccess
+                  ? "✓ Dispatched Live!"
+                  : "⚡ 1-Click Multi-Channel Post"}
+              </button>
+
+              <button
+                type="button"
+                className="btn-accent-sm"
+                style={{
                   background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
                   color: "#ffffff",
                   border: "none",
@@ -649,6 +703,22 @@ export function ResultPanel({
                 onClick={() => setIsScheduleModalOpen(true)}
               >
                 📅 Schedule / Auto-Post
+              </button>
+
+              <button
+                type="button"
+                className="btn-accent-sm"
+                style={{
+                  background: "#f1f5f9",
+                  color: "#334155",
+                  border: "1px solid #cbd5e1",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+                onClick={() => setIsSocialConnectOpen(true)}
+              >
+                🔗 Linked Accounts
               </button>
 
               <button
@@ -674,17 +744,6 @@ export function ResultPanel({
                 }}
               >
                 {autopilotApproved ? "✓ Approved for Autopilot Queue" : "👍 Approve for Autopilot Queue"}
-              </button>
-
-              <button
-                type="button"
-                className="btn-accent-sm"
-                onClick={() => {
-                  setPublishedLocally(true);
-                  alert("🚀 Post successfully staged & pushed to live social distribution!");
-                }}
-              >
-                {publishedLocally ? "✓ Published" : job.request.scheduled_at ? "📅 Confirm Schedule" : "🚀 Publish Now"}
               </button>
             </div>
           </div>
@@ -1383,6 +1442,12 @@ export function ResultPanel({
         imageUrl={primaryImage}
         defaultCaption={currentCaption}
         defaultHashtags={currentHashtags}
+      />
+
+      {/* Social Accounts Connection Modal */}
+      <SocialConnectModal
+        isOpen={isSocialConnectOpen}
+        onClose={() => setIsSocialConnectOpen(false)}
       />
     </div>
   );

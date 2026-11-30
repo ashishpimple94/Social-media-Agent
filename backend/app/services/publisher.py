@@ -159,29 +159,73 @@ class SocialMediaPublisher:
         caption: str,
         image_url: Optional[str] = None,
         hashtags: Optional[str] = None,
+        user_credentials: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
-        """Broadcast post across selected channels in parallel."""
+        """Broadcast post across selected channels in parallel using optional user credentials."""
         tasks = []
         platform_keys = []
+        user_creds = user_credentials or {}
 
         for p in platforms:
             p_clean = p.lower().strip()
             if p_clean == "linkedin":
-                tasks.append(self.publish_to_linkedin(caption=caption, image_url=image_url, hashtags=hashtags))
+                tasks.append(
+                    self.publish_to_linkedin(
+                        caption=caption,
+                        image_url=image_url,
+                        hashtags=hashtags,
+                        access_token=user_creds.get("linkedin_access_token"),
+                        author_urn=user_creds.get("linkedin_author_urn"),
+                    )
+                )
                 platform_keys.append("linkedin")
             elif p_clean == "instagram":
-                tasks.append(self.publish_to_instagram(caption=caption, image_url=image_url, hashtags=hashtags))
+                tasks.append(
+                    self.publish_to_instagram(
+                        caption=caption,
+                        image_url=image_url,
+                        hashtags=hashtags,
+                        instagram_account_id=user_creds.get("instagram_account_id"),
+                        access_token=user_creds.get("meta_access_token"),
+                    )
+                )
                 platform_keys.append("instagram")
             elif p_clean == "facebook":
-                tasks.append(self.publish_to_facebook(caption=caption, image_url=image_url, hashtags=hashtags))
+                tasks.append(
+                    self.publish_to_facebook(
+                        caption=caption,
+                        image_url=image_url,
+                        hashtags=hashtags,
+                        page_id=user_creds.get("facebook_page_id"),
+                        access_token=user_creds.get("meta_access_token"),
+                    )
+                )
                 platform_keys.append("facebook")
 
         if not tasks:
             # Default fallback: publish to all three
             tasks = [
-                self.publish_to_linkedin(caption=caption, image_url=image_url, hashtags=hashtags),
-                self.publish_to_instagram(caption=caption, image_url=image_url, hashtags=hashtags),
-                self.publish_to_facebook(caption=caption, image_url=image_url, hashtags=hashtags),
+                self.publish_to_linkedin(
+                    caption=caption,
+                    image_url=image_url,
+                    hashtags=hashtags,
+                    access_token=user_creds.get("linkedin_access_token"),
+                    author_urn=user_creds.get("linkedin_author_urn"),
+                ),
+                self.publish_to_instagram(
+                    caption=caption,
+                    image_url=image_url,
+                    hashtags=hashtags,
+                    instagram_account_id=user_creds.get("instagram_account_id"),
+                    access_token=user_creds.get("meta_access_token"),
+                ),
+                self.publish_to_facebook(
+                    caption=caption,
+                    image_url=image_url,
+                    hashtags=hashtags,
+                    page_id=user_creds.get("facebook_page_id"),
+                    access_token=user_creds.get("meta_access_token"),
+                ),
             ]
             platform_keys = ["linkedin", "instagram", "facebook"]
 

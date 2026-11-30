@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
-import { Calendar, Clock, Zap, Check, X, Sparkles, Send } from "./Icons";
-import { apiSchedulePost, JobResponse } from "../lib/api";
+import { Calendar, Clock, Zap, Check, X, Sparkles, Send, ShieldCheck } from "./Icons";
+import { apiSchedulePost, apiGetConnectedPlatforms, JobResponse, ConnectedPlatformsResponse } from "../lib/api";
+import { SocialConnectModal } from "./SocialConnectModal";
 
 interface ScheduleModalProps {
   isOpen: boolean;
@@ -45,6 +46,23 @@ export function ScheduleModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [publishImmediate, setPublishImmediate] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [socialStatus, setSocialStatus] = useState<ConnectedPlatformsResponse | null>(null);
+  const [isConnectModalOpen, setIsConnectModalOpen] = useState<boolean>(false);
+
+  const checkSocialAccounts = async () => {
+    try {
+      const res = await apiGetConnectedPlatforms();
+      setSocialStatus(res);
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      checkSocialAccounts();
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -207,9 +225,28 @@ export function ScheduleModal({
 
           {/* 1. Target Channels Selection */}
           <div style={{ marginBottom: 18 }}>
-            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#334155", marginBottom: 8 }}>
-              TARGET SOCIAL CHANNELS
-            </label>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155" }}>
+                TARGET SOCIAL CHANNELS
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsConnectModalOpen(true)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  fontSize: "0.74rem",
+                  color: "#ea580c",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <ShieldCheck size={14} /> Connect Accounts
+              </button>
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
               {/* Instagram */}
               <button
@@ -217,9 +254,10 @@ export function ScheduleModal({
                 onClick={() => togglePlatform("instagram")}
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 8,
+                  gap: 4,
                   padding: "10px 14px",
                   borderRadius: 12,
                   border: selectedPlatforms.includes("instagram") ? "2px solid #e1306c" : "1px solid #e2e8f0",
@@ -231,8 +269,13 @@ export function ScheduleModal({
                   transition: "all 0.15s ease",
                 }}
               >
-                <InstagramIcon size={16} />
-                <span>Instagram</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <InstagramIcon size={16} />
+                  <span>Instagram</span>
+                </div>
+                <span style={{ fontSize: "0.68rem", color: socialStatus?.platforms?.instagram?.connected ? "#16a34a" : "#94a3b8" }}>
+                  {socialStatus?.platforms?.instagram?.connected ? "● Connected" : "○ Not Linked"}
+                </span>
               </button>
 
               {/* LinkedIn */}
@@ -241,9 +284,10 @@ export function ScheduleModal({
                 onClick={() => togglePlatform("linkedin")}
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 8,
+                  gap: 4,
                   padding: "10px 14px",
                   borderRadius: 12,
                   border: selectedPlatforms.includes("linkedin") ? "2px solid #0077b5" : "1px solid #e2e8f0",
@@ -255,8 +299,13 @@ export function ScheduleModal({
                   transition: "all 0.15s ease",
                 }}
               >
-                <LinkedInIcon size={16} />
-                <span>LinkedIn</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <LinkedInIcon size={16} />
+                  <span>LinkedIn</span>
+                </div>
+                <span style={{ fontSize: "0.68rem", color: socialStatus?.platforms?.linkedin?.connected ? "#16a34a" : "#94a3b8" }}>
+                  {socialStatus?.platforms?.linkedin?.connected ? "● Connected" : "○ Not Linked"}
+                </span>
               </button>
 
               {/* Facebook */}
@@ -265,9 +314,10 @@ export function ScheduleModal({
                 onClick={() => togglePlatform("facebook")}
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 8,
+                  gap: 4,
                   padding: "10px 14px",
                   borderRadius: 12,
                   border: selectedPlatforms.includes("facebook") ? "2px solid #1877f2" : "1px solid #e2e8f0",
@@ -279,8 +329,13 @@ export function ScheduleModal({
                   transition: "all 0.15s ease",
                 }}
               >
-                <FacebookIcon size={16} />
-                <span>Facebook</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <FacebookIcon size={16} />
+                  <span>Facebook</span>
+                </div>
+                <span style={{ fontSize: "0.68rem", color: socialStatus?.platforms?.facebook?.connected ? "#16a34a" : "#94a3b8" }}>
+                  {socialStatus?.platforms?.facebook?.connected ? "● Connected" : "○ Not Linked"}
+                </span>
               </button>
             </div>
           </div>
@@ -452,6 +507,15 @@ export function ScheduleModal({
           </div>
         </form>
       </div>
+
+      <SocialConnectModal
+        isOpen={isConnectModalOpen}
+        onClose={() => {
+          setIsConnectModalOpen(false);
+          checkSocialAccounts();
+        }}
+        onUpdate={checkSocialAccounts}
+      />
     </div>
   );
 }
