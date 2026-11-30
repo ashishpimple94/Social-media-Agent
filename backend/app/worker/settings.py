@@ -2,6 +2,7 @@ import gc
 import logging
 from typing import Any
 from arq.connections import RedisSettings
+from arq.cron import cron
 
 from app.core.config import get_settings
 from app.core.redis import close_redis, get_redis_client
@@ -9,7 +10,7 @@ from app.db.session import close_engine, get_session_factory
 from app.ml.factory import build_generator
 from app.services.cache import GenerationCache
 from app.services.storage import get_storage
-from app.worker.tasks import generate_image
+from app.worker.tasks import generate_image, check_and_publish_due_posts
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,8 @@ class WorkerSettings:
     """Configuration class consumed by the ARQ CLI/runner."""
 
     settings = get_settings()
-    functions = [generate_image]
+    functions = [generate_image, check_and_publish_due_posts]
+    cron_jobs = [cron(check_and_publish_due_posts, minute=None, second={0, 30})]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(settings.REDIS_URL)

@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Job, User
+from app.db.models import Job, User, ScheduledPost
 from app.schemas import GenerationRequest, JobStatus
 
 
@@ -285,3 +285,137 @@ class JobRepository:
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
         return items, total
+
+
+class ScheduleRepository:
+    """Repository encapsulating all database interactions for ScheduledPost entities."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self,
+        user_id: Optional[UUID],
+        job_id: Optional[UUID],
+        image_url: Optional[str],
+        platforms: list[str],
+        caption: str,
+        hashtags: Optional[str],
+        scheduled_at: datetime,
+    ) -> ScheduledPost:
+        """Create and persist a new scheduled post."""
+        post = ScheduledPost(
+            user_id=user_id,
+            job_id=job_id,
+            image_url=image_url,
+            platforms=platforms or ["instagram", "linkedin", "facebook"],
+            caption=caption,
+            hashtags=hashtags,
+            scheduled_at=scheduled_at,
+            status="scheduled",
+            platform_post_ids={},
+        )
+        self.session.add(post)
+        await self.session.commit()
+        await self.session.refresh(post)
+        return post
+
+    async def get(self, schedule_id: UUID) -> Optional[ScheduledPost]:
+        """Fetch scheduled post by unique ID."""
+        stmt = select(ScheduledPost).where(ScheduledPost.id == schedule_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_user_schedules(
+        self,
+        user_id: Optional[UUID] = None,
+        status: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[ScheduledPost], int]:
+        """List scheduled posts with counts."""
+        count_stmt = select(func.count(ScheduledPost.id))
+        stmt = select(ScheduledPost).order_by(ScheduledPost.scheduled_at.asc())
+
+        if user_id is not None:
+            count_stmt = count_stmt.where(ScheduledPost.user_id == user_id)
+            stmt = stmt.where(ScheduledPost.user_id == user_id)
+
+        if status:
+            count_stmt = count_stmt.where(ScheduledPost.status == status)
+            stmt = stmt.where(ScheduledPost.status == status)
+
+        total = (await self.session.execute(count_stmt)).scalar_one()
+
+        stmt = stmt.limit(limit).offset(offset)
+        result = await self.session.execute(stmt)
+        items = list(result.scalars().all())
+        return items, total
+
+    async def get_due_posts(self, as_of: Optional[datetime] = None) -> list[ScheduledPost]:
+        """Fetch all posts scheduled on or before `as_of` that are ready to publish."""
+        now = as_of or datetime.now(timezone.utc)
+        stmt = (
+            select(ScheduledPost)
+            .where(ScheduledPost.status == "scheduled")
+            .where(ScheduledPost.scheduled_at <= now)
+            .order_by(ScheduledPost.scheduled_at.asc())
+            .limit(20)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def mark_publishing(self, schedule_id: UUID) -> Optional[ScheduledPost]:
+        """Set post status to publishing."""
+        post = await self.get(schedule_id)
+        if not post:
+            return None
+        post.status = "publishing"
+        await self.session.commit()
+        await self.session.refresh(post)
+        return post
+
+    async def mark_published(
+        self,
+        schedule_id: UUID,
+        platform_post_ids: dict[str, str],
+    ) -> Optional[ScheduledPost]:
+        """Mark post as published with platform response IDs."""
+        post = await self.get(schedule_id)
+        if not post:
+            return None
+        post.status = "published"
+        post.published_at = datetime.now(timezone.utc)
+        post.platform_post_ids = platform_post_ids
+        await self.session.commit()
+        await self.session.refresh(post)
+        return post
+
+    async def mark_failed(
+        self,
+        schedule_id: UUID,
+        error_message: str,
+    ) -> Optional[ScheduledPost]:
+        """Mark post publication as failed."""
+        post = await self.get(schedule_id)
+        if not post:
+            return None
+        post.status = "failed"
+        post.error_message = error_message
+        await self.session.commit()
+        await self.session.refresh(post)
+        return post
+
+    async def cancel(self, schedule_id: UUID, user_id: Optional[UUID] = None) -> bool:
+        """Cancel a pending scheduled post."""
+        post = await self.get(schedule_id)
+        if not post:
+            return False
+        if user_id and post.user_id != user_id:
+            return False
+        if post.status != "scheduled":
+            return False
+        post.status = "cancelled"
+        await self.session.commit()
+        return True
+
