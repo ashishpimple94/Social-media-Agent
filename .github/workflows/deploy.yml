@@ -239,26 +239,29 @@ jobs:
             --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "None")
           
           if [ "$SSM_PING" = "Online" ]; then
-            echo "Instance is Online in SSM! Dispatching automated container deployment..."
+            echo "Instance is Online in SSM! Generating fresh ECR auth token..."
+            ECR_AUTH_TOKEN=$(aws ecr get-login-password --region ${{ env.AWS_REGION }})
+            ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+            echo "Dispatching automated container deployment to EC2..."
             COMMAND_ID=$(aws ssm send-command \
               --instance-ids "${{ env.EC2_INSTANCE_ID }}" \
               --document-name "AWS-RunShellScript" \
-              --parameters commands='[
-                "set -e",
-                "export HOME=/root",
-                "echo '\''Logging into Amazon ECR...'\'",
-                "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin $(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com",
-                "mkdir -p /opt/postpulse",
-                "cd /opt/postpulse",
-                "git config --global --add safe.directory /opt/postpulse || true",
-                "if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git fetch origin main && git reset --hard origin/main; fi",
-                "if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi",
-                "docker compose pull || true",
-                "docker compose up -d --remove-orphans",
-                "docker restart genai_caddy || docker compose restart caddy || true",
-                "docker logs --tail=25 genai_caddy || true",
-                "echo '\''Deployment completed successfully!'\''"
-              ]' \
+              --parameters commands="[
+                \"set -e\",
+                \"export HOME=/root\",
+                \"echo 'Logging into Amazon ECR...'\",
+                \"echo '${ECR_AUTH_TOKEN}' | docker login --username AWS --password-stdin ${ACCOUNT_ID}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com\",
+                \"mkdir -p /opt/postpulse\",
+                \"cd /opt/postpulse\",
+                \"git config --global --add safe.directory /opt/postpulse || true\",
+                \"if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git fetch origin main && git reset --hard origin/main; fi\",
+                \"if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi\",
+                \"docker compose pull || true\",
+                \"docker compose up -d --remove-orphans\",
+                \"docker restart genai_caddy || docker compose restart caddy || true\",
+                \"docker logs --tail=25 genai_caddy || true\",
+                \"echo 'Deployment completed successfully!'\"
+              ]" \
               --query "Command.CommandId" \
               --output text \
               --region ${{ env.AWS_REGION }})
