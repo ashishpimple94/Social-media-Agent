@@ -49,6 +49,18 @@ export function ScheduleModal({
   const [socialStatus, setSocialStatus] = useState<ConnectedPlatformsResponse | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState<boolean>(false);
 
+  const [selectedImage, setSelectedImage] = useState<string>(
+    imageUrl || (job?.image_urls && job.image_urls[0]) || ""
+  );
+
+  useEffect(() => {
+    if (imageUrl) {
+      setSelectedImage(imageUrl);
+    } else if (job?.image_urls && job.image_urls.length > 0) {
+      setSelectedImage(job.image_urls[0]);
+    }
+  }, [imageUrl, job]);
+
   const checkSocialAccounts = async () => {
     try {
       const res = await apiGetConnectedPlatforms();
@@ -92,7 +104,7 @@ export function ScheduleModal({
 
       await apiSchedulePost({
         job_id: job?.id,
-        image_url: resolvedImage,
+        image_url: selectedImage || resolvedImage,
         platforms: selectedPlatforms,
         caption: caption.trim(),
         hashtags: hashtags.trim(),
@@ -340,9 +352,68 @@ export function ScheduleModal({
             </div>
           </div>
 
-          {/* 2. Media Preview & Caption Box */}
-          <div style={{ display: "grid", gridTemplateColumns: resolvedImage ? "90px 1fr" : "1fr", gap: 14, marginBottom: 18 }}>
-            {resolvedImage && (
+          {/* 2. Visual Selector (if multiple images generated) */}
+          {job?.image_urls && job.image_urls.length > 1 && (
+            <div style={{ marginBottom: 18 }}>
+              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                SELECT VISUAL TO PUBLISH ({job.image_urls.length} Generated)
+              </label>
+              <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4 }}>
+                {job.image_urls.map((url, idx) => {
+                  const isSelected = selectedImage === url;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedImage(url)}
+                      style={{
+                        padding: 0,
+                        border: isSelected ? "3px solid #ea580c" : "2px solid #e2e8f0",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        width: 72,
+                        height: 72,
+                        cursor: "pointer",
+                        position: "relative",
+                        flexShrink: 0,
+                        background: "#0f172a",
+                      }}
+                    >
+                      <img
+                        src={url}
+                        alt={`Variation ${idx + 1}`}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                      {isSelected && (
+                        <div
+                          style={{
+                            position: "absolute",
+                            bottom: 2,
+                            right: 2,
+                            background: "#ea580c",
+                            color: "#fff",
+                            borderRadius: "50%",
+                            width: 18,
+                            height: 18,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "0.65rem",
+                          }}
+                        >
+                          ✓
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 3. Media Preview & Caption Box */}
+          <div style={{ display: "grid", gridTemplateColumns: (selectedImage || resolvedImage) ? "90px 1fr" : "1fr", gap: 14, marginBottom: 18 }}>
+            {(selectedImage || resolvedImage) && (
               <div
                 style={{
                   width: 90,
@@ -355,7 +426,7 @@ export function ScheduleModal({
                 }}
               >
                 <img
-                  src={resolvedImage}
+                  src={selectedImage || resolvedImage}
                   alt="Post preview"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
