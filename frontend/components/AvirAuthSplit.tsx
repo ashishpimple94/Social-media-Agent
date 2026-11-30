@@ -145,14 +145,14 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     linkedin: {
       headline:
         "We're expanding our Autonomous AI Core Team in Bangalore! We are hiring Senior AI Engineers & Research Scientists to build multi-agent generative systems.",
-      image: "/images/hiring_ai_engineer.jpg",
+      image: "/Hiring_AI_Engineer_in_Bengaluru_.png",
       reactions: "895",
       comments: "112",
     },
     instagram: {
       overlayTag: "WE ARE HIRING",
       overlayTitle: "Senior AI Engineer • Bangalore",
-      image: "/images/hiring_ai_engineer.jpg",
+      image: "/Hiring_AI_Engineer_in_Bengaluru_.png",
       author: "zorvyn.careers",
       caption:
         "Ready to build the future of agentic AI? We are hiring Senior AI Engineers in Bangalore. Work with SOTA diffusion models, autonomous swarms, and massive scale.",
@@ -162,7 +162,7 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
     facebook: {
       headline:
         "Join the team shaping autonomous social media intelligence. Our Bangalore R&D center is hiring top-tier AI Engineers and Research Scientists.",
-      image: "/images/hiring_ai_engineer.jpg",
+      image: "/Hiring_AI_Engineer_in_Bengaluru_.png",
       cta: "Apply for Role",
       reactions: "1.2K",
       shares: "88",
