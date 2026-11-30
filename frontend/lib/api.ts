@@ -723,3 +723,134 @@ export function isUserAdmin(user: User | null | undefined): boolean {
   if (!user) return false;
   return user.role === "admin";
 }
+
+// ============================================================================
+// AUTOMATED SCHEDULING & MULTI-CHANNEL DISPATCH APIS
+// ============================================================================
+
+export interface ScheduledPost {
+  id: string;
+  user_id?: string;
+  job_id?: string;
+  image_url?: string;
+  platforms: string[];
+  caption: string;
+  hashtags?: string;
+  scheduled_at: string;
+  status: "scheduled" | "publishing" | "published" | "failed" | "cancelled";
+  published_at?: string;
+  platform_post_ids?: Record<string, string>;
+  error_message?: string;
+  created_at: string;
+}
+
+export interface ScheduleListResponse {
+  items: ScheduledPost[];
+  total: number;
+  scheduled_count: number;
+  published_count: number;
+}
+
+export interface CreateSchedulePayload {
+  job_id?: string;
+  image_url?: string;
+  platforms: string[];
+  caption: string;
+  hashtags?: string;
+  scheduled_at: string;
+  auto_slot?: boolean;
+  campaign_name?: string;
+}
+
+export async function apiSchedulePost(data: CreateSchedulePayload): Promise<ScheduledPost> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/schedules`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    let err = "Failed to schedule post";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiListSchedules(status?: string): Promise<ScheduleListResponse> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const baseUrl = getBaseUrl();
+  const origin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+  const url = new URL(`${origin}/api/v1/schedules`);
+  if (status) url.searchParams.append("status", status);
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    let err = "Failed to fetch scheduled posts";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiPublishScheduleNow(scheduleId: string): Promise<ScheduledPost> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/schedules/${scheduleId}/publish-now`, {
+    method: "POST",
+    headers,
+  });
+
+  if (!response.ok) {
+    let err = "Failed to trigger immediate publish";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+
+  return response.json();
+}
+
+export async function apiCancelSchedule(scheduleId: string): Promise<void> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/schedules/${scheduleId}`, {
+    method: "DELETE",
+    headers,
+  });
+
+  if (!response.ok) {
+    let err = "Failed to cancel scheduled post";
+    try {
+      const errData = await response.json();
+      if (errData.detail) err = errData.detail;
+    } catch {}
+    throw new ApiError(err, response.status);
+  }
+}
+

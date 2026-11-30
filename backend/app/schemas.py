@@ -1,4 +1,5 @@
 import re
+import uuid
 from datetime import datetime
 from enum import Enum
 from typing import Optional
@@ -278,4 +279,62 @@ class BrandProfileResponse(BaseModel):
     products_count: int = 0
     status: str = "success"
     scanned_live: bool = False
+
+
+# ============================================================================
+# SOCIAL MEDIA POST SCHEDULING & AUTOMATIONS
+# ============================================================================
+
+class ScheduleStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    PUBLISHING = "publishing"
+    PUBLISHED = "published"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class SocialPlatform(str, Enum):
+    LINKEDIN = "linkedin"
+    INSTAGRAM = "instagram"
+    FACEBOOK = "facebook"
+    X = "x"
+    TELEGRAM = "telegram"
+
+
+class CreateScheduleRequest(BaseModel):
+    """Payload to schedule an automated social media post."""
+    job_id: Optional[uuid.UUID] = Field(default=None, description="Optional associated generation Job ID")
+    image_url: Optional[str] = Field(default=None, description="Direct URL of the image to post")
+    platforms: list[str] = Field(default=["instagram", "linkedin", "facebook"], description="Target platforms to publish to")
+    caption: str = Field(..., description="Post caption or headline copy")
+    hashtags: Optional[str] = Field(default=None, description="Hashtags string, e.g. #AI #GenAI #Tech")
+    scheduled_at: datetime = Field(..., description="Target UTC datetime when the post should be published automatically")
+    auto_slot: bool = Field(default=False, description="Automatically snap to AI peak engagement time")
+    campaign_name: Optional[str] = Field(default=None, description="Optional marketing campaign tag")
+
+
+class ScheduledPostResponse(BaseModel):
+    """Public representation of a scheduled post."""
+    id: uuid.UUID
+    user_id: Optional[uuid.UUID] = None
+    job_id: Optional[uuid.UUID] = None
+    image_url: Optional[str] = None
+    platforms: list[str]
+    caption: str
+    hashtags: Optional[str] = None
+    scheduled_at: datetime
+    status: ScheduleStatus
+    published_at: Optional[datetime] = None
+    platform_post_ids: dict[str, str] = Field(default_factory=dict)
+    error_message: Optional[str] = None
+    created_at: datetime
+
+
+class ScheduleListResponse(BaseModel):
+    """List of upcoming & historical scheduled posts."""
+    items: list[ScheduledPostResponse]
+    total: int
+    scheduled_count: int = 0
+    published_count: int = 0
+
 

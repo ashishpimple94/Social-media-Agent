@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { JobResponse } from "../lib/api";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import { BrandLogoWatermark, DEFAULT_LOGO_CONFIG, LogoConfig, sanitizeLogoConfig } from "./BrandLogo";
+import { ScheduleModal } from "./ScheduleModal";
 
 interface ResultPanelProps {
   job: JobResponse | null;
@@ -43,6 +44,7 @@ export function ResultPanel({
   const [editedCaption, setEditedCaption] = useState("");
   const [editedHashtags, setEditedHashtags] = useState("");
   const [copiedVariationIndex, setCopiedVariationIndex] = useState<number | null>(null);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState<boolean>(false);
 
   React.useEffect(() => {
     const loadConfig = () => {
@@ -627,7 +629,28 @@ export function ResultPanel({
               </a>
             </div>
 
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn-accent-sm"
+                style={{
+                  background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  fontWeight: 700,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 14px",
+                  borderRadius: 8,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(234, 88, 12, 0.25)",
+                }}
+                onClick={() => setIsScheduleModalOpen(true)}
+              >
+                📅 Schedule / Auto-Post
+              </button>
+
               <button
                 type="button"
                 className="btn-accent-sm"
@@ -1352,6 +1375,15 @@ export function ResultPanel({
           </div>
         </div>
       )}
+      {/* Autonomous Post Scheduling Modal */}
+      <ScheduleModal
+        isOpen={isScheduleModalOpen}
+        onClose={() => setIsScheduleModalOpen(false)}
+        job={job}
+        imageUrl={primaryImage}
+        defaultCaption={currentCaption}
+        defaultHashtags={currentHashtags}
+      />
     </div>
   );
 }

@@ -124,3 +124,51 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             error_msg = f"{type(exc).__name__}: {str(exc)}"
             logger.exception(f"Inference error during job {job_uuid}: {error_msg}")
             await repo.mark_failed(job_uuid, error_msg)
+
+
+async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
+    """Periodic & on-demand task to scan and publish due social media posts across channels.
+
+    Finds all ScheduledPost entities where scheduled_at <= now and status == 'scheduled'.
+    Dispatches to LinkedIn, Instagram, and Facebook in parallel.
+    """
+    session_factory = ctx.get("session_factory")
+    if not session_factory:
+        logger.warning("No session_factory in worker context. Skipping scheduled post sweep.")
+        return 0
+
+    from app.db.repository import ScheduleRepository
+    from app.services.publisher import get_social_publisher
+
+    publisher = get_social_publisher()
+    published_count = 0
+
+    async with session_factory() as session:
+        repo = ScheduleRepository(session)
+        due_posts = await repo.get_due_posts()
+
+        if not due_posts:
+            return 0
+
+        logger.info(f"Found {len(due_posts)} scheduled post(s) ready for automatic publishing.")
+
+        for post in due_posts:
+            try:
+                await repo.mark_publishing(post.id)
+                outcome = await publisher.dispatch_multi_channel(
+                    platforms=post.platforms,
+                    caption=post.caption,
+                    image_url=post.image_url,
+                    hashtags=post.hashtags,
+                )
+                post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
+                await repo.mark_published(post.id, platform_post_ids=post_ids)
+                published_count += 1
+                logger.info(f"Successfully auto-published post {post.id} to {post.platforms}: {post_ids}")
+            except Exception as e:
+                err = f"Failed to publish scheduled post {post.id}: {str(e)}"
+                logger.error(err)
+                await repo.mark_failed(post.id, error_message=err)
+
+    return published_count
+

@@ -17,7 +17,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from app.schemas import GenerationRequest, JobResponse, JobStatus, UserResponse
+from app.schemas import (
+    GenerationRequest,
+    JobResponse,
+    JobStatus,
+    UserResponse,
+    ScheduledPostResponse,
+    ScheduleStatus,
+)
 
 
 class Base(DeclarativeBase):
@@ -249,3 +256,92 @@ class Job(Base):
             created_at=self.created_at,
             finished_at=self.finished_at,
         )
+
+
+class ScheduledPost(Base):
+    """Database model for automated scheduled social media posts."""
+
+    __tablename__ = "scheduled_posts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    job_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("jobs.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    platforms: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        default=lambda: ["instagram", "linkedin", "facebook"],
+        nullable=False,
+    )
+    caption: Mapped[str] = mapped_column(Text, nullable=False)
+    hashtags: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    scheduled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="scheduled",
+        nullable=False,
+        index=True,
+    )
+    published_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    platform_post_ids: Mapped[dict] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        default=dict,
+        nullable=False,
+    )
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    user: Mapped[Optional[User]] = relationship("User")
+    job: Mapped[Optional[Job]] = relationship("Job")
+
+    def to_response(self) -> ScheduledPostResponse:
+        """Convert ORM model to public ScheduledPostResponse schema."""
+        status_str = self.status if isinstance(self.status, str) else str(self.status)
+        try:
+            status_enum = ScheduleStatus(status_str.lower())
+        except Exception:
+            status_enum = ScheduleStatus.SCHEDULED
+
+        platform_list = self.platforms if isinstance(self.platforms, list) else ["instagram", "linkedin", "facebook"]
+        post_ids = self.platform_post_ids if isinstance(self.platform_post_ids, dict) else {}
+
+        return ScheduledPostResponse(
+            id=self.id if isinstance(self.id, uuid.UUID) else uuid.UUID(str(self.id)),
+            user_id=self.user_id if isinstance(self.user_id, uuid.UUID) else (uuid.UUID(str(self.user_id)) if self.user_id else None),
+            job_id=self.job_id if isinstance(self.job_id, uuid.UUID) else (uuid.UUID(str(self.job_id)) if self.job_id else None),
+            image_url=self.image_url,
+            platforms=platform_list,
+            caption=self.caption,
+            hashtags=self.hashtags,
+            scheduled_at=self.scheduled_at,
+            status=status_enum,
+            published_at=self.published_at,
+            platform_post_ids=post_ids,
+            error_message=self.error_message,
+            created_at=self.created_at,
+        )
+
