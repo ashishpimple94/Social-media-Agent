@@ -55,51 +55,51 @@ export function Sidebar({
     icon: (active: boolean) => React.ReactNode;
     badge?: string;
   }[] = [
-    {
-      id: "dashboard",
-      label: "Overview",
-      icon: (active) => <LayoutDashboard size={18} color={active ? "#ea580c" : "#64748b"} />,
-    },
-    {
-      id: "create",
-      label: "Create Visual",
-      icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
-      badge: "8K AI",
-    },
-    {
-      id: "library",
-      label: "Prompt Library",
-      icon: (active) => <BookOpen size={18} color={active ? "#ea580c" : "#64748b"} />,
-      badge: "70+",
-    },
-    {
-      id: "history",
-      label: "My Generations",
-      icon: (active) => <ImageIcon size={18} color={active ? "#ea580c" : "#64748b"} />,
-    },
-    {
-      id: "saved",
-      label: "Saved Favorites",
-      icon: (active) => <Star size={18} color={active ? "#ea580c" : "#64748b"} />,
-      badge: savedCount > 0 ? String(savedCount) : undefined,
-    },
-    {
-      id: "templates",
-      label: "Templates",
-      icon: (active) => <LayoutTemplate size={18} color={active ? "#ea580c" : "#64748b"} />,
-    },
-    {
-      id: "brandkit",
-      label: "Brand Kit",
-      icon: (active) => <Tag size={18} color={active ? "#ea580c" : "#64748b"} />,
-    },
-    {
-      id: "settings",
-      label: "Settings & API",
-      icon: (active) => <Settings size={18} color={active ? "#ea580c" : "#64748b"} />,
-    },
-    ...(isUserAdmin(user)
-      ? [
+      {
+        id: "dashboard",
+        label: "Overview",
+        icon: (active) => <LayoutDashboard size={18} color={active ? "#ea580c" : "#64748b"} />,
+      },
+      {
+        id: "create",
+        label: "Create Visual",
+        icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
+        badge: "8K AI",
+      },
+      {
+        id: "library",
+        label: "Prompt Library",
+        icon: (active) => <BookOpen size={18} color={active ? "#ea580c" : "#64748b"} />,
+        badge: "70+",
+      },
+      {
+        id: "history",
+        label: "My Generations",
+        icon: (active) => <ImageIcon size={18} color={active ? "#ea580c" : "#64748b"} />,
+      },
+      {
+        id: "saved",
+        label: "Saved Favorites",
+        icon: (active) => <Star size={18} color={active ? "#ea580c" : "#64748b"} />,
+        badge: savedCount > 0 ? String(savedCount) : undefined,
+      },
+      {
+        id: "templates",
+        label: "Templates",
+        icon: (active) => <LayoutTemplate size={18} color={active ? "#ea580c" : "#64748b"} />,
+      },
+      {
+        id: "brandkit",
+        label: "Brand Kit",
+        icon: (active) => <Tag size={18} color={active ? "#ea580c" : "#64748b"} />,
+      },
+      {
+        id: "settings",
+        label: "Settings & API",
+        icon: (active) => <Settings size={18} color={active ? "#ea580c" : "#64748b"} />,
+      },
+      ...(isUserAdmin(user)
+        ? [
           {
             id: "admin" as ActiveNavTab,
             label: "Enterprise Admin",
@@ -109,8 +109,8 @@ export function Sidebar({
             badge: "Admin",
           },
         ]
-      : []),
-  ];
+        : []),
+    ];
 
   return (
     <aside
