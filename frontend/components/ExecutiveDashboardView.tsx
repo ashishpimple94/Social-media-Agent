@@ -23,6 +23,7 @@ import {
 import { JobResponse } from "../lib/api";
 import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { loadSavedImages } from "../lib/favoritesStorage";
+import { DashboardSocialManager } from "./DashboardSocialManager";
 
 interface ExecutiveDashboardViewProps {
   historyJobs: JobResponse[];
@@ -161,6 +162,12 @@ export function ExecutiveDashboardView({
           </div>
         ))}
       </div>
+
+      {/* 2.5 Static Dashboard Social Channels & Autopilot Dispatcher */}
+      <DashboardSocialManager
+        onNavigateSchedule={() => onNavigateTab("schedule")}
+        onNavigateCreate={() => onNavigateTab("create")}
+      />
 
       {/* 3. Quick Launchpad Grid */}
       <div className="section-header-row" style={{ marginTop: 24, marginBottom: 14 }}>
