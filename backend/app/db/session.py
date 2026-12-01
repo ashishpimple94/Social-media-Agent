@@ -56,7 +56,7 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
     """Ensure database tables exist, falling back to SQLite if PostgreSQL is unreachable."""
     global _engine, _session_factory
     eng = engine or get_engine()
-    from app.db.models import Base
+    from app.db.models import Base  # noqa: deferred to avoid circular import
 
     # Test connectivity with short timeout
     try:
@@ -68,8 +68,17 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
                 f"PostgreSQL connection to {eng.url} failed ({exc}). "
                 "Falling back automatically to local SQLite database (postpulse.db)."
             )
+            # Close the broken engine AND update the globals so get_session uses SQLite
             await close_engine()
             eng = get_engine("sqlite+aiosqlite:///./postpulse.db")
+            _engine = eng
+            _session_factory = async_sessionmaker(
+                bind=eng,
+                class_=AsyncSession,
+                autoflush=False,
+                autocommit=False,
+                expire_on_commit=False,
+            )
         else:
             raise exc
 
@@ -77,51 +86,27 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-        # Safe migration for new classification columns in existing tables
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'admin'"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN tier VARCHAR(50) DEFAULT 'enterprise'"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN tokens_total INTEGER DEFAULT 2000"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN tokens_used INTEGER DEFAULT 0"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN linkedin_access_token VARCHAR(1000)"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN linkedin_author_urn VARCHAR(255)"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN meta_access_token VARCHAR(1000)"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN instagram_account_id VARCHAR(255)"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN facebook_page_id VARCHAR(255)"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN connected_platforms JSON DEFAULT '{}'"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE jobs ADD COLUMN campaign_metadata TEXT DEFAULT '{}'"))
-        except Exception:
-            pass
+        # Safe migration for new columns in existing tables
+        for stmt in [
+            "ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'admin'",
+            "ALTER TABLE users ADD COLUMN tier VARCHAR(50) DEFAULT 'enterprise'",
+            "ALTER TABLE users ADD COLUMN tokens_total INTEGER DEFAULT 2000",
+            "ALTER TABLE users ADD COLUMN tokens_used INTEGER DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN linkedin_access_token VARCHAR(1000)",
+            "ALTER TABLE users ADD COLUMN linkedin_author_urn VARCHAR(255)",
+            "ALTER TABLE users ADD COLUMN meta_access_token VARCHAR(1000)",
+            "ALTER TABLE users ADD COLUMN instagram_account_id VARCHAR(255)",
+            "ALTER TABLE users ADD COLUMN facebook_page_id VARCHAR(255)",
+            "ALTER TABLE users ADD COLUMN connected_platforms JSON DEFAULT '{}'",
+            "ALTER TABLE jobs ADD COLUMN campaign_metadata TEXT DEFAULT '{}'",
+            "ALTER TABLE jobs ADD COLUMN enhanced_prompt TEXT",
+            "ALTER TABLE jobs ADD COLUMN started_at TIMESTAMP WITH TIME ZONE",
+            "ALTER TABLE jobs ADD COLUMN finished_at TIMESTAMP WITH TIME ZONE",
+        ]:
+            try:
+                await conn.execute(text(stmt))
+            except Exception:
+                pass
 
     logger.info(f"Database schema initialized successfully using: {eng.url.drivername}")
 

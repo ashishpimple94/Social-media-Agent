@@ -1,8 +1,10 @@
 import logging
+import traceback
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.auth_routes import auth_router
@@ -99,6 +101,16 @@ def create_app() -> FastAPI:
     app.include_router(social_router, prefix="/api/v1")
     app.include_router(stream_router, prefix="/api/v1")
     app.include_router(metrics_router, prefix="/api/v1")
+
+    # Global 500 handler — always returns JSON with detail so errors are visible
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        tb = traceback.format_exc()
+        logger.error(f"Unhandled exception on {request.method} {request.url}: {tb}")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"{type(exc).__name__}: {str(exc)}", "path": str(request.url.path)},
+        )
 
     return app
 
