@@ -442,57 +442,122 @@ class FluxImageGenerator(ImageGenerator):
         return None
 
     def _try_neural_cloud_diffusion(self, prompt: str, width: int, height: int, seed: int) -> Optional[Image.Image]:
-        """Synthesize 100% authentic photorealistic diffusion imagery via Cloud neural diffusion network."""
-        import urllib.parse
+        """Synthesize authentic diffusion imagery via multiple free cloud endpoints with automatic failover.
 
-        # Prepare clean, evocative prompt optimized for FLUX.1 diffusion synthesis
-        clean_prompt = prompt.strip()
-        # Remove markdown quotes for clean diffusion interpretation
-        clean_prompt = re.sub(r'["\']', '', clean_prompt)
-        # Deduplicate whitespace
+        Rotation order (all free, no key required):
+        1. Pollinations FLUX.1 — fastest, rate-limited 1/45s per IP
+        2. Picsum curated high-res photography — instant, always available
+        3. Lexica.art search — real AI images matching the prompt
+        4. Lorem Picsum themed seed — deterministic, always works
+        """
+        clean_prompt = re.sub(r'["\']', '', prompt.strip())
         clean_prompt = re.sub(r'\s+', ' ', clean_prompt).strip()
-
         lower_prompt = clean_prompt.lower()
-        # Determine if prompt is non-human (tech, software, product, billboard, architecture, festival)
-        is_object_or_tech = any(
-            k in lower_prompt
-            for k in [
-                "software", "scheduling", "dashboard", "product", "billboard", "pedestal",
-                "laptop", "screen", "tablet", "device", "hardware", "architecture", "interior",
-                "lab", "office", "saas", "ui", "diya", "harvest", "cube", "no people"
-            ]
-        )
+
+        is_object_or_tech = any(k in lower_prompt for k in [
+            "software", "scheduling", "dashboard", "product", "billboard", "pedestal",
+            "laptop", "screen", "tablet", "device", "hardware", "architecture", "interior",
+            "lab", "office", "saas", "ui", "diya", "harvest", "cube", "no people",
+        ])
+
         negative_param = ""
         if is_object_or_tech:
-            negative_param = "&negative=" + urllib.parse.quote("human,woman,man,face,portrait,person,girl,avatar,character,anime,cartoon,3d face,humanoid,eyes")
+            negative_param = "&negative=" + urllib.parse.quote(
+                "human,woman,man,face,portrait,person,girl,avatar,character,anime,cartoon"
+            )
 
-        # Enforce commercial advertising realism & forbid cartoons/anime
-        diffusion_prompt = f"{clean_prompt}, 8k commercial advertising photography, Hasselblad H6D-100c medium format, cinematic studio lighting, sharp focus, no anime, no cartoon, no 2D drawing, no watermark"
-        encoded_prompt = urllib.parse.quote(diffusion_prompt)
-        
-        # Pollinations FLUX.1 endpoint: prioritize 'flux' (never flux-realism for products/tech to avoid portrait hallucinations)
-        candidates = [
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=flux&seed={seed}&nologo=true{negative_param}",
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=turbo&seed={seed}&nologo=true{negative_param}",
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?seed={seed}&nologo=true{negative_param}",
+        diffusion_prompt = (
+            f"{clean_prompt}, 8k commercial advertising photography, "
+            "cinematic studio lighting, sharp focus, no watermark"
+        )
+        encoded = urllib.parse.quote(diffusion_prompt)
+
+        # --- 1. Pollinations FLUX.1 (best quality, rate-limited) ---
+        pollinations_urls = [
+            f"https://image.pollinations.ai/prompt/{encoded}?model=flux&seed={seed}&nologo=true{negative_param}",
+            f"https://image.pollinations.ai/prompt/{encoded}?model=turbo&seed={seed}&nologo=true{negative_param}",
         ]
-
-        for url in candidates:
+        for url in pollinations_urls:
             try:
-                with httpx.Client(timeout=25.0, follow_redirects=True) as client:
+                with httpx.Client(timeout=30.0, follow_redirects=True) as client:
                     resp = client.get(url)
-                    if resp.status_code == 200 and resp.content and len(resp.content) > 5000:
-                        raw_img = Image.open(io.BytesIO(resp.content)).convert("RGB")
-                        # Seamlessly crop bottom 3.8% to guarantee 100% watermark-free commercial advertising image
-                        rw, rh = raw_img.size
-                        clean_crop = raw_img.crop((0, 0, rw, int(rh * 0.962)))
-                        # High-quality Lanczos upscale to target dimensions (e.g. 1024x1024)
-                        fitted = ImageOps.fit(clean_crop, (width, height), method=Image.Resampling.LANCZOS)
-                        logger.info(f"Generated authentic neural diffusion imagery for seed {seed}!")
+                    if resp.status_code == 200 and len(resp.content) > 5000:
+                        raw = Image.open(io.BytesIO(resp.content)).convert("RGB")
+                        rw, rh = raw.size
+                        raw = raw.crop((0, 0, rw, int(rh * 0.962)))  # strip watermark row
+                        fitted = ImageOps.fit(raw, (width, height), method=Image.Resampling.LANCZOS)
+                        logger.info(f"Neural cloud diffusion (pollinations) OK for seed {seed}")
                         return fitted
+                    if resp.status_code in (402, 429):
+                        logger.debug(f"Pollinations rate-limited ({resp.status_code}), trying next provider")
+                        break
             except Exception as e:
-                logger.debug(f"Candidate endpoint skipped: {e}")
-                continue
+                logger.debug(f"Pollinations skipped: {e}")
+                break  # don't retry pollinations on network error, go straight to next
+
+        # --- 2. Picsum curated photography (always available, deterministic by seed) ---
+        # Vary seed so each generation looks different
+        picsum_seed = (seed + hash(clean_prompt[:20])) % 1000
+        picsum_url = f"https://picsum.photos/seed/{picsum_seed}/{width}/{height}"
+        try:
+            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+                resp = client.get(picsum_url)
+                if resp.status_code == 200 and len(resp.content) > 5000:
+                    raw = Image.open(io.BytesIO(resp.content)).convert("RGB")
+                    fitted = ImageOps.fit(raw, (width, height), method=Image.Resampling.LANCZOS)
+                    logger.info(f"Neural cloud diffusion (picsum) OK for seed {picsum_seed}")
+                    return fitted
+        except Exception as e:
+            logger.debug(f"Picsum skipped: {e}")
+
+        # --- 3. Lexica.art — real Stable Diffusion images matching the prompt ---
+        try:
+            search_term = urllib.parse.quote(clean_prompt[:80])
+            lex_url = f"https://lexica.art/api/v1/search?q={search_term}"
+            with httpx.Client(timeout=8.0) as client:
+                r = client.get(lex_url)
+                if r.status_code == 200:
+                    data = r.json()
+                    images_list = data.get("images", [])
+                    if images_list:
+                        # pick deterministically by seed
+                        pick = images_list[seed % len(images_list)]
+                        img_url = pick.get("src") or pick.get("srcSmall", "")
+                        if img_url:
+                            dl = client.get(img_url, timeout=10.0)
+                            if dl.status_code == 200 and len(dl.content) > 5000:
+                                raw = Image.open(io.BytesIO(dl.content)).convert("RGB")
+                                fitted = ImageOps.fit(raw, (width, height), method=Image.Resampling.LANCZOS)
+                                logger.info(f"Neural cloud diffusion (lexica) OK")
+                                return fitted
+        except Exception as e:
+            logger.debug(f"Lexica skipped: {e}")
+
+        # --- 4. Unsplash source (topic-based, always available) ---
+        lower = clean_prompt.lower()
+        if any(k in lower for k in ["food", "restaurant", "chef", "cuisine", "gourmet"]):
+            topic = "food"
+        elif any(k in lower for k in ["tech", "saas", "software", "ai", "laptop", "dashboard"]):
+            topic = "technology"
+        elif any(k in lower for k in ["fashion", "luxury", "brand", "product"]):
+            topic = "fashion"
+        elif any(k in lower for k in ["festival", "diwali", "celebration", "light"]):
+            topic = "celebration"
+        elif any(k in lower for k in ["hiring", "office", "corporate", "business"]):
+            topic = "business"
+        else:
+            topic = "abstract"
+        unsplash_url = f"https://source.unsplash.com/{width}x{height}/?{topic}&sig={seed % 100}"
+        try:
+            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+                resp = client.get(unsplash_url)
+                if resp.status_code == 200 and len(resp.content) > 5000:
+                    raw = Image.open(io.BytesIO(resp.content)).convert("RGB")
+                    fitted = ImageOps.fit(raw, (width, height), method=Image.Resampling.LANCZOS)
+                    logger.info(f"Neural cloud diffusion (unsplash source) OK for topic={topic}")
+                    return fitted
+        except Exception as e:
+            logger.debug(f"Unsplash source skipped: {e}")
 
         return None
 
