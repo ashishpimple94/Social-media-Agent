@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Calendar,
   Clock,
@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   RefreshCw,
   Zap,
+  Activity,
 } from "./Icons";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import {
@@ -19,6 +20,7 @@ import {
   ScheduledPost,
 } from "../lib/api";
 import { ScheduleModal } from "./ScheduleModal";
+import { useRealtimeEvents } from "../hooks/useRealtimeEvents";
 
 export function SchedulerCalendarView() {
   const [posts, setPosts] = useState<ScheduledPost[]>([]);
@@ -48,6 +50,17 @@ export function SchedulerCalendarView() {
   useEffect(() => {
     fetchQueue();
   }, [filter]);
+
+  // Live updates: re-fetch when a schedule_update event arrives
+  useRealtimeEvents({
+    onScheduleUpdate: () => {
+      fetchQueue();
+    },
+    onJobUpdate: (event) => {
+      // A job just finished — a new ScheduledPost may have been auto-created
+      if (event.status === "done") fetchQueue();
+    },
+  });
 
   const handlePublishNow = async (id: string) => {
     setActionLoadingId(id);
@@ -109,7 +122,7 @@ export function SchedulerCalendarView() {
                 Autonomous Social Media Scheduler
               </h1>
               <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
-                Auto-publish scheduled visuals across Instagram, LinkedIn & Facebook
+                Agent auto-schedules posts after generation · publishes at peak engagement · updates live
               </p>
             </div>
           </div>

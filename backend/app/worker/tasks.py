@@ -1,15 +1,89 @@
 import asyncio
 import logging
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from app.db.repository import JobRepository
+from app.core.events import publish_job_event, publish_schedule_event
+from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
 from app.schemas import GenerationRequest, JobStatus
 from app.services.cache import GenerationCache
 from app.services.storage import ImageStorage
 
 logger = logging.getLogger(__name__)
+
+
+async def _auto_schedule_after_generation(session_factory: Any, job: Any) -> None:
+    """After a job completes, automatically create a ScheduledPost if the
+    LangGraph pipeline recommended a publish time.
+
+    Uses `campaign_metadata.recommended_time` (a human string like
+    "10:00 AM" or an ISO datetime) and falls back to the next optimal
+    peak slot if parsing fails.
+    """
+    from app.api.schedule_routes import get_optimal_peak_time
+    meta = job.campaign_metadata if isinstance(job.campaign_metadata, dict) else {}
+    image_url = job.image_urls[0] if job.image_urls else None
+    if not image_url:
+        return
+
+    # Parse the recommended_time from LangGraph, fall back to peak slot
+    recommended_raw: str | None = meta.get("recommended_time")
+    scheduled_dt: datetime = get_optimal_peak_time()
+    if recommended_raw:
+        try:
+            scheduled_dt = datetime.fromisoformat(recommended_raw)
+            if scheduled_dt.tzinfo is None:
+                scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError):
+            # LangGraph returns human strings like "10:00 AM" — keep peak slot
+            pass
+
+    platform_captions: dict = meta.get("platform_captions") or {}
+    platform_hashtags: dict = meta.get("platform_hashtags") or {}
+    caption = (
+        platform_captions.get("instagram")
+        or platform_captions.get("linkedin")
+        or job.caption
+        or meta.get("campaign_name", "AI-generated post")
+    )
+    hashtags = (
+        platform_hashtags.get("instagram")
+        or platform_hashtags.get("linkedin")
+        or job.hashtags
+        or "#ZorvynAI #AIContent"
+    )
+    channels = job.channels if isinstance(job.channels, list) else ["instagram", "linkedin", "facebook"]
+
+    try:
+        async with session_factory() as session:
+            sched_repo = ScheduleRepository(session)
+            scheduled_post = await sched_repo.create(
+                user_id=job.user_id,
+                job_id=job.id,
+                image_url=image_url,
+                platforms=channels,
+                caption=caption,
+                hashtags=hashtags,
+                scheduled_at=scheduled_dt,
+            )
+            logger.info(
+                f"Auto-scheduled post {scheduled_post.id} for job {job.id} "
+                f"at {scheduled_dt.isoformat()} on {channels}"
+            )
+            await publish_schedule_event(
+                schedule_id=str(scheduled_post.id),
+                status="scheduled",
+                job_id=str(job.id),
+                user_id=str(job.user_id) if job.user_id else None,
+                image_url=image_url,
+                platforms=channels,
+                caption=(caption or "")[:120],
+                scheduled_at=scheduled_dt.isoformat(),
+            )
+    except Exception as exc:
+        logger.warning(f"Auto-schedule failed for job {job.id}: {exc}")
 
 
 async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
@@ -39,6 +113,11 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
         logger.info(f"Starting execution of job {job_uuid}")
         await repo.mark_running(job_uuid)
+        await publish_job_event(
+            job_id=str(job_uuid),
+            status="running",
+            user_id=str(job.user_id) if job.user_id else None,
+        )
 
         try:
             effective_prompt = job.prompt
@@ -116,6 +195,24 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             await repo.mark_done(job_uuid, image_urls)
             logger.info(f"Job {job_uuid} successfully generated {len(image_urls)} image(s).")
 
+            # Publish real-time event to SSE subscribers
+            updated_job = await repo.get(job_uuid)
+            await publish_job_event(
+                job_id=str(job_uuid),
+                status="done",
+                user_id=str(job.user_id) if job.user_id else None,
+                image_urls=image_urls,
+                extra={
+                    "campaign_name": (job.campaign_metadata or {}).get("campaign_name"),
+                    "recommended_time": (job.campaign_metadata or {}).get("recommended_time"),
+                    "channels": job.channels or [],
+                },
+            )
+
+            # Auto-schedule: create a ScheduledPost using LangGraph recommended time
+            if updated_job:
+                await _auto_schedule_after_generation(session_factory, updated_job)
+
             # Store in cache if request was seeded
             if cache is not None:
                 await cache.set(req, image_urls)
@@ -124,6 +221,12 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             error_msg = f"{type(exc).__name__}: {str(exc)}"
             logger.exception(f"Inference error during job {job_uuid}: {error_msg}")
             await repo.mark_failed(job_uuid, error_msg)
+            await publish_job_event(
+                job_id=str(job_uuid),
+                status="failed",
+                user_id=str(job.user_id) if job.user_id else None,
+                error=error_msg,
+            )
 
 
 async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
@@ -184,6 +287,15 @@ async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
                 await repo.mark_published(post.id, platform_post_ids=post_ids)
                 published_count += 1
                 logger.info(f"Successfully auto-published post {post.id} to {post.platforms}: {post_ids}")
+                await publish_schedule_event(
+                    schedule_id=str(post.id),
+                    status="published",
+                    job_id=str(post.job_id) if post.job_id else None,
+                    user_id=str(post.user_id) if post.user_id else None,
+                    image_url=post.image_url,
+                    platforms=post.platforms or [],
+                    published_at=datetime.now(timezone.utc).isoformat(),
+                )
             except Exception as e:
                 err = f"Failed to publish scheduled post {post.id}: {str(e)}"
                 logger.error(err)
