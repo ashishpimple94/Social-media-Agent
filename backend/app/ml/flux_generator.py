@@ -264,22 +264,28 @@ class FluxImageGenerator(ImageGenerator):
         return None
 
     def _try_openrouter_image(self, prompt: str, width: int, height: int) -> Optional[Image.Image]:
-        """Generate high-resolution commercial imagery with native topic typography via OpenRouter."""
+        """Generate high-resolution commercial imagery via OpenRouter image models.
+
+        The response structure differs from standard chat completions:
+        images are in message.images[], not message.content[].
+        """
         api_key = getattr(self.settings, "OPENROUTER_API_KEY", None)
         if not api_key:
             return None
 
+        # Models ranked by quality. gpt-5-image is deprecated on OpenAI but
+        # gemini-2.5-flash-image and gemini-3.1-flash-image are live and return images.
         models = [
             "google/gemini-2.5-flash-image",
             "google/gemini-3.1-flash-image",
-            "openai/gpt-5-image-mini",
+            "google/gemini-3-pro-image",
         ]
 
         url = "https://openrouter.ai/api/v1/chat/completions"
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "http://localhost:3000",
+            "HTTP-Referer": "https://zorvyn.metrova.in",
             "X-Title": "Zorvyn Studio",
         }
 
@@ -287,33 +293,55 @@ class FluxImageGenerator(ImageGenerator):
             try:
                 payload = {
                     "model": model,
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": f"Create a professional high-resolution commercial social media image. {prompt}",
-                        }
-                    ],
+                    "messages": [{"role": "user", "content": prompt}],
                 }
-                with httpx.Client(timeout=40.0) as client:
+                with httpx.Client(timeout=60.0) as client:
                     resp = client.post(url, json=payload, headers=headers)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        choices = data.get("choices", [])
-                        if choices:
-                            msg = choices[0].get("message", {})
-                            images = msg.get("images", [])
-                            if images:
-                                img_obj = images[0]
-                                data_url = img_obj.get("image_url", {}).get("url", "")
-                                if data_url:
-                                    b64_data = data_url.split(",", 1)[1] if "," in data_url else data_url
-                                    raw_bytes = base64.b64decode(b64_data)
-                                    img = Image.open(io.BytesIO(raw_bytes))
+                    if resp.status_code != 200:
+                        logger.debug(f"OpenRouter {model} returned {resp.status_code}: {resp.text[:120]}")
+                        continue
+
+                    data = resp.json()
+                    choices = data.get("choices", [])
+                    if not choices:
+                        continue
+
+                    msg = choices[0].get("message", {})
+
+                    # Images are in message.images[] (OpenRouter image model format)
+                    images_list = msg.get("images", [])
+                    if not images_list:
+                        # Also try content as list (some models embed images in content)
+                        content = msg.get("content", "")
+                        if isinstance(content, list):
+                            images_list = [p for p in content if p.get("type") == "image_url"]
+
+                    for img_obj in images_list:
+                        img_url = img_obj.get("image_url", {}).get("url", "")
+                        if not img_url:
+                            img_url = img_obj.get("url", "")
+
+                        if img_url.startswith("data:"):
+                            # Inline base64 image
+                            b64_data = img_url.split(",", 1)[1] if "," in img_url else img_url
+                            raw_bytes = base64.b64decode(b64_data)
+                            img = Image.open(io.BytesIO(raw_bytes))
+                            fitted = ImageOps.fit(img.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS)
+                            logger.info(f"OpenRouter [{model}] generated image ({img.size}) for: '{prompt[:50]}...'")
+                            return fitted
+                        elif img_url.startswith("http"):
+                            with httpx.Client(timeout=15.0) as dl:
+                                dl_resp = dl.get(img_url)
+                                if dl_resp.status_code == 200:
+                                    img = Image.open(io.BytesIO(dl_resp.content))
                                     fitted = ImageOps.fit(img.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS)
-                                    logger.info(f"Generated studio visual via OpenRouter [{model}] for prompt: '{prompt[:60]}...'")
+                                    logger.info(f"OpenRouter [{model}] fetched image for: '{prompt[:50]}...'")
                                     return fitted
+
+                    logger.debug(f"OpenRouter {model}: no image in response (text-only reply)")
+
             except Exception as e:
-                logger.debug(f"OpenRouter image attempt with {model} failed: {e}")
+                logger.debug(f"OpenRouter {model} failed: {e}")
                 continue
 
         return None
