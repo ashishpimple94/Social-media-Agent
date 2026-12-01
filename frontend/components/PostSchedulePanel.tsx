@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import {
   Calendar,
-  Clock,
   Zap,
   Check,
   Sparkles,
@@ -13,6 +12,7 @@ import {
   Upload,
   X,
   RefreshCw,
+  Clock,
 } from "./Icons";
 import {
   apiSchedulePost,
@@ -27,39 +27,37 @@ interface PostSchedulePanelProps {
   onNavigateSchedule?: () => void;
 }
 
-type Mode = "schedule" | "publish";
-
-const PLATFORM_CONFIG = [
+const PLATFORMS = [
   {
     id: "instagram",
     label: "Instagram",
+    shortLabel: "IG",
     icon: (s: number) => <InstagramIcon size={s} />,
-    activeColor: "#e1306c",
-    activeBg: "#fdf2f8",
-    activeText: "#be185d",
-    activeBorder: "#e1306c",
+    color: "#e1306c",
+    bg: "#fdf2f8",
+    text: "#be185d",
   },
   {
     id: "linkedin",
     label: "LinkedIn",
+    shortLabel: "LI",
     icon: (s: number) => <LinkedInIcon size={s} />,
-    activeColor: "#0077b5",
-    activeBg: "#f0f9ff",
-    activeText: "#0369a1",
-    activeBorder: "#0077b5",
+    color: "#0077b5",
+    bg: "#f0f9ff",
+    text: "#0369a1",
   },
   {
     id: "facebook",
     label: "Facebook",
+    shortLabel: "FB",
     icon: (s: number) => <FacebookIcon size={s} />,
-    activeColor: "#1877f2",
-    activeBg: "#eff6ff",
-    activeText: "#1d4ed8",
-    activeBorder: "#1877f2",
+    color: "#1877f2",
+    bg: "#eff6ff",
+    text: "#1d4ed8",
   },
 ];
 
-function getDefaultSlotDateTime() {
+function getNextSlot() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   d.setHours(10, 0, 0, 0);
@@ -67,81 +65,59 @@ function getDefaultSlotDateTime() {
 }
 
 export function PostSchedulePanel({ job, onNavigateSchedule }: PostSchedulePanelProps) {
-  // Platform selection
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([
-    "instagram",
-    "linkedin",
-    "facebook",
-  ]);
-
-  // Caption / hashtags — synced from job on each new generation
+  const [platforms, setPlatforms] = useState(["instagram", "linkedin", "facebook"]);
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
-
-  // Image: either from job or manually uploaded
-  const [imageUrl, setImageUrl] = useState<string>("");
+  const [imageUrl, setImageUrl] = useState("");
   const [uploadedDataUrl, setUploadedDataUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  // Schedule mode
-  const [mode, setMode] = useState<Mode>("schedule");
+  const [expanded, setExpanded] = useState(false);
   const [useAutoSlot, setUseAutoSlot] = useState(true);
-  const [scheduledDateTime, setScheduledDateTime] = useState(getDefaultSlotDateTime());
-
-  // Social connection status
+  const [customDateTime, setCustomDateTime] = useState(getNextSlot());
   const [socialStatus, setSocialStatus] = useState<ConnectedPlatformsResponse | null>(null);
-  const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
 
-  // Submit state
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [lastAction, setLastAction] = useState<"publish" | "schedule" | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Sync job data into form when a new generation finishes
+  // Auto-fill from job on each new generation
   useEffect(() => {
     if (!job || job.status !== "done") return;
+    const pc = job.platform_captions || {};
     setCaption(
-      job.platform_captions?.instagram ||
-        job.platform_captions?.linkedin ||
-        job.caption ||
-        job.request?.caption ||
-        ""
+      pc.instagram || pc.linkedin || pc.facebook ||
+      job.caption || job.request?.caption || ""
     );
+    const ph = job.platform_hashtags || {};
     setHashtags(
-      job.platform_hashtags?.instagram ||
-        job.platform_hashtags?.linkedin ||
-        job.hashtags ||
-        job.request?.hashtags ||
-        "#ZorvynAI #AIContent"
+      ph.instagram || ph.linkedin || ph.hashtags ||
+      job.hashtags || job.request?.hashtags || "#ZorvynAI #AIContent"
     );
     if (job.image_urls?.[0]) {
       setImageUrl(job.image_urls[0]);
       setUploadedDataUrl(null);
     }
     setFeedback(null);
+    // Auto-open the panel once an image is ready
+    setExpanded(true);
   }, [job?.id, job?.status]);
 
-  // Load connected platform status once
   useEffect(() => {
-    apiGetConnectedPlatforms()
-      .then(setSocialStatus)
-      .catch(() => {});
+    apiGetConnectedPlatforms().then(setSocialStatus).catch(() => {});
   }, []);
 
-  const refreshSocialStatus = useCallback(() => {
-    apiGetConnectedPlatforms()
-      .then(setSocialStatus)
-      .catch(() => {});
+  const refreshStatus = useCallback(() => {
+    apiGetConnectedPlatforms().then(setSocialStatus).catch(() => {});
   }, []);
 
-  const togglePlatform = (id: string) => {
-    setSelectedPlatforms((prev) =>
-      prev.includes(id)
-        ? prev.length > 1 ? prev.filter((p) => p !== id) : prev
-        : [...prev, id]
+  const toggle = (id: string) =>
+    setPlatforms((prev) =>
+      prev.includes(id) ? (prev.length > 1 ? prev.filter((p) => p !== id) : prev) : [...prev, id]
     );
-  };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -153,573 +129,456 @@ export function PostSchedulePanel({ job, onNavigateSchedule }: PostSchedulePanel
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = async (overrideMode?: Mode) => {
-    const finalMode = overrideMode ?? mode;
+  const resolvedImage = uploadedDataUrl || imageUrl || job?.image_urls?.[0] || "";
+
+  const submit = async (mode: "publish" | "schedule") => {
     if (!caption.trim()) {
-      setFeedback({ type: "error", text: "Please enter a caption before posting." });
+      setFeedback({ ok: false, text: "Add a caption before posting." });
       return;
     }
-    const resolvedImage = uploadedDataUrl || imageUrl || job?.image_urls?.[0] || "";
     if (!resolvedImage) {
-      setFeedback({ type: "error", text: "Attach an image or generate one first." });
+      setFeedback({ ok: false, text: "Generate an image or attach one first." });
       return;
     }
-
     setSubmitting(true);
+    setLastAction(mode);
     setFeedback(null);
-
     try {
       const scheduledAt =
-        finalMode === "publish"
+        mode === "publish"
           ? new Date().toISOString()
           : useAutoSlot
           ? new Date(Date.now() + 60 * 60 * 1000).toISOString()
-          : new Date(scheduledDateTime).toISOString();
+          : new Date(customDateTime).toISOString();
 
       await apiSchedulePost({
         job_id: job?.id,
         image_url: resolvedImage.startsWith("data:") ? undefined : resolvedImage,
-        platforms: selectedPlatforms,
+        platforms,
         caption: caption.trim(),
         hashtags: hashtags.trim(),
         scheduled_at: scheduledAt,
-        auto_slot: finalMode === "schedule" && useAutoSlot,
+        auto_slot: mode === "schedule" && useAutoSlot,
       });
 
       setFeedback({
-        type: "success",
+        ok: true,
         text:
-          finalMode === "publish"
-            ? `✓ Published to ${selectedPlatforms.join(", ")}!`
-            : `✓ Scheduled for autopilot queue — posts at peak engagement time.`,
+          mode === "publish"
+            ? `✓ Posted live to ${platforms.join(", ")}!`
+            : `✓ Scheduled — auto-publishes at peak time.`,
       });
     } catch (err: unknown) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to post. Please try again.",
-      });
+      setFeedback({ ok: false, text: err instanceof Error ? err.message : "Failed. Try again." });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const resolvedPreviewImage = uploadedDataUrl || imageUrl || job?.image_urls?.[0] || null;
-  const hasImage = !!resolvedPreviewImage;
-  const isReady = job?.status === "done" || hasImage;
+  const isDone = job?.status === "done";
+  const hasImage = !!resolvedImage;
+
+  if (!isDone && !hasImage) return null; // hide until image is ready
 
   return (
     <div
       style={{
-        background: "#ffffff",
-        border: "1px solid #e2e8f0",
+        marginTop: 10,
         borderRadius: 16,
         overflow: "hidden",
-        marginTop: 12,
+        border: "1px solid #e2e8f0",
+        background: "#ffffff",
+        boxShadow: "0 4px 24px rgba(0,0,0,0.07)",
       }}
     >
-      {/* Panel Header */}
+      {/* ── ONE-CLICK ACTION BAR ─────────────────────────────────── */}
       <div
         style={{
+          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
           padding: "14px 18px",
-          borderBottom: "1px solid #f1f5f9",
-          background: "linear-gradient(135deg, #fff7ed 0%, #ffffff 100%)",
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
+          gap: 10,
+          flexWrap: "wrap",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {/* Thumbnail */}
+        {resolvedImage && (
           <div
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: 9,
-              background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              width: 44,
+              height: 44,
+              borderRadius: 8,
+              backgroundImage: `url(${resolvedImage})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              flexShrink: 0,
+              border: "2px solid rgba(255,255,255,0.15)",
             }}
-          >
-            <Send size={15} color="#fff" />
-          </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: "0.9rem", color: "#0f172a" }}>
-              Post & Schedule
-            </div>
-            <div style={{ fontSize: "0.73rem", color: "#64748b" }}>
-              Publish or queue to Instagram, LinkedIn & Facebook
-            </div>
-          </div>
+          />
+        )}
+
+        {/* Platform pills */}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {PLATFORMS.map((p) => {
+            const sel = platforms.includes(p.id);
+            const connected = !!socialStatus?.platforms?.[p.id]?.connected;
+            return (
+              <button
+                key={p.id}
+                onClick={() => toggle(p.id)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "5px 10px",
+                  borderRadius: 20,
+                  border: `1.5px solid ${sel ? p.color : "rgba(255,255,255,0.2)"}`,
+                  background: sel ? `${p.color}22` : "rgba(255,255,255,0.06)",
+                  color: sel ? p.color : "rgba(255,255,255,0.5)",
+                  fontSize: "0.75rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all 0.15s",
+                  position: "relative",
+                }}
+              >
+                {p.icon(13)}
+                <span>{p.shortLabel}</span>
+                {connected && (
+                  <span
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: "50%",
+                      background: "#22c55e",
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
+        <div style={{ flex: 1 }} />
+
+        {/* Publish Now */}
         <button
-          type="button"
-          onClick={() => setIsConnectModalOpen(true)}
+          onClick={() => submit("publish")}
+          disabled={submitting}
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 5,
-            padding: "5px 10px",
-            borderRadius: 8,
-            border: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            cursor: "pointer",
-            fontSize: "0.74rem",
-            fontWeight: 600,
-            color: "#475569",
+            gap: 7,
+            padding: "9px 18px",
+            borderRadius: 10,
+            border: "none",
+            background: submitting && lastAction === "publish"
+              ? "#475569"
+              : "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+            color: "#fff",
+            fontSize: "0.84rem",
+            fontWeight: 700,
+            cursor: submitting ? "not-allowed" : "pointer",
+            boxShadow: "0 4px 12px rgba(37,99,235,0.35)",
+            whiteSpace: "nowrap",
           }}
         >
-          <ShieldCheck size={13} color="#ea580c" />
-          Connect Accounts
+          <Send size={15} />
+          {submitting && lastAction === "publish" ? "Posting…" : "Post Now"}
+        </button>
+
+        {/* Auto-Schedule */}
+        <button
+          onClick={() => submit("schedule")}
+          disabled={submitting}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 7,
+            padding: "9px 18px",
+            borderRadius: 10,
+            border: "none",
+            background: submitting && lastAction === "schedule"
+              ? "#475569"
+              : "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
+            color: "#fff",
+            fontSize: "0.84rem",
+            fontWeight: 700,
+            cursor: submitting ? "not-allowed" : "pointer",
+            boxShadow: "0 4px 12px rgba(234,88,12,0.35)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Sparkles size={15} />
+          {submitting && lastAction === "schedule" ? "Scheduling…" : "Auto-Schedule"}
+        </button>
+
+        {/* Expand toggle */}
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          title={expanded ? "Collapse" : "Edit caption & options"}
+          style={{
+            background: "rgba(255,255,255,0.08)",
+            border: "1px solid rgba(255,255,255,0.15)",
+            borderRadius: 8,
+            color: "rgba(255,255,255,0.6)",
+            cursor: "pointer",
+            padding: "7px 10px",
+            fontSize: "0.78rem",
+            fontWeight: 600,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+          }}
+        >
+          {expanded ? <X size={13} /> : <span>✏ Edit</span>}
         </button>
       </div>
 
-      <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {/* Feedback banner */}
-        {feedback && (
-          <div
-            style={{
-              padding: "10px 14px",
-              borderRadius: 10,
-              fontSize: "0.83rem",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-              background: feedback.type === "success" ? "#ecfdf5" : "#fef2f2",
-              color: feedback.type === "success" ? "#065f46" : "#991b1b",
-              border: `1px solid ${feedback.type === "success" ? "#a7f3d0" : "#fecaca"}`,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <Check size={14} />
-              <span>{feedback.text}</span>
-            </div>
-            {feedback.type === "success" && onNavigateSchedule && (
+      {/* ── FEEDBACK BANNER ──────────────────────────────────────── */}
+      {feedback && (
+        <div
+          style={{
+            padding: "10px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            background: feedback.ok ? "#ecfdf5" : "#fef2f2",
+            borderBottom: `1px solid ${feedback.ok ? "#a7f3d0" : "#fecaca"}`,
+            fontSize: "0.83rem",
+            color: feedback.ok ? "#065f46" : "#991b1b",
+            fontWeight: 600,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <Check size={15} />
+            <span>{feedback.text}</span>
+          </div>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {feedback.ok && onNavigateSchedule && (
               <button
                 onClick={onNavigateSchedule}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "0.74rem",
-                  color: "#065f46",
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.78rem", color: "#065f46", fontWeight: 700 }}
               >
                 View Queue →
               </button>
             )}
             <button
               onClick={() => setFeedback(null)}
-              style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", padding: 2, lineHeight: 1 }}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "inherit" }}
             >
               <X size={13} />
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Image row: preview + upload */}
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-          {/* Thumbnail / upload zone */}
-          <div
-            onClick={() => !resolvedPreviewImage && fileInputRef.current?.click()}
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 10,
-              border: resolvedPreviewImage ? "2px solid #e2e8f0" : "2px dashed #cbd5e1",
-              background: resolvedPreviewImage
-                ? `url(${resolvedPreviewImage}) center/cover no-repeat`
-                : "#f8fafc",
-              flexShrink: 0,
-              cursor: resolvedPreviewImage ? "default" : "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              position: "relative",
-              overflow: "hidden",
-            }}
-          >
-            {!resolvedPreviewImage && (
-              <div style={{ textAlign: "center", color: "#94a3b8" }}>
-                <Upload size={18} />
-                <div style={{ fontSize: "0.62rem", marginTop: 3, fontWeight: 600 }}>Attach</div>
-              </div>
-            )}
-            {/* Change image overlay */}
-            {resolvedPreviewImage && (
+      {/* ── EXPANDED EDITOR ──────────────────────────────────────── */}
+      {expanded && (
+        <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+
+          {/* Image + Caption row */}
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            {/* Thumbnail / upload */}
+            <div style={{ flexShrink: 0 }}>
               <div
+                onClick={() => fileRef.current?.click()}
                 style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "rgba(0,0,0,0.45)",
+                  width: 68,
+                  height: 68,
+                  borderRadius: 10,
+                  border: resolvedImage ? "2px solid #e2e8f0" : "2px dashed #cbd5e1",
+                  backgroundImage: resolvedImage ? `url(${resolvedImage})` : undefined,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  background: resolvedImage ? undefined : "#f8fafc",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  opacity: 0,
-                  transition: "opacity 0.15s",
+                  cursor: "pointer",
+                  overflow: "hidden",
+                  position: "relative",
                 }}
-                className="thumb-hover-overlay"
+                title="Click to change image"
               >
-                <Upload size={16} color="#fff" />
+                {!resolvedImage && (
+                  <div style={{ textAlign: "center", color: "#94a3b8" }}>
+                    <Upload size={18} />
+                    <div style={{ fontSize: "0.6rem", marginTop: 2, fontWeight: 600 }}>Attach</div>
+                  </div>
+                )}
+              </div>
+              <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} style={{ display: "none" }} />
+              {resolvedImage && (
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.68rem", color: "#0284c7", fontWeight: 600, marginTop: 3, display: "flex", alignItems: "center", gap: 2, padding: 0 }}
+                >
+                  <RefreshCw size={10} /> Change
+                </button>
+              )}
+            </div>
+
+            {/* Caption */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#334155", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                Caption
+              </label>
+              <textarea
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                rows={3}
+                placeholder="Your caption (auto-filled from AI…)"
+                style={{
+                  width: "100%", padding: "8px 10px", borderRadius: 9,
+                  border: "1px solid #cbd5e1", fontSize: "0.82rem", fontFamily: "inherit",
+                  resize: "vertical", boxSizing: "border-box", lineHeight: 1.5, color: "#0f172a",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Hashtags */}
+          <div>
+            <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#334155", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+              Hashtags
+            </label>
+            <input
+              type="text"
+              value={hashtags}
+              onChange={(e) => setHashtags(e.target.value)}
+              placeholder="#AI #ZorvynAI #SocialMedia"
+              style={{ width: "100%", padding: "7px 10px", borderRadius: 9, border: "1px solid #cbd5e1", fontSize: "0.82rem", boxSizing: "border-box" }}
+            />
+          </div>
+
+          {/* Channel selector */}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <label style={{ fontSize: "0.72rem", fontWeight: 700, color: "#334155", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Channels
+              </label>
+              <button
+                onClick={() => setConnectOpen(true)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.73rem", color: "#ea580c", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                <ShieldCheck size={12} /> Connect Accounts
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              {PLATFORMS.map((p) => {
+                const sel = platforms.includes(p.id);
+                const connected = !!socialStatus?.platforms?.[p.id]?.connected;
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => toggle(p.id)}
+                    style={{
+                      flex: 1,
+                      display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
+                      padding: "8px 6px", borderRadius: 10,
+                      border: sel ? `2px solid ${p.color}` : "1px solid #e2e8f0",
+                      background: sel ? p.bg : "#fafafa",
+                      cursor: "pointer", transition: "all 0.15s",
+                    }}
+                  >
+                    {p.icon(16)}
+                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: sel ? p.text : "#64748b" }}>{p.label}</span>
+                    <span style={{ fontSize: "0.63rem", color: connected ? "#16a34a" : "#94a3b8", fontWeight: 600 }}>
+                      {connected ? "● Connected" : "○ Not linked"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Schedule options */}
+          <div style={{ padding: "12px 14px", borderRadius: 11, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <Zap size={14} color="#ea580c" />
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0f172a" }}>AI Peak Time</span>
+                <span style={{ fontSize: "0.72rem", color: "#64748b" }}>10:00 AM / 6:30 PM optimal slots</span>
+              </div>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: "0.78rem", color: "#475569", userSelect: "none" }}>
+                <input
+                  type="checkbox"
+                  checked={useAutoSlot}
+                  onChange={(e) => setUseAutoSlot(e.target.checked)}
+                  style={{ accentColor: "#ea580c" }}
+                />
+                Auto-slot
+              </label>
+            </div>
+            {!useAutoSlot && (
+              <div style={{ marginTop: 10 }}>
+                <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 600, color: "#64748b", marginBottom: 4 }}>
+                  CUSTOM DATE & TIME
+                </label>
+                <input
+                  type="datetime-local"
+                  value={customDateTime}
+                  onChange={(e) => setCustomDateTime(e.target.value)}
+                  style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: "0.82rem", boxSizing: "border-box" }}
+                />
               </div>
             )}
           </div>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            style={{ display: "none" }}
-          />
-
-          {/* Caption */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
+          {/* Footer action row */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <button
+              onClick={() => submit("publish")}
+              disabled={submitting}
               style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 4,
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                padding: "11px 14px", borderRadius: 10,
+                border: "1px solid #cbd5e1", background: "#ffffff", color: "#334155",
+                fontSize: "0.84rem", fontWeight: 700,
+                cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.6 : 1,
               }}
             >
-              <label
-                style={{
-                  fontSize: "0.72rem",
-                  fontWeight: 700,
-                  color: "#334155",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                }}
+              <Send size={15} color="#2563eb" />
+              {submitting && lastAction === "publish" ? "Posting…" : "Publish Now"}
+            </button>
+            <button
+              onClick={() => submit("schedule")}
+              disabled={submitting}
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                padding: "11px 14px", borderRadius: 10,
+                border: "none", background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)", color: "#fff",
+                fontSize: "0.84rem", fontWeight: 700,
+                cursor: submitting ? "not-allowed" : "pointer",
+                boxShadow: "0 4px 12px rgba(234,88,12,0.28)", opacity: submitting ? 0.7 : 1,
+              }}
+            >
+              <Sparkles size={15} />
+              {submitting && lastAction === "schedule" ? "Queuing…" : useAutoSlot ? "Auto-Schedule" : "Schedule Post"}
+            </button>
+          </div>
+
+          {onNavigateSchedule && (
+            <div style={{ textAlign: "center" }}>
+              <button
+                onClick={onNavigateSchedule}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.75rem", color: "#94a3b8", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}
               >
-                Caption
-              </label>
-              {resolvedPreviewImage && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: "0.7rem",
-                    color: "#0284c7",
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 3,
-                    padding: 0,
-                  }}
-                >
-                  <RefreshCw size={11} />
-                  Change image
-                </button>
-              )}
-            </div>
-            <textarea
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              rows={3}
-              placeholder={
-                isReady
-                  ? "Caption auto-filled from AI generation…"
-                  : "Generate an image first, or attach one to write your post…"
-              }
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                borderRadius: 9,
-                border: "1px solid #cbd5e1",
-                fontSize: "0.82rem",
-                fontFamily: "inherit",
-                resize: "vertical",
-                boxSizing: "border-box",
-                lineHeight: 1.5,
-                color: "#0f172a",
-                background: caption ? "#ffffff" : "#fafafa",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Hashtags */}
-        <div>
-          <label
-            style={{
-              display: "block",
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              color: "#334155",
-              textTransform: "uppercase",
-              letterSpacing: "0.04em",
-              marginBottom: 4,
-            }}
-          >
-            Hashtags
-          </label>
-          <input
-            type="text"
-            value={hashtags}
-            onChange={(e) => setHashtags(e.target.value)}
-            placeholder="#AI #ZorvynAI #SocialMedia"
-            style={{
-              width: "100%",
-              padding: "7px 10px",
-              borderRadius: 9,
-              border: "1px solid #cbd5e1",
-              fontSize: "0.82rem",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        {/* Platform selector */}
-        <div>
-          <label
-            style={{
-              display: "block",
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              color: "#334155",
-              textTransform: "uppercase",
-              letterSpacing: "0.04em",
-              marginBottom: 8,
-            }}
-          >
-            Channels
-          </label>
-          <div style={{ display: "flex", gap: 8 }}>
-            {PLATFORM_CONFIG.map((p) => {
-              const isSelected = selectedPlatforms.includes(p.id);
-              const isConnected =
-                !!socialStatus?.platforms?.[p.id]?.connected;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => togglePlatform(p.id)}
-                  style={{
-                    flex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 4,
-                    padding: "8px 6px",
-                    borderRadius: 10,
-                    border: isSelected
-                      ? `2px solid ${p.activeBorder}`
-                      : "1px solid #e2e8f0",
-                    background: isSelected ? p.activeBg : "#fafafa",
-                    cursor: "pointer",
-                    transition: "all 0.15s",
-                  }}
-                >
-                  {p.icon(16)}
-                  <span
-                    style={{
-                      fontSize: "0.72rem",
-                      fontWeight: 700,
-                      color: isSelected ? p.activeText : "#64748b",
-                    }}
-                  >
-                    {p.label}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "0.63rem",
-                      color: isConnected ? "#16a34a" : "#94a3b8",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {isConnected ? "● Connected" : "○ Not linked"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Schedule options */}
-        <div
-          style={{
-            padding: "12px 14px",
-            borderRadius: 11,
-            background: "#f8fafc",
-            border: "1px solid #e2e8f0",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              marginBottom: useAutoSlot || mode === "publish" ? 0 : 10,
-            }}
-          >
-            <Zap size={14} color="#ea580c" />
-            <span
-              style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0f172a", flex: 1 }}
-            >
-              AI Peak Time Scheduler
-            </span>
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                cursor: mode === "publish" ? "not-allowed" : "pointer",
-                fontSize: "0.78rem",
-                color: mode === "publish" ? "#94a3b8" : "#475569",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={useAutoSlot && mode !== "publish"}
-                disabled={mode === "publish"}
-                onChange={(e) => setUseAutoSlot(e.target.checked)}
-                style={{ accentColor: "#ea580c" }}
-              />
-              Auto-slot (10 AM / 6:30 PM)
-            </label>
-          </div>
-
-          {!useAutoSlot && mode !== "publish" && (
-            <div style={{ marginTop: 8 }}>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "0.72rem",
-                  fontWeight: 600,
-                  color: "#64748b",
-                  marginBottom: 4,
-                }}
-              >
-                CUSTOM DATE & TIME
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledDateTime}
-                onChange={(e) => setScheduledDateTime(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "7px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: "0.82rem",
-                  boxSizing: "border-box",
-                }}
-              />
+                <Calendar size={12} /> View full schedule queue →
+              </button>
             </div>
           )}
         </div>
-
-        {/* Action buttons */}
-        <div
-          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
-        >
-          {/* Publish Now */}
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit("publish")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 7,
-              padding: "11px 14px",
-              borderRadius: 10,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontSize: "0.84rem",
-              fontWeight: 700,
-              cursor: submitting ? "not-allowed" : "pointer",
-              opacity: submitting ? 0.6 : 1,
-            }}
-          >
-            <Send size={15} color="#ea580c" />
-            {submitting && mode === "publish" ? "Publishing…" : "Publish Now"}
-          </button>
-
-          {/* Schedule / Autopilot */}
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit("schedule")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 7,
-              padding: "11px 14px",
-              borderRadius: 10,
-              border: "none",
-              background:
-                "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-              color: "#ffffff",
-              fontSize: "0.84rem",
-              fontWeight: 700,
-              cursor: submitting ? "not-allowed" : "pointer",
-              boxShadow: "0 4px 12px rgba(234,88,12,0.28)",
-              opacity: submitting ? 0.7 : 1,
-            }}
-          >
-            <Sparkles size={15} />
-            {submitting && mode === "schedule"
-              ? "Queuing…"
-              : useAutoSlot
-              ? "Auto-Schedule"
-              : "Schedule Post"}
-          </button>
-        </div>
-
-        {/* After-success link to queue */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onNavigateSchedule}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "0.75rem",
-              color: "#94a3b8",
-              fontWeight: 600,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              padding: "4px 0",
-            }}
-          >
-            <Calendar size={12} />
-            View full schedule queue →
-          </button>
-        </div>
-      </div>
-
-      {/* Hover CSS fix for thumbnail overlay */}
-      <style>{`
-        .thumb-hover-overlay { opacity: 0 !important; }
-        div:hover > .thumb-hover-overlay { opacity: 1 !important; }
-      `}</style>
+      )}
 
       <SocialConnectModal
-        isOpen={isConnectModalOpen}
-        onClose={() => {
-          setIsConnectModalOpen(false);
-          refreshSocialStatus();
-        }}
-        onUpdate={refreshSocialStatus}
+        isOpen={connectOpen}
+        onClose={() => { setConnectOpen(false); refreshStatus(); }}
+        onUpdate={refreshStatus}
       />
     </div>
   );
