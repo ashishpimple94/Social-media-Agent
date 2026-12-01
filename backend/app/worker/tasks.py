@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.events import publish_job_event, publish_schedule_event
+from app.db.models import _parse_json_field as _parse_meta, _parse_json_list
 from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
 from app.schemas import GenerationRequest, JobStatus
@@ -23,7 +24,7 @@ async def _auto_schedule_after_generation(session_factory: Any, job: Any) -> Non
     peak slot if parsing fails.
     """
     from app.api.schedule_routes import get_optimal_peak_time
-    meta = job.campaign_metadata if isinstance(job.campaign_metadata, dict) else {}
+    meta = _parse_meta(job.campaign_metadata)
     image_url = job.image_urls[0] if job.image_urls else None
     if not image_url:
         return
@@ -121,7 +122,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
         try:
             effective_prompt = job.prompt
-            meta = job.campaign_metadata if isinstance(job.campaign_metadata, dict) else {}
+            meta = _parse_meta(job.campaign_metadata)
 
             try:
                 from app.services.langgraph_prompt_engine import run_langgraph_prompt_pipeline
@@ -197,15 +198,16 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
             # Publish real-time event to SSE subscribers
             updated_job = await repo.get(job_uuid)
+            meta_dict = _parse_meta(job.campaign_metadata)
             await publish_job_event(
                 job_id=str(job_uuid),
                 status="done",
                 user_id=str(job.user_id) if job.user_id else None,
                 image_urls=image_urls,
                 extra={
-                    "campaign_name": (job.campaign_metadata or {}).get("campaign_name"),
-                    "recommended_time": (job.campaign_metadata or {}).get("recommended_time"),
-                    "channels": job.channels or [],
+                    "campaign_name": meta_dict.get("campaign_name"),
+                    "recommended_time": meta_dict.get("recommended_time"),
+                    "channels": job.channels if isinstance(job.channels, list) else [],
                 },
             )
 
