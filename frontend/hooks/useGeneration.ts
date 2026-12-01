@@ -98,11 +98,13 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
           if (payload.type !== "job_update") return;
           if (payload.job_id !== jobId) return;
 
-          if (payload.status === "done") {
+          if (payload.status === "done" || (payload.status === "failed" && payload.image_urls?.length > 0)) {
             // Fetch full job to get all fields
             getGeneration(jobId).then((updated) => {
               if (!isMountedRef.current) return;
-              setJob(updated);
+              const hasImages = updated.image_urls && updated.image_urls.length > 0;
+              const effectiveStatus = updated.status === "failed" && hasImages ? "done" : updated.status;
+              setJob({ ...updated, status: effectiveStatus as typeof updated.status });
               setBusy(false);
               stopWatching();
               onCompleted?.();
@@ -155,12 +157,17 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         try {
           const updated = await getGeneration(jobId);
           if (!isMountedRef.current) return;
-          setJob(updated);
-          if (updated.status === "done") {
+
+          // Treat failed+has_images as done (post-processing crash, image is ready)
+          const hasImages = updated.image_urls && updated.image_urls.length > 0;
+          const effectiveStatus = updated.status === "failed" && hasImages ? "done" : updated.status;
+          setJob({ ...updated, status: effectiveStatus as typeof updated.status });
+
+          if (effectiveStatus === "done") {
             clearPolling();
             setBusy(false);
             onCompleted?.();
-          } else if (updated.status === "failed") {
+          } else if (effectiveStatus === "failed") {
             clearPolling();
             setBusy(false);
             setError(updated.error || "Generation failed.");
