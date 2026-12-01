@@ -6,6 +6,8 @@ import {
   getGeneration,
   GenerationRequest,
   JobResponse,
+  getBaseUrl,
+  getAuthToken,
 } from "../lib/api";
 
 interface UseGenerationResult {
@@ -23,9 +25,14 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
 
+  // polling fallback
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pollStartRef = useRef<number>(0);
+  // SSE
+  const esRef = useRef<EventSource | null>(null);
   const isMountedRef = useRef<boolean>(true);
+  // current job id being watched
+  const watchJobIdRef = useRef<string | null>(null);
 
   const clearPolling = useCallback(() => {
     if (pollIntervalRef.current) {
@@ -34,103 +41,174 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
     }
   }, []);
 
+  const closeSSE = useCallback(() => {
+    if (esRef.current) {
+      esRef.current.close();
+      esRef.current = null;
+    }
+  }, []);
+
+  const stopWatching = useCallback(() => {
+    clearPolling();
+    closeSSE();
+    watchJobIdRef.current = null;
+  }, [clearPolling, closeSSE]);
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
-      clearPolling();
+      stopWatching();
     };
-  }, [clearPolling]);
+  }, [stopWatching]);
 
   const selectJob = useCallback(
     (selectedJob: JobResponse) => {
-      clearPolling();
+      stopWatching();
       setBusy(false);
       setError(null);
       setJob(selectedJob);
     },
-    [clearPolling]
+    [stopWatching]
+  );
+
+  /** Start SSE watch for a specific job. Falls back to polling if EventSource unavailable. */
+  const watchJobViaSSE = useCallback(
+    (jobId: string) => {
+      if (typeof window === "undefined" || !("EventSource" in window)) {
+        return false; // SSE not available
+      }
+      closeSSE();
+
+      const params = new URLSearchParams({ job_id: jobId });
+      try {
+        const token = getAuthToken();
+        if (token) params.set("token", token);
+      } catch {}
+
+      const url = `${getBaseUrl()}/api/v1/stream/events?${params}`;
+      const es = new EventSource(url);
+      esRef.current = es;
+
+      es.onmessage = (e) => {
+        if (!isMountedRef.current) return;
+        try {
+          const payload = JSON.parse(e.data);
+          // Only care about job_update events for this job
+          if (payload.type !== "job_update") return;
+          if (payload.job_id !== jobId) return;
+
+          if (payload.status === "done") {
+            // Fetch full job to get all fields
+            getGeneration(jobId).then((updated) => {
+              if (!isMountedRef.current) return;
+              setJob(updated);
+              setBusy(false);
+              stopWatching();
+              onCompleted?.();
+            }).catch(() => {
+              // Fallback: set from SSE payload
+              setJob((prev) =>
+                prev ? { ...prev, status: "done", image_urls: payload.image_urls || [] } : prev
+              );
+              setBusy(false);
+              stopWatching();
+              onCompleted?.();
+            });
+          } else if (payload.status === "failed") {
+            setJob((prev) => prev ? { ...prev, status: "failed", error: payload.error } : prev);
+            setBusy(false);
+            setError(payload.error || "Generation failed.");
+            stopWatching();
+          } else if (payload.status === "running") {
+            setJob((prev) => prev ? { ...prev, status: "running" } : prev);
+          }
+        } catch {}
+      };
+
+      es.onerror = () => {
+        // SSE failed — switch to polling
+        closeSSE();
+        startPolling(jobId);
+      };
+
+      return true;
+    },
+    [closeSSE, stopWatching, onCompleted]
+  );
+
+  const startPolling = useCallback(
+    (jobId: string) => {
+      clearPolling();
+      pollStartRef.current = Date.now();
+      pollIntervalRef.current = setInterval(async () => {
+        if (!isMountedRef.current) {
+          clearPolling();
+          return;
+        }
+        if (Date.now() - pollStartRef.current > MAX_POLL_DURATION_MS) {
+          clearPolling();
+          setBusy(false);
+          setError("Generation timed out after 3 minutes. Please try again.");
+          return;
+        }
+        try {
+          const updated = await getGeneration(jobId);
+          if (!isMountedRef.current) return;
+          setJob(updated);
+          if (updated.status === "done") {
+            clearPolling();
+            setBusy(false);
+            onCompleted?.();
+          } else if (updated.status === "failed") {
+            clearPolling();
+            setBusy(false);
+            setError(updated.error || "Generation failed.");
+          }
+        } catch (pollErr) {
+          console.warn("Poll retry error:", pollErr);
+        }
+      }, 1500);
+    },
+    [clearPolling, onCompleted]
   );
 
   const generate = useCallback(
     async (params: GenerationRequest) => {
-      clearPolling();
+      stopWatching();
       setError(null);
       setBusy(true);
 
       try {
         const initialJob = await createGeneration(params);
         if (!isMountedRef.current) return;
-
         setJob(initialJob);
 
-        // Instant completion (e.g., deterministic cache hit)
         if (initialJob.status === "done") {
           setBusy(false);
-          if (onCompleted) onCompleted();
+          onCompleted?.();
           return;
         }
-
         if (initialJob.status === "failed") {
           setBusy(false);
           setError(initialJob.error || "Generation job failed.");
           return;
         }
 
-        // Start polling every 1 second
-        pollStartRef.current = Date.now();
-        pollIntervalRef.current = setInterval(async () => {
-          if (!isMountedRef.current) {
-            clearPolling();
-            return;
-          }
-
-          // Check for 3-minute timeout
-          if (Date.now() - pollStartRef.current > MAX_POLL_DURATION_MS) {
-            clearPolling();
-            setBusy(false);
-            setError("Generation timed out after 3 minutes. Please verify worker logs or try again.");
-            return;
-          }
-
-          try {
-            const updated = await getGeneration(initialJob.id);
-            if (!isMountedRef.current) return;
-
-            setJob(updated);
-
-            if (updated.status === "done") {
-              clearPolling();
-              setBusy(false);
-              if (onCompleted) onCompleted();
-            } else if (updated.status === "failed") {
-              clearPolling();
-              setBusy(false);
-              setError(updated.error || "Generation job failed during execution.");
-            }
-          } catch (pollErr: unknown) {
-            // Transient polling error shouldn't immediately cancel unless timeout
-            console.warn("Polling retry error:", pollErr);
-          }
-        }, 1000);
+        watchJobIdRef.current = initialJob.id;
+        // Try SSE first; fall back to polling
+        const sseStarted = watchJobViaSSE(initialJob.id);
+        if (!sseStarted) {
+          startPolling(initialJob.id);
+        }
       } catch (err: unknown) {
         if (!isMountedRef.current) return;
         setBusy(false);
-        if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError("An unexpected error occurred while submitting generation.");
-        }
+        setError(err instanceof Error ? err.message : "Unexpected error submitting generation.");
       }
     },
-    [clearPolling, onCompleted]
+    [stopWatching, watchJobViaSSE, startPolling, onCompleted]
   );
 
-  return {
-    job,
-    error,
-    busy,
-    generate,
-    selectJob,
-  };
+  return { job, error, busy, generate, selectJob };
 }

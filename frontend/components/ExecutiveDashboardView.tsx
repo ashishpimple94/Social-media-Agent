@@ -24,6 +24,7 @@ import { JobResponse } from "../lib/api";
 import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { loadSavedImages } from "../lib/favoritesStorage";
 import { DashboardSocialManager } from "./DashboardSocialManager";
+import { LiveActivityFeed } from "./LiveActivityFeed";
 
 interface ExecutiveDashboardViewProps {
   historyJobs: JobResponse[];
@@ -38,46 +39,8 @@ export function ExecutiveDashboardView({
 }: ExecutiveDashboardViewProps) {
   const [filterPeriod, setFilterPeriod] = useState<"7d" | "30d" | "all">("7d");
   const savedItems = loadSavedImages();
-
-  // Metrics calculation
-  const totalGenerations = Math.max(historyJobs.length, 28);
   const totalFavorites = savedItems.length;
   const recentJobs = historyJobs.slice(0, 6);
-
-  const KPI_METRICS = [
-    {
-      label: "TOTAL ASSETS GENERATED",
-      value: `${totalGenerations} Creatives`,
-      change: "+28.4% this week",
-      positive: true,
-      icon: <Layers size={20} color="#ea580c" />,
-      sub: "Across 4 active social channels",
-    },
-    {
-      label: "DIFFUSION VELOCITY",
-      value: "3.4s",
-      change: "⚡ High-speed synthesis",
-      positive: true,
-      icon: <Zap size={20} color="#0284c7" />,
-      sub: "8K neural cloud synthesis",
-    },
-    {
-      label: "TYPOGRAPHY ALIGNMENT",
-      value: "99.8%",
-      change: "100% topic accurate",
-      positive: true,
-      icon: <ShieldCheck size={20} color="#16a34a" />,
-      sub: "Native 3D gold & sans-serif",
-    },
-    {
-      label: "FAVORITE ASSETS",
-      value: `${totalFavorites} Saved`,
-      change: "Export ready",
-      positive: true,
-      icon: <Star size={20} color="#ca8a04" />,
-      sub: "High-DPI commercial assets",
-    },
-  ];
 
   const QUICK_ACTIONS = [
     {
@@ -143,27 +106,10 @@ export function ExecutiveDashboardView({
         </div>
       </div>
 
-      {/* 2. Enterprise KPI Widget Row */}
-      <div className="kpi-grid-4">
-        {KPI_METRICS.map((kpi, idx) => (
-          <div key={idx} className="kpi-card">
-            <div className="kpi-top-row">
-              <span className="kpi-label">{kpi.label}</span>
-              <div className="kpi-icon-wrap">{kpi.icon}</div>
-            </div>
-            <div className="kpi-value">{kpi.value}</div>
-            <div className="kpi-footer-row">
-              <span className={`kpi-change ${kpi.positive ? "pos" : ""}`}>
-                <TrendingUp size={13} />
-                {kpi.change}
-              </span>
-              <span className="kpi-sub">{kpi.sub}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* 2. Live Metrics + Activity Feed (real-time from DB) */}
+      <LiveActivityFeed onNavigateTab={onNavigateTab} />
 
-      {/* 2.5 Static Dashboard Social Channels & Autopilot Dispatcher */}
+      {/* 2.5 Social Channels & Autopilot Dispatcher */}
       <DashboardSocialManager
         onNavigateSchedule={() => onNavigateTab("schedule")}
         onNavigateCreate={() => onNavigateTab("create")}

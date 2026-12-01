@@ -158,7 +158,7 @@ export const removeAuthToken = (): void => {
   }
 };
 
-const getBaseUrl = (): string => {
+export const getBaseUrl = (): string => {
   if (typeof window !== "undefined") {
     const isLocalhost =
       window.location.hostname === "localhost" ||
@@ -949,3 +949,51 @@ export async function apiDisconnectSocialPlatform(platform: string): Promise<Con
 }
 
 
+
+// ==========================================
+// Live Dashboard Metrics
+// ==========================================
+
+export interface DashboardMetrics {
+  total_generations: number;
+  generations_this_week: number;
+  scheduled_count: number;
+  published_count: number;
+  failed_count: number;
+  avg_generation_seconds: number;
+  tokens_remaining: number;
+  tokens_total: number;
+  recent_jobs: {
+    id: string;
+    status: string;
+    prompt: string;
+    image_url?: string | null;
+    created_at?: string | null;
+    finished_at?: string | null;
+    channels: string[];
+    campaign_name?: string | null;
+  }[];
+  recent_schedules: {
+    id: string;
+    status: string;
+    image_url?: string | null;
+    caption: string;
+    platforms: string[];
+    scheduled_at?: string | null;
+    published_at?: string | null;
+  }[];
+}
+
+export async function apiGetDashboardMetrics(): Promise<DashboardMetrics> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${getBaseUrl()}/api/v1/metrics`, {
+    headers,
+  });
+  if (!response.ok) {
+    throw new ApiError(`Failed to fetch metrics (${response.status})`, response.status);
+  }
+  return response.json();
+}
