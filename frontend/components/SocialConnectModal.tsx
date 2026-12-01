@@ -421,13 +421,13 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                       {p.id === "linkedin" && (
                         <div>
                           <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "8px 10px", marginBottom: 8, fontSize: "0.74rem", color: "#0369a1" }}>
-                            💡 <strong>Where to find LinkedIn credentials:</strong>
-                            <br />1. Go to <a href="https://www.linkedin.com/developers/tools/oauth" target="_blank" rel="noreferrer" style={{ color: "#0284c7", fontWeight: 700 }}>LinkedIn Developer OAuth Tool</a>.
-                            <br />2. Select scopes: <code>w_member_social</code> and/or <code>w_organization_social</code>.
-                            <br />3. Copy the token into <em>Access Token</em> and your profile URN (e.g. <code>urn:li:person:abcdef123</code>).
+                            💡 <strong>How to connect your real LinkedIn account:</strong>
+                            <br />1. In LinkedIn Developer Portal → <strong>Products</strong>, add <em>Share on LinkedIn</em> and <em>Sign In with LinkedIn using OpenID Connect</em>.
+                            <br />2. Open the <a href="https://www.linkedin.com/developers/tools/oauth" target="_blank" rel="noreferrer" style={{ color: "#0284c7", fontWeight: 700 }}>LinkedIn Developer OAuth Tool</a> and select scopes: <code>openid</code>, <code>profile</code>, and <code>w_member_social</code>.
+                            <br />3. Paste the Access Token above — your Author URN is <strong>auto-detected</strong> automatically when <code>openid</code> + <code>profile</code> are enabled (or enter <code>urn:li:person:...</code> manually below).
                           </div>
                           <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                            LinkedIn Author URN (e.g. urn:li:person:YOUR_ID or urn:li:organization:ORG_ID):
+                            LinkedIn Author URN (optional if openid + profile scopes enabled):
                           </label>
                           <input
                             type="text"

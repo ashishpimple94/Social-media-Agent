@@ -1,0 +1,126 @@
+from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+import pytest
+
+from app.db.repository import ScheduleRepository, UserRepository
+from app.services.publisher import SocialMediaPublisher
+from app.worker.tasks import check_and_publish_due_posts
+
+
+@pytest.mark.asyncio
+async def test_dispatch_multi_channel_sandbox_all_platforms():
+    """Verify LinkedIn, Instagram, and Facebook sandbox dispatches succeed without TypeError."""
+    publisher = SocialMediaPublisher()
+    outcome = await publisher.dispatch_multi_channel(
+        platforms=["linkedin", "instagram", "facebook"],
+        caption="Launch announcement!",
+        image_url="https://zorvyn.metrova.in/images/demo.png",
+        hashtags="#AI #GenAI",
+        user_credentials={
+            "linkedin_access_token": "oauth_linkedin_verified_token_2026",
+            "linkedin_author_urn": "urn:li:person:demo_creator",
+            "meta_access_token": "oauth_instagram_verified_token_2026",
+            "instagram_account_id": "17841400000000000",
+            "facebook_page_id": "109283746592817",
+        },
+    )
+
+    assert set(outcome.keys()) == {"linkedin", "instagram", "facebook"}
+    for plat in ("linkedin", "instagram", "facebook"):
+        assert outcome[plat]["success"] is True
+        assert outcome[plat]["post_id"]
+
+
+@pytest.mark.asyncio
+async def test_social_connect_linkedin_auto_detects_urn(client):
+    """Verify POST /api/v1/social/connect auto-resolves LinkedIn URN from /v2/userinfo."""
+    signup = await client.post(
+        "/api/v1/auth/signup",
+        json={"email": "li_auto@example.com", "password": "password123", "full_name": "LI User"},
+    )
+    assert signup.status_code == 201
+    token = signup.json()["access_token"]
+
+    mock_userinfo = MagicMock()
+    mock_userinfo.status_code = 200
+    mock_userinfo.json.return_value = {"sub": "abcXYZ123", "name": "Ashish Pimple"}
+
+    with patch("app.api.social_oauth_routes.httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_userinfo)
+        mock_client_cls.return_value.__aenter__.return_value = mock_client
+
+        resp = await client.post(
+            "/api/v1/social/connect",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"platform": "linkedin", "access_token": "AQW_REAL_LINKEDIN_TOKEN"},
+        )
+
+    assert resp.status_code == 200
+    li = resp.json()["platforms"]["linkedin"]
+    assert li["connected"] is True
+    assert li["account_id"] == "urn:li:person:abcXYZ123"
+    assert li["account_name"] == "Ashish Pimple"
+
+
+@pytest.mark.asyncio
+async def test_social_connect_linkedin_requires_urn_when_userinfo_denied(client):
+    """Verify clear 400 error if token lacks openid/profile scopes and author_urn is omitted."""
+    signup = await client.post(
+        "/api/v1/auth/signup",
+        json={"email": "li_denied@example.com", "password": "password123"},
+    )
+    assert signup.status_code == 201
+    token = signup.json()["access_token"]
+
+    mock_denied = MagicMock()
+    mock_denied.status_code = 403
+
+    with patch("app.api.social_oauth_routes.httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_denied)
+        mock_client_cls.return_value.__aenter__.return_value = mock_client
+
+        resp = await client.post(
+            "/api/v1/social/connect",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"platform": "linkedin", "access_token": "AQW_W_MEMBER_SOCIAL_ONLY"},
+        )
+
+    assert resp.status_code == 400
+    assert "openid" in resp.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_worker_due_posts_loads_user_credentials(test_session_factory, db_session):
+    """Verify background worker passes the post owner's social tokens to publisher."""
+    user_repo = UserRepository(db_session)
+    user = await user_repo.create(email="sched_worker@example.com", hashed_password="hashed_pw")
+    user.linkedin_access_token = "REAL_USER_LI_TOKEN"
+    user.linkedin_author_urn = "urn:li:person:owner123"
+    await db_session.commit()
+
+    sched_repo = ScheduleRepository(db_session)
+    due_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    await sched_repo.create(
+        user_id=user.id,
+        job_id=None,
+        image_url=None,
+        platforms=["linkedin"],
+        caption="Scheduled worker test",
+        hashtags="#Test",
+        scheduled_at=due_at,
+    )
+
+    mock_publisher = MagicMock()
+    mock_publisher.dispatch_multi_channel = AsyncMock(
+        return_value={"linkedin": {"success": True, "post_id": "urn:li:share:999"}}
+    )
+
+    with patch("app.services.publisher.get_social_publisher", return_value=mock_publisher):
+        published = await check_and_publish_due_posts({"session_factory": test_session_factory})
+
+    assert published == 1
+    call_kwargs = mock_publisher.dispatch_multi_channel.await_args.kwargs
+    assert call_kwargs["user_credentials"]["linkedin_access_token"] == "REAL_USER_LI_TOKEN"
+    assert call_kwargs["user_credentials"]["linkedin_author_urn"] == "urn:li:person:owner123"

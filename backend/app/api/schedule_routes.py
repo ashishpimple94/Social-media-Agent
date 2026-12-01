@@ -17,7 +17,7 @@ from app.schemas import (
     ScheduledPostResponse,
     ScheduleStatus,
 )
-from app.services.publisher import get_social_publisher
+from app.services.publisher import extract_user_social_credentials, get_social_publisher
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,46 @@ def get_optimal_peak_time(base_time: Optional[datetime] = None) -> datetime:
     else:
         # Tomorrow morning 10:00 AM
         return (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+
+
+async def _execute_immediate_publish(
+    repo: ScheduleRepository,
+    post: object,
+    user: Optional[User],
+) -> ScheduledPostResponse:
+    """Publish a ScheduledPost immediately and record platform IDs or errors."""
+    await repo.mark_publishing(post.id)
+    publisher = get_social_publisher()
+    user_creds = extract_user_social_credentials(user)
+
+    outcome = await publisher.dispatch_multi_channel(
+        platforms=post.platforms,
+        caption=post.caption,
+        image_url=post.image_url,
+        hashtags=post.hashtags,
+        user_credentials=user_creds,
+    )
+    post_ids = {
+        k: v.get("post_id", "")
+        for k, v in outcome.items()
+        if isinstance(v, dict) and v.get("success")
+    }
+    errors = {
+        k: v.get("error", "Unknown publish error")
+        for k, v in outcome.items()
+        if isinstance(v, dict) and not v.get("success")
+    }
+    if not post_ids and errors:
+        err_summary = "; ".join(f"{k}: {msg}" for k, msg in errors.items())
+        failed = await repo.mark_failed(post.id, error_message=err_summary)
+        if failed:
+            return failed.to_response()
+        raise HTTPException(status_code=502, detail=err_summary)
+
+    updated = await repo.mark_published(post.id, platform_post_ids=post_ids)
+    if not updated:
+        raise HTTPException(status_code=500, detail="Failed to record publication status")
+    return updated.to_response()
 
 
 @router.post("", response_model=ScheduledPostResponse, status_code=status.HTTP_201_CREATED)
@@ -80,30 +120,7 @@ async def create_scheduled_post(
     now = datetime.now(timezone.utc)
     if scheduled_dt <= now + timedelta(seconds=60):
         logger.info(f"Scheduled post {post.id} scheduled for immediate dispatch.")
-        await repo.mark_publishing(post.id)
-        publisher = get_social_publisher()
-
-        user_creds = {}
-        if user:
-            user_creds = {
-                "linkedin_access_token": getattr(user, "linkedin_access_token", None),
-                "linkedin_author_urn": getattr(user, "linkedin_author_urn", None),
-                "meta_access_token": getattr(user, "meta_access_token", None),
-                "instagram_account_id": getattr(user, "instagram_account_id", None),
-                "facebook_page_id": getattr(user, "facebook_page_id", None),
-            }
-
-        outcome = await publisher.dispatch_multi_channel(
-            platforms=post.platforms,
-            caption=post.caption,
-            image_url=post.image_url,
-            hashtags=post.hashtags,
-            user_credentials=user_creds,
-        )
-        post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
-        updated = await repo.mark_published(post.id, platform_post_ids=post_ids)
-        if updated:
-            return updated.to_response()
+        return await _execute_immediate_publish(repo, post, user)
 
     return post.to_response()
 
@@ -182,28 +199,4 @@ async def publish_now(
     if user and post.user_id and post.user_id != user.id:
         raise HTTPException(status_code=403, detail="Permission denied")
 
-    await repo.mark_publishing(schedule_id)
-    publisher = get_social_publisher()
-
-    user_creds = {}
-    if user:
-        user_creds = {
-            "linkedin_access_token": getattr(user, "linkedin_access_token", None),
-            "linkedin_author_urn": getattr(user, "linkedin_author_urn", None),
-            "meta_access_token": getattr(user, "meta_access_token", None),
-            "instagram_account_id": getattr(user, "instagram_account_id", None),
-            "facebook_page_id": getattr(user, "facebook_page_id", None),
-        }
-
-    outcome = await publisher.dispatch_multi_channel(
-        platforms=post.platforms,
-        caption=post.caption,
-        image_url=post.image_url,
-        hashtags=post.hashtags,
-        user_credentials=user_creds,
-    )
-    post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
-    updated = await repo.mark_published(schedule_id, platform_post_ids=post_ids)
-    if not updated:
-        raise HTTPException(status_code=500, detail="Failed to record publication status")
-    return updated.to_response()
+    return await _execute_immediate_publish(repo, post, user)

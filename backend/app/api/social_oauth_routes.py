@@ -13,10 +13,40 @@ from app.schemas import (
     SocialConnectRequest,
     SocialPlatformStatus,
 )
+from app.services.publisher import is_sandbox_token
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/social", tags=["Social Media OAuth & Integration"])
+
+
+async def _resolve_linkedin_identity(access_token: str) -> tuple[Optional[str], Optional[str]]:
+    """Query LinkedIn OIDC userinfo or /v2/me to auto-discover member URN and display name."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get("https://api.linkedin.com/v2/userinfo", headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                sub = data.get("sub")
+                name = data.get("name") or " ".join(
+                    p for p in [data.get("given_name"), data.get("family_name")] if p
+                )
+                if sub:
+                    return f"urn:li:person:{sub}", (name or None)
+
+            me_resp = await client.get("https://api.linkedin.com/v2/me", headers=headers)
+            if me_resp.status_code == 200:
+                me_data = me_resp.json()
+                member_id = me_data.get("id")
+                first = me_data.get("localizedFirstName", "")
+                last = me_data.get("localizedLastName", "")
+                full_name = f"{first} {last}".strip()
+                if member_id:
+                    return f"urn:li:person:{member_id}", (full_name or None)
+    except Exception as exc:
+        logger.warning(f"LinkedIn profile lookup error: {exc}")
+    return None, None
 
 
 @router.get("/status", response_model=ConnectedPlatformsResponse)
@@ -77,15 +107,37 @@ async def connect_social_platform(
     connected_meta = dict(getattr(user, "connected_platforms", {}) or {})
 
     if platform == "linkedin":
-        user.linkedin_access_token = req.access_token
-        # If author_urn provided, store it; otherwise default or extract from token
-        urn = req.author_urn or getattr(user, "linkedin_author_urn", None)
+        token = req.access_token.strip()
+        provided_urn = req.author_urn.strip() if req.author_urn else None
+        detected_urn: Optional[str] = None
+        detected_name: Optional[str] = None
+
+        if not is_sandbox_token(token):
+            detected_urn, detected_name = await _resolve_linkedin_identity(token)
+
+        urn = provided_urn or detected_urn
         if not urn:
-            urn = "urn:li:person:connected"
+            if is_sandbox_token(token):
+                urn = "urn:li:person:demo_creator"
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "Could not auto-detect your LinkedIn Author URN because this token does not have "
+                        "'openid' + 'profile' permissions. Regenerate your token with 'openid', 'profile', "
+                        "and 'w_member_social' scopes (enable 'Sign In with LinkedIn using OpenID Connect' in Products), "
+                        "or enter your Author URN (urn:li:person:YOUR_ID) manually."
+                    ),
+                )
+
+        if not urn.startswith("urn:li:"):
+            urn = f"urn:li:person:{urn}"
+
+        user.linkedin_access_token = token
         user.linkedin_author_urn = urn
 
         connected_meta["linkedin"] = {
-            "account_name": req.author_urn or "LinkedIn Account",
+            "account_name": detected_name or urn,
             "account_id": urn,
             "connected_at": now_iso,
         }

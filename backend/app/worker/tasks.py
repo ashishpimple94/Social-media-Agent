@@ -137,14 +137,15 @@ async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
         logger.warning("No session_factory in worker context. Skipping scheduled post sweep.")
         return 0
 
-    from app.db.repository import ScheduleRepository
-    from app.services.publisher import get_social_publisher
+    from app.db.repository import ScheduleRepository, UserRepository
+    from app.services.publisher import extract_user_social_credentials, get_social_publisher
 
     publisher = get_social_publisher()
     published_count = 0
 
     async with session_factory() as session:
         repo = ScheduleRepository(session)
+        user_repo = UserRepository(session)
         due_posts = await repo.get_due_posts()
 
         if not due_posts:
@@ -155,13 +156,31 @@ async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
         for post in due_posts:
             try:
                 await repo.mark_publishing(post.id)
+                owner = await user_repo.get_by_id(post.user_id) if post.user_id else None
+                user_creds = extract_user_social_credentials(owner)
                 outcome = await publisher.dispatch_multi_channel(
                     platforms=post.platforms,
                     caption=post.caption,
                     image_url=post.image_url,
                     hashtags=post.hashtags,
+                    user_credentials=user_creds,
                 )
-                post_ids = {k: v.get("post_id", "") for k, v in outcome.items() if isinstance(v, dict)}
+                post_ids = {
+                    k: v.get("post_id", "")
+                    for k, v in outcome.items()
+                    if isinstance(v, dict) and v.get("success")
+                }
+                errors = {
+                    k: v.get("error", "Unknown publish error")
+                    for k, v in outcome.items()
+                    if isinstance(v, dict) and not v.get("success")
+                }
+                if not post_ids and errors:
+                    err_summary = "; ".join(f"{k}: {msg}" for k, msg in errors.items())
+                    await repo.mark_failed(post.id, error_message=err_summary)
+                    logger.error(f"Scheduled post {post.id} failed on all channels: {err_summary}")
+                    continue
+
                 await repo.mark_published(post.id, platform_post_ids=post_ids)
                 published_count += 1
                 logger.info(f"Successfully auto-published post {post.id} to {post.platforms}: {post_ids}")
