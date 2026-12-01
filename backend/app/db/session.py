@@ -52,25 +52,38 @@ def get_session_factory(database_url: Optional[str] = None) -> async_sessionmake
     return _session_factory
 
 
+def _is_pg(eng: AsyncEngine) -> bool:
+    return "postgresql" in str(eng.url)
+
+
+async def _safe_add_column(conn, table: str, column: str, col_type: str) -> None:
+    """Add a column if it doesn't already exist. Works on both SQLite and PostgreSQL."""
+    try:
+        await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
+        logger.info(f"Migration: added column {table}.{column}")
+    except Exception:
+        pass  # column already exists or type mismatch — ignore
+
+
 async def init_db(engine: Optional[AsyncEngine] = None) -> None:
     """Ensure database tables exist, falling back to SQLite if PostgreSQL is unreachable."""
     global _engine, _session_factory
     eng = engine or get_engine()
     from app.db.models import Base  # noqa: deferred to avoid circular import
 
-    # Test connectivity with short timeout
+    # Test connectivity
     try:
         async with eng.connect() as conn:
             await conn.execute(text("SELECT 1"))
     except Exception as exc:
-        if "postgresql" in str(eng.url):
+        if _is_pg(eng):
             logger.warning(
-                f"PostgreSQL connection to {eng.url} failed ({exc}). "
-                "Falling back automatically to local SQLite database (postpulse.db)."
+                f"PostgreSQL at {eng.url} unreachable ({exc}). "
+                "Falling back to SQLite (postpulse.db)."
             )
-            # Close the broken engine AND update the globals so get_session uses SQLite
             await close_engine()
             eng = get_engine("sqlite+aiosqlite:///./postpulse.db")
+            # Update globals so every get_session() call uses SQLite
             _engine = eng
             _session_factory = async_sessionmaker(
                 bind=eng,
@@ -80,33 +93,43 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
                 expire_on_commit=False,
             )
         else:
-            raise exc
+            raise
 
-    # Create tables if not present
+    is_pg = _is_pg(eng)
+
     async with eng.begin() as conn:
+        # Create all tables that don't exist yet
         await conn.run_sync(Base.metadata.create_all)
 
-        # Safe migration for new columns in existing tables
-        for stmt in [
-            "ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'admin'",
-            "ALTER TABLE users ADD COLUMN tier VARCHAR(50) DEFAULT 'enterprise'",
-            "ALTER TABLE users ADD COLUMN tokens_total INTEGER DEFAULT 2000",
-            "ALTER TABLE users ADD COLUMN tokens_used INTEGER DEFAULT 0",
-            "ALTER TABLE users ADD COLUMN linkedin_access_token VARCHAR(1000)",
-            "ALTER TABLE users ADD COLUMN linkedin_author_urn VARCHAR(255)",
-            "ALTER TABLE users ADD COLUMN meta_access_token VARCHAR(1000)",
-            "ALTER TABLE users ADD COLUMN instagram_account_id VARCHAR(255)",
-            "ALTER TABLE users ADD COLUMN facebook_page_id VARCHAR(255)",
-            "ALTER TABLE users ADD COLUMN connected_platforms JSON DEFAULT '{}'",
-            "ALTER TABLE jobs ADD COLUMN campaign_metadata TEXT DEFAULT '{}'",
-            "ALTER TABLE jobs ADD COLUMN enhanced_prompt TEXT",
-            "ALTER TABLE jobs ADD COLUMN started_at TIMESTAMP WITH TIME ZONE",
-            "ALTER TABLE jobs ADD COLUMN finished_at TIMESTAMP WITH TIME ZONE",
-        ]:
-            try:
-                await conn.execute(text(stmt))
-            except Exception:
-                pass
+        # ------------------------------------------------------------------
+        # Safe column migrations — add new columns to existing tables.
+        # PostgreSQL and SQLite use slightly different type syntax.
+        # ------------------------------------------------------------------
+        json_type = "JSONB" if is_pg else "TEXT"
+        ts_type = "TIMESTAMP WITH TIME ZONE" if is_pg else "DATETIME"
+
+        # users table
+        await _safe_add_column(conn, "users", "role", "VARCHAR(50) DEFAULT 'creator'")
+        await _safe_add_column(conn, "users", "tier", "VARCHAR(50) DEFAULT 'small_business'")
+        await _safe_add_column(conn, "users", "tokens_total", "INTEGER DEFAULT 2000")
+        await _safe_add_column(conn, "users", "tokens_used", "INTEGER DEFAULT 0")
+        await _safe_add_column(conn, "users", "linkedin_access_token", "VARCHAR(1000)")
+        await _safe_add_column(conn, "users", "linkedin_author_urn", "VARCHAR(255)")
+        await _safe_add_column(conn, "users", "meta_access_token", "VARCHAR(1000)")
+        await _safe_add_column(conn, "users", "instagram_account_id", "VARCHAR(255)")
+        await _safe_add_column(conn, "users", "facebook_page_id", "VARCHAR(255)")
+        await _safe_add_column(conn, "users", "connected_platforms", json_type)
+
+        # jobs table — social agent + campaign fields
+        await _safe_add_column(conn, "jobs", "channels", json_type)
+        await _safe_add_column(conn, "jobs", "caption", "TEXT")
+        await _safe_add_column(conn, "jobs", "hashtags", "TEXT")
+        await _safe_add_column(conn, "jobs", "scheduled_at", ts_type)
+        await _safe_add_column(conn, "jobs", "social_format", "VARCHAR(50) DEFAULT 'square'")
+        await _safe_add_column(conn, "jobs", "campaign_metadata", json_type)
+        await _safe_add_column(conn, "jobs", "enhanced_prompt", "TEXT")
+        await _safe_add_column(conn, "jobs", "started_at", ts_type)
+        await _safe_add_column(conn, "jobs", "finished_at", ts_type)
 
     logger.info(f"Database schema initialized successfully using: {eng.url.drivername}")
 

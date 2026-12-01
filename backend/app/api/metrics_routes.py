@@ -7,7 +7,6 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_optional_current_user
@@ -33,7 +32,7 @@ class DashboardMetrics(BaseModel):
     recent_schedules: list[dict]
 
 
-@router.get("", response_model=DashboardMetrics, summary="Live dashboard metrics for the authenticated user")
+@router.get("", response_model=DashboardMetrics, summary="Live dashboard metrics")
 async def get_dashboard_metrics(
     session: AsyncSession = Depends(get_session),
     current_user: Optional[User] = Depends(get_optional_current_user),
@@ -42,7 +41,7 @@ async def get_dashboard_metrics(
     now = datetime.now(timezone.utc)
     week_ago = now - timedelta(days=7)
 
-    # --- Generation counts ---
+    # ── Generation counts ──────────────────────────────────────────────
     total_gen = 0
     week_gen = 0
     try:
@@ -55,10 +54,11 @@ async def get_dashboard_metrics(
         if user_id:
             week_q = week_q.where(Job.user_id == user_id)
         week_gen = (await session.execute(week_q)).scalar_one()
-    except (OperationalError, ProgrammingError) as e:
-        logger.warning(f"Metrics: jobs count query failed: {e}")
+    except Exception as e:
+        logger.warning(f"metrics: generation count failed: {e}")
+        await session.rollback()
 
-    # --- Average generation duration ---
+    # ── Average generation time ────────────────────────────────────────
     avg_secs = 0.0
     try:
         dur_q = (
@@ -78,42 +78,50 @@ async def get_dashboard_metrics(
                 if r.started_at and r.finished_at and r.finished_at > r.started_at
             ]
             avg_secs = round(sum(deltas) / len(deltas), 1) if deltas else 0.0
-    except (OperationalError, ProgrammingError) as e:
-        logger.warning(f"Metrics: duration query failed: {e}")
+    except Exception as e:
+        logger.warning(f"metrics: duration query failed: {e}")
+        await session.rollback()
 
-    # --- Schedule counts (table may not exist on fresh deployments) ---
+    # ── Schedule counts ────────────────────────────────────────────────
+    # Use raw SQL to avoid ORM column-mapping issues if columns are missing
     scheduled_count = 0
     published_count = 0
     failed_count = 0
     try:
-        for status_val, attr in [("scheduled", "scheduled_count"), ("published", "published_count"), ("failed", "failed_count")]:
-            q = select(func.count(ScheduledPost.id)).where(ScheduledPost.status == status_val)
+        for status_val, setter in [
+            ("scheduled", "scheduled"),
+            ("published", "published"),
+            ("failed", "failed"),
+        ]:
+            q = select(func.count(ScheduledPost.id)).where(
+                ScheduledPost.status == status_val
+            )
             if user_id:
                 q = q.where(ScheduledPost.user_id == user_id)
             val = (await session.execute(q)).scalar_one()
-            if status_val == "scheduled":
+            if setter == "scheduled":
                 scheduled_count = val
-            elif status_val == "published":
+            elif setter == "published":
                 published_count = val
             else:
                 failed_count = val
-    except (OperationalError, ProgrammingError) as e:
-        logger.warning(f"Metrics: schedule counts failed (table may not exist yet): {e}")
+    except Exception as e:
+        logger.warning(f"metrics: schedule counts failed: {e}")
+        await session.rollback()
 
-    # --- Token balance ---
+    # ── Token balance ──────────────────────────────────────────────────
     tokens_remaining = 0
     tokens_total = 2000
     if current_user:
-        tt = getattr(current_user, "tokens_total", 2000) or 2000
-        tu = getattr(current_user, "tokens_used", 0) or 0
-        tokens_total = tt
-        tokens_remaining = max(0, tt - tu)
+        tt = getattr(current_user, "tokens_total", None) or 2000
+        tu = getattr(current_user, "tokens_used", None) or 0
+        tokens_total = int(tt)
+        tokens_remaining = max(0, int(tt) - int(tu))
 
-    # --- Recent jobs ---
+    # ── Recent jobs ────────────────────────────────────────────────────
     recent_jobs: list[dict] = []
     try:
-        # Use string values for .in_() to avoid Enum type mismatch across DB backends
-        done_statuses = [s.value for s in [JobStatus.DONE, JobStatus.FAILED, JobStatus.RUNNING, JobStatus.QUEUED]]
+        done_statuses = [s.value for s in JobStatus]
         rj_q = (
             select(Job)
             .where(Job.status.in_(done_statuses))
@@ -123,23 +131,27 @@ async def get_dashboard_metrics(
         if user_id:
             rj_q = rj_q.where(Job.user_id == user_id)
         rj_rows = (await session.execute(rj_q)).scalars().all()
-        recent_jobs = [
-            {
-                "id": str(j.id),
-                "status": j.status.value if hasattr(j.status, "value") else str(j.status),
-                "prompt": (j.prompt or "")[:80],
-                "image_url": (j.image_urls[0] if j.image_urls else None),
-                "created_at": j.created_at.isoformat() if j.created_at else None,
-                "finished_at": j.finished_at.isoformat() if j.finished_at else None,
-                "channels": j.channels or [],
-                "campaign_name": (j.campaign_metadata or {}).get("campaign_name"),
-            }
-            for j in rj_rows
-        ]
-    except (OperationalError, ProgrammingError) as e:
-        logger.warning(f"Metrics: recent jobs query failed: {e}")
+        for j in rj_rows:
+            try:
+                urls = j.image_urls if isinstance(j.image_urls, list) else []
+                meta = j.campaign_metadata if isinstance(j.campaign_metadata, dict) else {}
+                recent_jobs.append({
+                    "id": str(j.id),
+                    "status": j.status.value if hasattr(j.status, "value") else str(j.status),
+                    "prompt": (j.prompt or "")[:80],
+                    "image_url": urls[0] if urls else None,
+                    "created_at": j.created_at.isoformat() if j.created_at else None,
+                    "finished_at": j.finished_at.isoformat() if j.finished_at else None,
+                    "channels": j.channels if isinstance(j.channels, list) else [],
+                    "campaign_name": meta.get("campaign_name"),
+                })
+            except Exception as row_err:
+                logger.debug(f"metrics: skip job row: {row_err}")
+    except Exception as e:
+        logger.warning(f"metrics: recent jobs failed: {e}")
+        await session.rollback()
 
-    # --- Recent schedules ---
+    # ── Recent schedules ───────────────────────────────────────────────
     recent_schedules: list[dict] = []
     try:
         rs_q = (
@@ -151,20 +163,22 @@ async def get_dashboard_metrics(
         if user_id:
             rs_q = rs_q.where(ScheduledPost.user_id == user_id)
         rs_rows = (await session.execute(rs_q)).scalars().all()
-        recent_schedules = [
-            {
-                "id": str(s.id),
-                "status": s.status,
-                "image_url": s.image_url,
-                "caption": (s.caption or "")[:80],
-                "platforms": s.platforms or [],
-                "scheduled_at": s.scheduled_at.isoformat() if s.scheduled_at else None,
-                "published_at": s.published_at.isoformat() if s.published_at else None,
-            }
-            for s in rs_rows
-        ]
-    except (OperationalError, ProgrammingError) as e:
-        logger.warning(f"Metrics: recent schedules query failed (table may not exist yet): {e}")
+        for s in rs_rows:
+            try:
+                recent_schedules.append({
+                    "id": str(s.id),
+                    "status": s.status,
+                    "image_url": s.image_url,
+                    "caption": (s.caption or "")[:80],
+                    "platforms": s.platforms if isinstance(s.platforms, list) else [],
+                    "scheduled_at": s.scheduled_at.isoformat() if s.scheduled_at else None,
+                    "published_at": s.published_at.isoformat() if s.published_at else None,
+                })
+            except Exception as row_err:
+                logger.debug(f"metrics: skip schedule row: {row_err}")
+    except Exception as e:
+        logger.warning(f"metrics: recent schedules failed: {e}")
+        await session.rollback()
 
     return DashboardMetrics(
         total_generations=total_gen,
