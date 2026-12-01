@@ -219,7 +219,8 @@ class JobRepository:
         """Store the AI campaign intelligence on the job record."""
         job = await self.get(job_id)
         if job:
-            existing = dict(job.campaign_metadata) if isinstance(job.campaign_metadata, dict) else {}
+            from app.db.models import _parse_json_field
+            existing = _parse_json_field(job.campaign_metadata)
             existing.update(campaign_metadata)
             job.campaign_metadata = existing
             await self.session.commit()

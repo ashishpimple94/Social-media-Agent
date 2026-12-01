@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -25,6 +26,37 @@ from app.schemas import (
     ScheduledPostResponse,
     ScheduleStatus,
 )
+
+
+def _parse_json_field(value) -> dict:
+    """Safely parse a JSON field that may be a dict, a JSON string, or None.
+
+    PostgreSQL can return JSONB columns as dicts, but if the column was
+    created as TEXT (via an older ALTER TABLE migration) the ORM returns
+    a raw string. This helper handles both cases transparently.
+    """
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, dict) else {}
+        except (json.JSONDecodeError, ValueError):
+            return {}
+    return {}
+
+
+def _parse_json_list(value) -> list:
+    """Safely parse a JSON field that should be a list."""
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, list) else []
+        except (json.JSONDecodeError, ValueError):
+            return []
+    return []
 
 
 class Base(DeclarativeBase):
@@ -210,11 +242,11 @@ class Job(Base):
 
     def to_response(self) -> JobResponse:
         """Convert ORM model to public JobResponse schema."""
-        urls = self.image_urls if isinstance(self.image_urls, list) else []
-        channels_list = self.channels if isinstance(self.channels, list) else ["instagram", "linkedin", "facebook"]
+        urls = _parse_json_list(self.image_urls)
+        channels_list = _parse_json_list(self.channels) or ["instagram", "linkedin", "facebook"]
         status_val = self.status.value if hasattr(self.status, "value") else str(self.status).lower()
         uid = self.user_id if isinstance(self.user_id, uuid.UUID) else (uuid.UUID(str(self.user_id)) if self.user_id else None)
-        meta = self.campaign_metadata if isinstance(self.campaign_metadata, dict) else {}
+        meta = _parse_json_field(self.campaign_metadata)
         return JobResponse(
             id=self.id if isinstance(self.id, uuid.UUID) else uuid.UUID(str(self.id)),
             user_id=uid,
