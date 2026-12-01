@@ -184,6 +184,7 @@ jobs:
       # --- Build & Push Backend Container ---
       - name: Build and Push Backend Container
         uses: docker/build-push-action@v5
+        continue-on-error: false
         with:
           context: ./backend
           file: ./backend/Dockerfile
@@ -193,11 +194,12 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPO }}:${{ steps.vars.outputs.tag }}
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPO }}:latest
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
 
       # --- Build & Push Frontend Container ---
       - name: Build and Push Frontend Container
         uses: docker/build-push-action@v5
+        continue-on-error: false
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
@@ -209,7 +211,7 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:${{ steps.vars.outputs.tag }}
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPO }}:latest
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
 
   # ============================================================================
   # 4. APPLICATION DEPLOYMENT (FREE TIER EC2 & ENTERPRISE ECS)
