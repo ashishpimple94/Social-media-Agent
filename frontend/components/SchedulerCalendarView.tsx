@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Zap,
   Activity,
+  Upload,
 } from "./Icons";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import {
@@ -168,8 +169,8 @@ export function SchedulerCalendarView() {
               boxShadow: "0 4px 14px rgba(234, 88, 12, 0.35)",
             }}
           >
-            <Sparkles size={16} />
-            <span>+ Schedule New Post</span>
+            <Upload size={16} />
+            <span>+ Upload & Post</span>
           </button>
         </div>
       </div>
@@ -280,26 +281,31 @@ export function SchedulerCalendarView() {
             <Calendar size={28} />
           </div>
           <h3 style={{ margin: "0 0 6px", fontSize: "1.1rem", fontWeight: 700, color: "#0f172a" }}>
-            No Scheduled Posts in Queue
+            No Scheduled Posts Yet
           </h3>
-          <p style={{ margin: "0 0 18px", fontSize: "0.85rem", color: "#64748b", maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>
-            Automate your social media presence. Schedule AI visuals with platform-specific captions to publish automatically.
+          <p style={{ margin: "0 0 20px", fontSize: "0.85rem", color: "#64748b", maxWidth: 420, marginLeft: "auto", marginRight: "auto", lineHeight: 1.5 }}>
+            Upload any image + write a caption → click <strong>Post Now</strong> to publish instantly or <strong>Schedule</strong> to auto-publish at peak time.
           </p>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
             style={{
-              padding: "10px 22px",
-              borderRadius: 10,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "12px 28px",
+              borderRadius: 12,
               border: "none",
-              background: "#ea580c",
+              background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
               color: "#ffffff",
-              fontSize: "0.85rem",
+              fontSize: "0.9rem",
               fontWeight: 700,
               cursor: "pointer",
+              boxShadow: "0 4px 16px rgba(234,88,12,0.35)",
             }}
           >
-            + Create First Scheduled Post
+            <Upload size={17} />
+            Upload Image & Post
           </button>
         </div>
       ) : (

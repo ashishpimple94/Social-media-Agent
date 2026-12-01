@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
-import { Calendar, Clock, Zap, Check, X, Sparkles, Send, ShieldCheck } from "./Icons";
+import { Calendar, Clock, Zap, Check, X, Sparkles, Send, ShieldCheck, Upload, RefreshCw } from "./Icons";
 import { apiSchedulePost, apiGetConnectedPlatforms, JobResponse, ConnectedPlatformsResponse } from "../lib/api";
 import { SocialConnectModal } from "./SocialConnectModal";
 
@@ -52,6 +52,20 @@ export function ScheduleModal({
   const [selectedImage, setSelectedImage] = useState<string>(
     imageUrl || (job?.image_urls && job.image_urls[0]) || ""
   );
+  const [uploadedDataUrl, setUploadedDataUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const result = ev.target?.result as string;
+      setUploadedDataUrl(result);
+      setSelectedImage(result);
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     if (imageUrl) {
@@ -104,7 +118,9 @@ export function ScheduleModal({
 
       await apiSchedulePost({
         job_id: job?.id,
-        image_url: selectedImage || resolvedImage,
+        image_url: (uploadedDataUrl || selectedImage || resolvedImage).startsWith("data:")
+          ? undefined
+          : (uploadedDataUrl || selectedImage || resolvedImage),
         platforms: selectedPlatforms,
         caption: caption.trim(),
         hashtags: hashtags.trim(),
@@ -413,25 +429,75 @@ export function ScheduleModal({
 
           {/* 3. Media Preview & Caption Box */}
           <div style={{ display: "grid", gridTemplateColumns: (selectedImage || resolvedImage) ? "90px 1fr" : "1fr", gap: 14, marginBottom: 18 }}>
-            {(selectedImage || resolvedImage) && (
+            <div>
+              {/* Upload zone / preview */}
               <div
+                onClick={() => fileInputRef.current?.click()}
                 style={{
                   width: 90,
                   height: 90,
                   borderRadius: 12,
                   overflow: "hidden",
-                  border: "1px solid #cbd5e1",
-                  background: "#0f172a",
+                  border: (selectedImage || resolvedImage)
+                    ? "1px solid #cbd5e1"
+                    : "2px dashed #cbd5e1",
+                  background: (selectedImage || resolvedImage) ? "#0f172a" : "#f8fafc",
                   flexShrink: 0,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  position: "relative",
                 }}
+                title="Click to upload an image"
               >
-                <img
-                  src={selectedImage || resolvedImage}
-                  alt="Post preview"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
+                {(selectedImage || resolvedImage) ? (
+                  <img
+                    src={selectedImage || resolvedImage}
+                    alt="Post preview"
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <div style={{ textAlign: "center", color: "#94a3b8", padding: 8 }}>
+                    <Upload size={22} />
+                    <div style={{ fontSize: "0.68rem", marginTop: 4, fontWeight: 600 }}>
+                      Upload Image
+                    </div>
+                    <div style={{ fontSize: "0.60rem", color: "#cbd5e1", marginTop: 2 }}>
+                      JPG, PNG
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+              {(selectedImage || resolvedImage) && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    marginTop: 4,
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: "0.68rem",
+                    color: "#0284c7",
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 3,
+                    padding: 0,
+                  }}
+                >
+                  <RefreshCw size={10} /> Change
+                </button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                style={{ display: "none" }}
+              />
+            </div>
             <div>
               <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#334155", marginBottom: 6 }}>
                 POST CAPTION
