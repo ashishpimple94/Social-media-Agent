@@ -192,11 +192,26 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 url = storage.save(img)
                 image_urls.append(url)
 
-            # Update job status and image URLs
+            # Mark DONE first — this must succeed before anything else
             await repo.mark_done(job_uuid, image_urls)
             logger.info(f"Job {job_uuid} successfully generated {len(image_urls)} image(s).")
 
-            # Publish real-time event to SSE subscribers
+        except Exception as exc:
+            error_msg = f"{type(exc).__name__}: {str(exc)}"
+            logger.exception(f"Inference error during job {job_uuid}: {error_msg}")
+            await repo.mark_failed(job_uuid, error_msg)
+            await publish_job_event(
+                job_id=str(job_uuid),
+                status="failed",
+                user_id=str(job.user_id) if job.user_id else None,
+                error=error_msg,
+            )
+            return  # stop here — don't run post-generation steps
+
+        # ── Post-generation steps (SSE, auto-schedule, cache) ─────────
+        # These run AFTER mark_done. If they crash, the job stays DONE
+        # because mark_done already committed. Errors are only logged.
+        try:
             updated_job = await repo.get(job_uuid)
             meta_dict = _parse_meta(job.campaign_metadata)
             await publish_job_event(
@@ -210,25 +225,21 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     "channels": job.channels if isinstance(job.channels, list) else [],
                 },
             )
+        except Exception as e:
+            logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
 
-            # Auto-schedule: create a ScheduledPost using LangGraph recommended time
+        try:
+            updated_job = await repo.get(job_uuid)
             if updated_job:
                 await _auto_schedule_after_generation(session_factory, updated_job)
+        except Exception as e:
+            logger.warning(f"Auto-schedule after generation failed (job still DONE): {e}")
 
-            # Store in cache if request was seeded
+        try:
             if cache is not None:
                 await cache.set(req, image_urls)
-
-        except Exception as exc:
-            error_msg = f"{type(exc).__name__}: {str(exc)}"
-            logger.exception(f"Inference error during job {job_uuid}: {error_msg}")
-            await repo.mark_failed(job_uuid, error_msg)
-            await publish_job_event(
-                job_id=str(job_uuid),
-                status="failed",
-                user_id=str(job.user_id) if job.user_id else None,
-                error=error_msg,
-            )
+        except Exception as e:
+            logger.warning(f"Cache set failed (job still DONE): {e}")
 
 
 async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:

@@ -255,10 +255,29 @@ class JobRepository:
         return job
 
     async def mark_failed(self, job_id: UUID, error: str) -> Optional[Job]:
-        """Transition job status to failed, save error message, and record finish time."""
+        """Transition job status to failed, save error message, and record finish time.
+
+        Safety: if the job already has image_urls (generation succeeded but
+        post-processing crashed), keep the DONE status so the user sees their image.
+        """
         job = await self.get(job_id)
         if not job:
             return None
+        # If images were already saved, keep DONE — only log the error
+        existing_urls = job.image_urls if isinstance(job.image_urls, list) else []
+        if not existing_urls:
+            try:
+                from app.db.models import _parse_json_list
+                existing_urls = _parse_json_list(job.image_urls)
+            except Exception:
+                pass
+        if existing_urls:
+            # Generation succeeded — post-processing error should not hide the image
+            job.error = f"[post-gen warning] {error}"
+            job.finished_at = job.finished_at or datetime.now(timezone.utc)
+            await self.session.commit()
+            await self.session.refresh(job)
+            return job
         job.status = JobStatus.FAILED
         job.error = error
         job.finished_at = datetime.now(timezone.utc)

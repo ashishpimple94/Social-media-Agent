@@ -132,6 +132,10 @@ async def get_generation(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Generation job {job_id} not found.",
         )
+    # If the worker crashed in post-processing but images exist, surface as done
+    if job.status == "failed" and job.image_urls:
+        from app.schemas import JobStatus as JS
+        object.__setattr__(job, "status", JS.DONE)
     return job
 
 
