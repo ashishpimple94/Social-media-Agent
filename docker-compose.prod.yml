@@ -58,6 +58,11 @@ services:
       CACHE_TTL_SECONDS: 86400
       GENERATOR_BACKEND: ${GENERATOR_BACKEND:-flux}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      FAL_KEY: ${FAL_KEY:-}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-metrova-postpulse-ai-jwt-secret-key-2026-production}
       JWT_ALGORITHM: HS256
@@ -84,7 +89,13 @@ services:
       PUBLIC_BASE_URL: https://zorvyn.metrova.in
       GENERATOR_BACKEND: ${GENERATOR_BACKEND:-flux}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      FAL_KEY: ${FAL_KEY:-}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-metrova-postpulse-ai-jwt-secret-key-2026-production}
     volumes:
       - shared_images:/app/static/images
     depends_on:

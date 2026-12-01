@@ -258,10 +258,10 @@ jobs:
                 \"git config --global --add safe.directory /opt/postpulse || true\",
                 \"if [ ! -d .git ]; then git clone https://github.com/ashishpimple94/Social-media-Agent.git .; else git fetch origin main && git reset --hard origin/main; fi\",
                 \"if [ -f docker-compose.prod.yml ]; then cp docker-compose.prod.yml docker-compose.yml; fi\",
-                \"docker compose pull || true\",
-                \"docker compose up -d --remove-orphans\",
-                \"docker restart genai_caddy || docker compose restart caddy || true\",
-                \"docker logs --tail=25 genai_caddy || true\",
+                \"[ -f backend/.env ] && cp backend/.env /opt/postpulse/.env || true\",
+                \"docker compose pull\",
+                \"docker compose up -d --remove-orphans --force-recreate\",
+                \"sleep 5 && docker logs --tail=20 genai_worker 2>&1 || true\",
                 \"echo 'Deployment completed successfully!'\"
               ]" \
               --query "Command.CommandId" \
