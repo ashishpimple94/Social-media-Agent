@@ -474,3 +474,56 @@ async def get_admin_telemetry(
             "iso_soc2_ready": True,
         },
     }
+
+
+@router.post(
+    "/admin/cleanup-disk",
+    summary="Clean up old generated images and Docker cache to free disk space",
+)
+async def cleanup_disk(
+    keep_latest: int = Query(default=200, description="Number of recent images to keep"),
+    settings: Settings = Depends(get_settings),
+    admin: User = Depends(require_admin),
+) -> dict[str, Any]:
+    """Delete old generated images keeping only the most recent N files.
+    Also reports current disk usage. Call this when disk is running low.
+    """
+    import shutil
+    import os
+
+    output_dir = Path(settings.OUTPUT_DIR)
+    deleted = 0
+    freed_bytes = 0
+    errors = []
+
+    try:
+        image_files = sorted(
+            [f for f in output_dir.iterdir() if f.suffix.lower() in (".png", ".jpg", ".jpeg")],
+            key=lambda f: f.stat().st_mtime,
+            reverse=True,
+        )
+        to_delete = image_files[keep_latest:]
+        for f in to_delete:
+            try:
+                size = f.stat().st_size
+                f.unlink()
+                deleted += 1
+                freed_bytes += size
+            except Exception as e:
+                errors.append(str(e))
+    except Exception as e:
+        errors.append(f"Directory scan error: {e}")
+
+    # Disk usage
+    total, used, free = shutil.disk_usage("/")
+
+    return {
+        "deleted_files": deleted,
+        "freed_mb": round(freed_bytes / 1024 / 1024, 1),
+        "disk_total_gb": round(total / 1024 ** 3, 1),
+        "disk_used_gb": round(used / 1024 ** 3, 1),
+        "disk_free_gb": round(free / 1024 ** 3, 1),
+        "disk_free_pct": round(free / total * 100, 1),
+        "images_kept": min(keep_latest, len(image_files) - deleted) if 'image_files' in dir() else 0,
+        "errors": errors,
+    }

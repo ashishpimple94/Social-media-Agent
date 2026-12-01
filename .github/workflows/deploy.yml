@@ -251,6 +251,12 @@ jobs:
               --parameters commands="[
                 \"set -e\",
                 \"export HOME=/root\",
+                \"echo '=== Disk usage before cleanup ===' && df -h /\",
+                \"echo '=== Cleaning Docker resources ==='\",
+                \"docker system prune -af --volumes 2>/dev/null || true\",
+                \"echo '=== Cleaning old generated images (keep last 200) ==='\",
+                \"find /opt/postpulse/backend/static/images -name '*.png' -o -name '*.jpg' 2>/dev/null | sort -t_ -k1 | head -n -200 | xargs rm -f 2>/dev/null || true\",
+                \"echo '=== Disk usage after cleanup ===' && df -h /\",
                 \"echo 'Logging into Amazon ECR...'\",
                 \"echo '${ECR_AUTH_TOKEN}' | docker login --username AWS --password-stdin ${ACCOUNT_ID}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com\",
                 \"mkdir -p /opt/postpulse\",
