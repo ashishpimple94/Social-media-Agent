@@ -7,6 +7,7 @@ import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
 import { PromptStudio } from "../../components/PromptStudio";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
+import { PostSchedulePanel } from "../../components/PostSchedulePanel";
 import { PromptLibraryView } from "../../components/PromptLibraryView";
 import { GalleryView } from "../../components/GalleryView";
 import { BrandKitView } from "../../components/BrandKitView";
@@ -308,13 +309,17 @@ function DashboardContent() {
                 />
               </div>
 
-              {/* Right Panel: Image Preview Canvas & Social Mockups */}
+              {/* Right Panel: Image Preview + Inline Post Scheduling */}
               <div className="studio-col-right">
                 <ImagePreviewCanvas
                   job={job}
                   busy={busy}
                   onRegenerate={handleRegenerate}
                   onEditPrompt={handleEditPromptInStudio}
+                />
+                <PostSchedulePanel
+                  job={job}
+                  onNavigateSchedule={() => setActiveTab("schedule")}
                 />
               </div>
             </div>
