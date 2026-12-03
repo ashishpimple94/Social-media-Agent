@@ -90,12 +90,22 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
       const es = new EventSource(url);
       esRef.current = es;
 
+      // If SSE sends "connected" with realtime:false, switch to polling immediately
       es.onmessage = (e) => {
         if (!isMountedRef.current) return;
         try {
           const payload = JSON.parse(e.data);
+
+          // Non-realtime backend (FakeRedis) — fall back to polling right away
+          if (payload.type === "connected" && payload.realtime === false) {
+            closeSSE();
+            startPolling(jobId);
+            return;
+          }
+
           // Only care about job_update events for this job
           if (payload.type !== "job_update") return;
+          if (payload.job_id !== jobId) return;
           if (payload.job_id !== jobId) return;
 
           if (payload.status === "done" || (payload.status === "failed" && payload.image_urls?.length > 0)) {
@@ -175,7 +185,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         } catch (pollErr) {
           console.warn("Poll retry error:", pollErr);
         }
-      }, 1500);
+      }, 800);
     },
     [clearPolling, onCompleted]
   );
