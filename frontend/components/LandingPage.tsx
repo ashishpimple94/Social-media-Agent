@@ -482,6 +482,23 @@ export function LandingPage() {
                 >
                   AI
                 </span>
+                <span
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontWeight: 600,
+                    fontSize: "10px",
+                    color: "#ea580c",
+                    background: "rgba(234, 88, 12, 0.08)",
+                    border: "1px solid rgba(234, 88, 12, 0.25)",
+                    padding: "2px 6px",
+                    borderRadius: "999px",
+                    letterSpacing: "0.5px",
+                    textTransform: "uppercase",
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Beta
+                </span>
               </div>
             </Link>
 
