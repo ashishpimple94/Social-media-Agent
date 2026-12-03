@@ -12,13 +12,19 @@ import {
   Zap,
   Activity,
   Upload,
+  Plus,
 } from "./Icons";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import {
   apiListSchedules,
   apiPublishScheduleNow,
   apiCancelSchedule,
+  apiSchedulePost,
+  apiGetConnectedPlatforms,
+  listGenerations,
   ScheduledPost,
+  JobResponse,
+  ConnectedPlatformsResponse,
 } from "../lib/api";
 import { ScheduleModal } from "./ScheduleModal";
 import { useRealtimeEvents } from "../hooks/useRealtimeEvents";
@@ -32,6 +38,23 @@ export function SchedulerCalendarView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [selectedJob, setSelectedJob] = useState<JobResponse | null>(null);
+
+  // Recent generated images to pick from
+  const [recentJobs, setRecentJobs] = useState<JobResponse[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+
+  const fetchRecentJobs = useCallback(async () => {
+    setJobsLoading(true);
+    try {
+      const res = await listGenerations(12, 0);
+      const done = (res.items || []).filter(
+        (j: JobResponse) => (j.status === "done" || (j.status === "failed" && j.image_urls?.length > 0)) && j.image_urls?.length > 0
+      );
+      setRecentJobs(done);
+    } catch {}
+    finally { setJobsLoading(false); }
+  }, []);
 
   const fetchQueue = async () => {
     setLoading(true);
@@ -50,6 +73,7 @@ export function SchedulerCalendarView() {
 
   useEffect(() => {
     fetchQueue();
+    fetchRecentJobs();
   }, [filter]);
 
   // Live updates: re-fetch when a schedule_update event arrives
@@ -268,45 +292,107 @@ export function SchedulerCalendarView() {
           <p style={{ marginTop: 10, fontSize: "0.9rem" }}>Loading schedule queue...</p>
         </div>
       ) : posts.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "60px 20px",
-            background: "#ffffff",
-            borderRadius: 16,
-            border: "1px dashed #cbd5e1",
-          }}
-        >
-          <div style={{ width: 56, height: 56, borderRadius: 28, background: "#fff7ed", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#ea580c", marginBottom: 12 }}>
-            <Calendar size={28} />
-          </div>
-          <h3 style={{ margin: "0 0 6px", fontSize: "1.1rem", fontWeight: 700, color: "#0f172a" }}>
-            No Scheduled Posts Yet
-          </h3>
-          <p style={{ margin: "0 0 20px", fontSize: "0.85rem", color: "#64748b", maxWidth: 420, marginLeft: "auto", marginRight: "auto", lineHeight: 1.5 }}>
-            Upload any image + write a caption → click <strong>Post Now</strong> to publish instantly or <strong>Schedule</strong> to auto-publish at peak time.
-          </p>
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "12px 28px",
-              borderRadius: 12,
-              border: "none",
-              background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-              color: "#ffffff",
-              fontSize: "0.9rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 4px 16px rgba(234,88,12,0.35)",
-            }}
-          >
-            <Upload size={17} />
-            Upload Image & Post
-          </button>
+        <div>
+          {/* Recent Generated Images — pick one to post */}
+          {recentJobs.length > 0 && (
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "#0f172a" }}>
+                    Your Generated Images
+                  </h3>
+                  <p style={{ margin: 0, fontSize: "0.8rem", color: "#64748b" }}>
+                    Click any image to schedule or post it instantly
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setSelectedJob(null); setIsModalOpen(true); }}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "7px 14px", borderRadius: 9, border: "1px solid #e2e8f0",
+                    background: "#fff", color: "#475569", fontSize: "0.8rem", fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Upload size={13} /> Upload other image
+                </button>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 12 }}>
+                {recentJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    onClick={() => { setSelectedJob(job); setIsModalOpen(true); }}
+                    style={{
+                      borderRadius: 12, overflow: "hidden", cursor: "pointer",
+                      border: "2px solid #e2e8f0", background: "#0f172a",
+                      transition: "all 0.15s", position: "relative",
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#ea580c")}
+                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                  >
+                    <img
+                      src={job.image_urls[0]}
+                      alt={job.request?.prompt || "Generated image"}
+                      style={{ width: "100%", aspectRatio: "1/1", objectFit: "cover", display: "block" }}
+                    />
+                    <div style={{
+                      position: "absolute", bottom: 0, left: 0, right: 0,
+                      background: "linear-gradient(transparent, rgba(0,0,0,0.75))",
+                      padding: "20px 8px 8px", color: "#fff",
+                    }}>
+                      <div style={{ fontSize: "0.68rem", fontWeight: 700, opacity: 0.9, lineHeight: 1.3,
+                        overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const }}>
+                        {job.campaign_name || (job.request?.prompt || "").slice(0, 40)}
+                      </div>
+                    </div>
+                    {/* Post button overlay */}
+                    <div style={{
+                      position: "absolute", top: 8, right: 8,
+                      background: "rgba(234,88,12,0.9)", color: "#fff",
+                      borderRadius: 20, padding: "3px 10px",
+                      fontSize: "0.68rem", fontWeight: 700,
+                    }}>
+                      + Post
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Empty / no generations yet */}
+          {recentJobs.length === 0 && (
+            <div style={{
+              textAlign: "center", padding: "60px 20px",
+              background: "#ffffff", borderRadius: 16, border: "1px dashed #cbd5e1",
+            }}>
+              <div style={{ width: 56, height: 56, borderRadius: 28, background: "#fff7ed",
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                color: "#ea580c", marginBottom: 12 }}>
+                <Calendar size={28} />
+              </div>
+              <h3 style={{ margin: "0 0 6px", fontSize: "1.1rem", fontWeight: 700, color: "#0f172a" }}>
+                No posts yet
+              </h3>
+              <p style={{ margin: "0 0 20px", fontSize: "0.85rem", color: "#64748b", maxWidth: 360,
+                marginLeft: "auto", marginRight: "auto", lineHeight: 1.5 }}>
+                Generate a visual on <strong>Create Visual</strong> tab, then come here to post it — or upload any image directly.
+              </p>
+              <button
+                onClick={() => { setSelectedJob(null); setIsModalOpen(true); }}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 8,
+                  padding: "12px 28px", borderRadius: 12, border: "none",
+                  background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
+                  color: "#fff", fontSize: "0.9rem", fontWeight: 700, cursor: "pointer",
+                  boxShadow: "0 4px 16px rgba(234,88,12,0.35)",
+                }}
+              >
+                <Upload size={17} /> Upload Image & Post
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -485,7 +571,8 @@ export function SchedulerCalendarView() {
       {/* Schedule Modal */}
       <ScheduleModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => { setIsModalOpen(false); setSelectedJob(null); }}
+        job={selectedJob}
         onSuccess={fetchQueue}
       />
     </div>
