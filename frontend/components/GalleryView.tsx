@@ -565,8 +565,16 @@ export function GalleryView({
                     src={asset.url}
                     alt={asset.prompt}
                     className="gallery-asset-img"
+                    loading="lazy"
+                    decoding="async"
+                    width={512}
+                    height={512}
+                    onLoad={(e) => {
+                      (e.target as HTMLImageElement).classList.add("loaded");
+                    }}
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
+                      (e.target as HTMLImageElement).classList.add("loaded");
                     }}
                   />
 
@@ -755,6 +763,7 @@ export function GalleryView({
                   src={selectedInspectAsset.url}
                   alt={selectedInspectAsset.prompt}
                   className="inspect-modal-img"
+                  decoding="async"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
                   }}

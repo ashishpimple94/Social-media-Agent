@@ -397,6 +397,9 @@ export function ImagePreviewCanvas({
                   src={currentImageUrl}
                   alt={job?.request.prompt || "Generated Social Creative"}
                   className="image-hero-asset"
+                  decoding="async"
+                  fetchPriority="high"
+                  onLoad={(e) => (e.target as HTMLImageElement).classList.add("loaded")}
                   onClick={() => setInspectModalOpen(true)}
                 />
                 <button
@@ -433,7 +436,7 @@ export function ImagePreviewCanvas({
                     className={`thumb-btn ${selectedImageIndex === idx ? "active" : ""}`}
                     onClick={() => setSelectedImageIndex(idx)}
                   >
-                    <img src={url} alt={`Variation ${idx + 1}`} className="thumb-img" />
+                    <img src={url} alt={`Variation ${idx + 1}`} className="thumb-img" loading="lazy" decoding="async" />
                     <span className="thumb-badge">Var {idx + 1}</span>
                   </button>
                 ))}
@@ -575,7 +578,7 @@ export function ImagePreviewCanvas({
 
                     {/* IG Creative Asset Image */}
                     <div className="chrome-image-container">
-                      <img src={displayImage} alt="Instagram Post" className="chrome-image" />
+                      <img src={displayImage} alt="Instagram Post" className="chrome-image" loading="lazy" decoding="async" />
                     </div>
 
                     {/* IG Interactive Action Bar (Like, Comment, Share, Save) */}
@@ -680,7 +683,7 @@ export function ImagePreviewCanvas({
                       </div>
 
                       <div className="chrome-image-container li-image-box">
-                        <img src={displayImage} alt="LinkedIn Post" className="chrome-image" />
+                        <img src={displayImage} alt="LinkedIn Post" className="chrome-image" loading="lazy" decoding="async" />
                       </div>
 
                       <div className="li-social-counts">
@@ -732,7 +735,7 @@ export function ImagePreviewCanvas({
                       </div>
 
                       <div className="chrome-image-container">
-                        <img src={displayImage} alt="Facebook Post" className="chrome-image" />
+                        <img src={displayImage} alt="Facebook Post" className="chrome-image" loading="lazy" decoding="async" />
                       </div>
 
                       <div className="fb-cta-banner">
@@ -791,7 +794,7 @@ export function ImagePreviewCanvas({
                           </div>
 
                           <div className="tw-media-box">
-                            <img src={displayImage} alt="X Post" className="chrome-image" />
+                            <img src={displayImage} alt="X Post" className="chrome-image" loading="lazy" decoding="async" />
                           </div>
 
                           <div className="tw-metrics-bar">
@@ -893,7 +896,7 @@ export function ImagePreviewCanvas({
               </button>
             </div>
             <div className="modal-image-body">
-              <img src={currentImageUrl} alt="Full resolution inspect" className="modal-img-full" />
+              <img src={currentImageUrl} alt="Full resolution inspect" className="modal-img-full" decoding="async" />
             </div>
             <div className="modal-footer">
               <span className="modal-meta-info">1024×1024px • 8K Commercial Diffusion</span>
