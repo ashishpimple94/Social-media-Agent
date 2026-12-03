@@ -87,6 +87,14 @@ class Settings(BaseSettings):
         default=None,
         description="Hugging Face User Access Token for serverless inference",
     )
+    LINKEDIN_CLIENT_ID: str | None = Field(
+        default=None,
+        description="LinkedIn OAuth2 App Client ID",
+    )
+    LINKEDIN_CLIENT_SECRET: str | None = Field(
+        default=None,
+        description="LinkedIn OAuth2 App Client Secret",
+    )
     JWT_SECRET_KEY: str = Field(
         default="aura-diffusion-super-secret-jwt-key-2026-change-in-production",
         description="Secret key for signing and validating JWT tokens",
