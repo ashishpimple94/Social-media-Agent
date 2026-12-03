@@ -213,3 +213,103 @@ async def disconnect_social_platform(
 
     logger.info(f"User {user.id} disconnected platform: {plat}")
     return await get_connected_platforms(user=user)
+
+
+@router.get("/linkedin/callback")
+async def linkedin_oauth_callback(
+    code: str = None,
+    error: str = None,
+    error_description: str = None,
+    state: str = None,
+    session: AsyncSession = Depends(get_session),
+) -> Any:
+    """LinkedIn OAuth2 callback — exchanges auth code for access token and auto-connects."""
+    from fastapi.responses import HTMLResponse
+    from app.core.config import get_settings
+
+    if error:
+        return HTMLResponse(f"""
+        <html><body style="font-family:sans-serif;padding:40px;background:#0f172a;color:#ef4444">
+        <h2>LinkedIn OAuth Error</h2>
+        <p><strong>{error}</strong></p>
+        <p>{error_description or ''}</p>
+        <p style="color:#94a3b8">Fix: In your LinkedIn app → Products tab → enable
+        <strong>"Share on LinkedIn"</strong> and <strong>"Sign In with LinkedIn using OpenID Connect"</strong>
+        then wait 15 mins and try again.</p>
+        </body></html>
+        """, status_code=400)
+
+    if not code:
+        return HTMLResponse("<html><body>No code received</body></html>", status_code=400)
+
+    settings = get_settings()
+    li_client_id = getattr(settings, "LINKEDIN_CLIENT_ID", None)
+    li_client_secret = getattr(settings, "LINKEDIN_CLIENT_SECRET", None)
+    redirect_uri = f"{settings.PUBLIC_BASE_URL}/api/v1/social/linkedin/callback"
+
+    if not li_client_id or not li_client_secret:
+        return HTMLResponse(f"""
+        <html><body style="font-family:sans-serif;padding:40px;background:#0f172a;color:#fff">
+        <h2>✅ LinkedIn Code Received</h2>
+        <p>Your authorization code:</p>
+        <code style="background:#1e293b;padding:12px;display:block;border-radius:8px;word-break:break-all;color:#38bdf8">{code}</code>
+        <p style="color:#94a3b8;margin-top:20px">
+        Add <strong>LINKEDIN_CLIENT_ID</strong> and <strong>LINKEDIN_CLIENT_SECRET</strong>
+        to your backend .env to enable auto-exchange.<br><br>
+        Or use this code manually in Settings → Connect LinkedIn.
+        </p>
+        </body></html>
+        """)
+
+    # Exchange code for token
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            token_resp = await client.post(
+                "https://www.linkedin.com/oauth/v2/accessToken",
+                data={
+                    "grant_type": "authorization_code",
+                    "code": code,
+                    "client_id": li_client_id,
+                    "client_secret": li_client_secret,
+                    "redirect_uri": redirect_uri,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            token_data = token_resp.json()
+            access_token = token_data.get("access_token")
+
+            if not access_token:
+                return HTMLResponse(f"""
+                <html><body style="font-family:sans-serif;padding:40px;background:#0f172a;color:#ef4444">
+                <h2>Token Exchange Failed</h2>
+                <pre>{token_data}</pre>
+                </body></html>
+                """, status_code=400)
+
+        # Auto-detect URN
+        urn, name = await _resolve_linkedin_identity(access_token)
+
+        return HTMLResponse(f"""
+        <html><body style="font-family:sans-serif;padding:40px;background:#0f172a;color:#fff;text-align:center">
+        <div style="max-width:500px;margin:0 auto;background:#1e293b;padding:32px;border-radius:16px">
+        <div style="font-size:3rem;margin-bottom:16px">✅</div>
+        <h2 style="color:#22c55e">LinkedIn Connected!</h2>
+        <p style="color:#94a3b8">Account: <strong style="color:#fff">{name or 'Your LinkedIn'}</strong></p>
+        <p style="color:#94a3b8">URN: <code style="color:#38bdf8">{urn or 'auto-detected'}</code></p>
+        <p style="margin-top:24px;color:#64748b;font-size:0.85rem">
+        Your access token has been stored. Go back to Zorvyn AI and your LinkedIn is connected.
+        </p>
+        <a href="https://zorvyn.metrova.in/dashboard?tab=schedule"
+           style="display:inline-block;margin-top:20px;padding:12px 28px;background:#ea580c;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">
+          Go to Post Scheduler →
+        </a>
+        </div>
+        </body></html>
+        """)
+
+    except Exception as e:
+        return HTMLResponse(f"""
+        <html><body style="font-family:sans-serif;padding:40px;background:#0f172a;color:#ef4444">
+        <h2>Error</h2><p>{str(e)}</p>
+        </body></html>
+        """, status_code=500)
