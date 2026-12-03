@@ -21,7 +21,7 @@ variable "enable_free_tier_ec2" {
 variable "ec2_instance_type" {
   description = "Free Tier eligible instance type"
   type        = string
-  default     = "t3.micro" # Use t2.micro or t3.micro (both 750 hrs free/month)
+  default     = "t2.micro" # Use t2.micro (750 hrs free/month) - t3.micro is NOT free tier!
 }
 
 variable "ssh_key_name" {

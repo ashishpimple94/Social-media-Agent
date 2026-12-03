@@ -1137,6 +1137,8 @@ export function LandingPage() {
                     <img
                       src={briefContent[selectedBrief].image}
                       alt={briefContent[selectedBrief].title}
+                      loading="lazy"
+                      decoding="async"
                       style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.3) 60%, transparent 100%)" }} />
@@ -1303,6 +1305,8 @@ export function LandingPage() {
                                     : "/images/thanksgiving_hero_card.png"
                       }
                       alt={commandDetails[selectedCmd].name}
+                      loading="lazy"
+                      decoding="async"
                       style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }}
                     />
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%)" }} />
