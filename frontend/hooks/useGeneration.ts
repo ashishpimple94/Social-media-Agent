@@ -185,7 +185,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         } catch (pollErr) {
           console.warn("Poll retry error:", pollErr);
         }
-      }, 800);
+      }, 2000);
     },
     [clearPolling, onCompleted]
   );
@@ -213,11 +213,10 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         }
 
         watchJobIdRef.current = initialJob.id;
-        // Try SSE first; fall back to polling
-        const sseStarted = watchJobViaSSE(initialJob.id);
-        if (!sseStarted) {
-          startPolling(initialJob.id);
-        }
+        // Always start polling immediately as primary mechanism
+        startPolling(initialJob.id);
+        // Also try SSE in parallel for faster updates
+        watchJobViaSSE(initialJob.id);
       } catch (err: unknown) {
         if (!isMountedRef.current) return;
         setBusy(false);
