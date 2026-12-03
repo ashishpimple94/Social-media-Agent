@@ -2,19 +2,19 @@
 
 .landing-body {
   --bg: #ffffff;
-  --bg2: #fff1e6;
-  --ink: #1d140e;
-  --mut: #6f5f54;
-  --line: #f0dfd2;
+  --bg2: #f8f9fb;
+  --ink: #111827;
+  --mut: #6b7280;
+  --line: #e5e7eb;
   --card: #ffffff;
   --or: #dc5309;
   --on: #ffffff;
-  --tint: rgba(242, 106, 27, 0.1);
+  --tint: rgba(220, 83, 9, 0.08);
   --ok: #157a4b;
-  --okb: rgba(21, 122, 75, 0.12);
+  --okb: rgba(21, 122, 75, 0.10);
   --warn: #9a5a00;
-  --warnb: rgba(245, 166, 35, 0.2);
-  --sh: 0 24px 60px rgba(120, 60, 20, 0.14);
+  --warnb: rgba(245, 166, 35, 0.15);
+  --sh: 0 2px 16px rgba(0, 0, 0, 0.07);
 
   box-sizing: border-box;
   background: var(--bg);
@@ -99,11 +99,12 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.95);
   border-bottom: 1px solid var(--line);
   transition: background 0.3s, border-color 0.3s;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
