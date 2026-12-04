@@ -2,9 +2,9 @@ import re
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 
@@ -115,6 +115,25 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class HiringBrief(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    company: str = Field(min_length=1, max_length=120)
+    department: str = Field(min_length=1, max_length=80)
+    role: str = Field(min_length=1, max_length=120)
+    location: str = Field(min_length=1, max_length=120)
+    application_url: HttpUrl
+    angle: Literal["opening", "candidate-tips", "team-spotlight"] = "opening"
+    use_brand_kit: bool = False
+
+    @field_validator("application_url")
+    @classmethod
+    def validate_application_url(cls, value: HttpUrl) -> HttpUrl:
+        if value.username or value.password:
+            raise ValueError("Application URLs must not include credentials")
+        return value
+
+
 class GenerationRequest(BaseModel):
     """Input payload for a social media generation and scheduling job."""
 
@@ -205,6 +224,7 @@ class GenerationRequest(BaseModel):
     creative_style: Optional[str] = Field(default=None, description="Visual advertising art direction style")
     brand_colors: Optional[list[str]] = Field(default_factory=list, description="Primary & accent hex colors")
     cta: Optional[str] = Field(default=None, description="Primary Call to Action")
+    hiring: Optional[HiringBrief] = None
 
     @field_validator("width", "height")
     @classmethod

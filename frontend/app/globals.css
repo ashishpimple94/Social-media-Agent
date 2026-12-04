@@ -9461,6 +9461,26 @@ html {
 .overview-text-action { color: #9a3412; border: 0; background: transparent; padding: 0; text-decoration: underline; cursor: pointer; text-align: left; }
 .overview-composer p { margin: 0; overflow-wrap: anywhere; }
 
+.hiring-opening-form, .hiring-ideas-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-block: 12px;
+}
+.hiring-opening-form label { display: grid; gap: 4px; min-width: 0; }
+.hiring-opening-form .form-input, .hiring-idea-controls .form-input { margin: 0; }
+.hiring-opening-form button { align-self: end; justify-self: start; }
+.overview-dashboard .hiring-idea-controls { margin-block: 10px; }
+.hiring-ideas, .hiring-prompt-preview { display: grid; gap: 8px; min-width: 0; }
+.hiring-ideas .btn-outline-sm { flex-direction: column; align-items: flex-start; text-align: left; overflow-wrap: anywhere; }
+.hiring-ideas small { color: #475569; }
+.hiring-prompt-preview { padding: 12px; border: 1px solid #e2e8f0; border-radius: 9px; overflow-wrap: anywhere; }
+.hiring-prompt-preview p { color: #475569; }
+@media (max-width: 640px) {
+  .hiring-opening-form, .hiring-ideas-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
 .navbar-activity-menu { display: grid; gap: 6px; max-width: min(300px, calc(100vw - 32px)); padding: 14px; }
 .navbar-activity-menu > button { text-align: left; border: 0; border-radius: 8px; padding: 10px; background: #f8fafc; cursor: pointer; }
 .navbar-activity-menu > button:hover { background: #e2e8f0; }

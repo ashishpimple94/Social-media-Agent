@@ -10,7 +10,7 @@ import {
   PromptTransformAction,
   calculatePromptStrength,
 } from "../lib/promptEngine";
-import { GenerationRequest, enhancePromptApi } from "../lib/api";
+import { GenerationRequest, type HiringBrief, enhancePromptApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import {
   Sparkles,
@@ -38,6 +38,7 @@ interface PromptStudioProps {
   initialSubId?: string;
   initialPrompt?: string;
   initialPresetId?: string;
+  initialHiring?: HiringBrief;
 }
 
 export function PromptStudio({
@@ -48,6 +49,7 @@ export function PromptStudio({
   initialSubId,
   initialPrompt,
   initialPresetId,
+  initialHiring,
 }: PromptStudioProps) {
   const { user } = useAuth();
   const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
@@ -87,6 +89,7 @@ export function PromptStudio({
   // Prompt Fields
   const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
   const [usesSuggestedPrompt, setUsesSuggestedPrompt] = useState(Boolean(initialPresetId));
+  const [hiring, setHiring] = useState(initialHiring);
   const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
   const [steps, setSteps] = useState<number>(20);
   const [seed, setSeed] = useState<string>("");
@@ -121,6 +124,7 @@ export function PromptStudio({
 
   // Handle switching category
   const handleSelectCategory = (cat: TopicCategory) => {
+    setHiring(undefined);
     setUsesSuggestedPrompt(false);
     setSelectedCategory(cat);
     const sub = cat.subcategories[0];
@@ -133,6 +137,7 @@ export function PromptStudio({
 
   // Handle switching subcategory
   const handleSelectSubcategory = (sub: TopicSubcategory) => {
+    setHiring(undefined);
     setUsesSuggestedPrompt(false);
     setSelectedSubcategory(sub);
     setPrompt(sub.defaultPrompt);
@@ -151,7 +156,7 @@ export function PromptStudio({
         setPrompt(selectedSubcategory.defaultPrompt);
       } else {
         // Try backend AI enhancement if "improve" or "creative"
-        if (action === "improve" || action === "creative") {
+        if (!hiring && (action === "improve" || action === "creative")) {
           try {
             const res = await enhancePromptApi(prompt, [selectedPreset.platform], {
               brand_name: brandKit.brandName,
@@ -185,6 +190,7 @@ export function PromptStudio({
     const width = selectedPreset.id === "custom" ? customWidth : selectedPreset.width;
     const height = selectedPreset.id === "custom" ? customHeight : selectedPreset.height;
     const parsedSeed = seed.trim() !== "" ? parseInt(seed.trim(), 10) : undefined;
+    const useBrandKit = !hiring || hiring.company.trim().toLowerCase() === brandKit.brandName.trim().toLowerCase();
 
     const requestPayload: GenerationRequest = {
       prompt: prompt.trim(),
@@ -200,12 +206,13 @@ export function PromptStudio({
       caption: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.engaging,
       hashtags: usesSuggestedPrompt ? undefined : selectedSubcategory.hashtags,
       social_format: selectedPreset.formatKey,
-      campaign_name: `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
-      brand_name: brandKit.brandName,
+      campaign_name: hiring ? `Hiring: ${hiring.role}` : `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
+      brand_name: hiring?.company ?? brandKit.brandName,
       objective: selectedObjective,
       creative_style: selectedStyle,
-      brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
+      brand_colors: useBrandKit ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
       cta: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.cta,
+      hiring: hiring ? { ...hiring, use_brand_kit: useBrandKit } : undefined,
     };
 
     await onSubmit(requestPayload);
@@ -213,6 +220,13 @@ export function PromptStudio({
 
   return (
     <form className="prompt-studio-form" onSubmit={handleSubmit} noValidate>
+      {hiring && (
+        <section className="studio-card" aria-label="Hiring details">
+          <h3 className="card-title">{hiring.role} · {hiring.company}</h3>
+          <p className="card-desc">{hiring.department} · {hiring.location}</p>
+          <p className="card-desc">The hiring caption uses these opening details. The editable prompt controls the visual.</p>
+        </section>
+      )}
       {/* 1. TOPIC SELECTION (10 Categories) */}
       <div className="studio-card">
         <div className="card-header-row">

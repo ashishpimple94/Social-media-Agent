@@ -183,6 +183,8 @@ class JobRepository:
         }
         if brand_context:
             meta["brand_context"] = brand_context
+        if request.hiring:
+            meta["hiring"] = request.hiring.model_dump(mode="json")
         job = Job(
             user_id=user_id,
             status=JobStatus.QUEUED,
