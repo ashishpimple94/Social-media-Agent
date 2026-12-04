@@ -1,11 +1,10 @@
 import asyncio
 import logging
-from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from app.core.events import publish_job_event, publish_schedule_event
-from app.db.models import _parse_json_field as _parse_meta, _parse_json_list
+from app.core.events import publish_job_event
+from app.db.models import _parse_json_field as _parse_meta
 from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
 from app.schemas import GenerationRequest, JobStatus
@@ -13,81 +12,6 @@ from app.services.cache import GenerationCache
 from app.services.storage import ImageStorage
 
 logger = logging.getLogger(__name__)
-
-
-async def _auto_schedule_after_generation(session_factory: Any, job: Any) -> None:
-    """After a job completes, automatically create a ScheduledPost if the
-    LangGraph pipeline recommended a publish time.
-
-    Uses `campaign_metadata.recommended_time` (a human string like
-    "10:00 AM" or an ISO datetime) and falls back to the next optimal
-    peak slot if parsing fails.
-    """
-    from app.api.schedule_routes import get_optimal_peak_time
-    meta = _parse_meta(job.campaign_metadata)
-    image_url = job.image_urls[0] if job.image_urls else None
-    if not image_url:
-        return
-
-    # Parse the recommended_time from LangGraph, fall back to peak slot
-    recommended_raw: str | None = meta.get("recommended_time")
-    scheduled_dt: datetime = get_optimal_peak_time()
-    if recommended_raw:
-        try:
-            scheduled_dt = datetime.fromisoformat(recommended_raw)
-            if scheduled_dt.tzinfo is None:
-                scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
-        except (ValueError, TypeError):
-            # LangGraph returns human strings like "10:00 AM" — keep peak slot
-            pass
-
-    platform_captions: dict = meta.get("platform_captions") or {}
-    platform_hashtags: dict = meta.get("platform_hashtags") or {}
-    caption = (
-        platform_captions.get("instagram")
-        or platform_captions.get("linkedin")
-        or job.caption
-        or meta.get("campaign_name", "AI-generated post")
-    )
-    hashtags = (
-        platform_hashtags.get("instagram")
-        or platform_hashtags.get("linkedin")
-        or job.hashtags
-        or "#ZorvynAI #AIContent"
-    )
-    if meta.get("brand_context"):
-        caption = job.caption or caption
-        hashtags = job.hashtags
-    channels = job.channels if isinstance(job.channels, list) else ["instagram", "linkedin", "facebook"]
-
-    try:
-        async with session_factory() as session:
-            sched_repo = ScheduleRepository(session)
-            scheduled_post = await sched_repo.create(
-                user_id=job.user_id,
-                job_id=job.id,
-                image_url=image_url,
-                platforms=channels,
-                caption=caption,
-                hashtags=hashtags,
-                scheduled_at=scheduled_dt,
-            )
-            logger.info(
-                f"Auto-scheduled post {scheduled_post.id} for job {job.id} "
-                f"at {scheduled_dt.isoformat()} on {channels}"
-            )
-            await publish_schedule_event(
-                schedule_id=str(scheduled_post.id),
-                status="scheduled",
-                job_id=str(job.id),
-                user_id=str(job.user_id) if job.user_id else None,
-                image_url=image_url,
-                platforms=channels,
-                caption=(caption or "")[:120],
-                scheduled_at=scheduled_dt.isoformat(),
-            )
-    except Exception as exc:
-        logger.warning(f"Auto-schedule failed for job {job.id}: {exc}")
 
 
 async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
@@ -214,11 +138,10 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             )
             return  # stop here — don't run post-generation steps
 
-        # ── Post-generation steps (SSE, auto-schedule, cache) ─────────
+        # ── Post-generation steps (SSE and cache) ─────────
         # These run AFTER mark_done. If they crash, the job stays DONE
         # because mark_done already committed. Errors are only logged.
         try:
-            updated_job = await repo.get(job_uuid)
             meta_dict = _parse_meta(job.campaign_metadata)
             await publish_job_event(
                 job_id=str(job_uuid),
@@ -233,13 +156,6 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             )
         except Exception as e:
             logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
-
-        try:
-            updated_job = await repo.get(job_uuid)
-            if updated_job:
-                await _auto_schedule_after_generation(session_factory, updated_job)
-        except Exception as e:
-            logger.warning(f"Auto-schedule after generation failed (job still DONE): {e}")
 
         try:
             if cache is not None and not meta.get("brand_context"):

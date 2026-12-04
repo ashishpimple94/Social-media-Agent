@@ -314,6 +314,29 @@ class ScheduleRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def lock_draft(self, job_id: UUID, user_id: Optional[UUID]) -> Optional[Job]:
+        """Serialize approvals for the same draft until the schedule is committed."""
+        result = await self.session.execute(
+            update(Job)
+            .where(Job.id == job_id, Job.user_id == user_id, Job.status == JobStatus.DONE)
+            .values(status=Job.status)
+            .returning(Job)
+        )
+        return result.scalar_one_or_none()
+
+    async def find_approved_draft(self, job_id: UUID, user_id: Optional[UUID]) -> Optional[ScheduledPost]:
+        result = await self.session.execute(
+            select(ScheduledPost)
+            .where(
+                ScheduledPost.job_id == job_id,
+                ScheduledPost.user_id == user_id,
+                ScheduledPost.status != "cancelled",
+            )
+            .order_by(ScheduledPost.created_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
     async def create(
         self,
         user_id: Optional[UUID],

@@ -159,8 +159,8 @@ function DashboardContent() {
   };
 
   const handleUseSuggestedPrompt = (idea: DashboardPrompt) => {
-    setStudioTopicId("business");
-    setStudioSubId("brand_awareness");
+    setStudioTopicId(idea.topicId ?? "business");
+    setStudioSubId(idea.subId ?? "brand_awareness");
     setStudioPromptText(idea.prompt);
     setStudioPresetId(PROMPT_PLATFORMS[idea.platform].presetId);
     setActiveTab("create");

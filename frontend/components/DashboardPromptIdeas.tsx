@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { apiBrandKnowledge } from "../lib/api";
 import { loadBrandKit } from "../lib/brandKitStorage";
-import { buildDashboardPrompts, DashboardPrompt, PROMPT_PLATFORMS, PromptPlatform } from "../lib/dashboardPrompts";
+import { buildCategoryPrompts, buildDashboardPrompts, DashboardPrompt, PROMPT_PLATFORMS, PromptPlatform } from "../lib/dashboardPrompts";
+import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { ArrowRight } from "./Icons";
 
 const PAGE_SIZE = 4;
@@ -12,6 +13,7 @@ export function DashboardPromptIdeas({ onUsePrompt }: { onUsePrompt: (idea: Dash
   const [brandKit] = useState(loadBrandKit);
   const [faq, setFaq] = useState("");
   const [platform, setPlatform] = useState<"all" | PromptPlatform>("all");
+  const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
 
   useEffect(() => {
@@ -22,7 +24,8 @@ export function DashboardPromptIdeas({ onUsePrompt }: { onUsePrompt: (idea: Dash
     return () => { active = false; };
   }, []);
 
-  const ideas = buildDashboardPrompts(brandKit, faq).filter((idea) =>
+  const suggestions = category ? buildCategoryPrompts(brandKit, category) : buildDashboardPrompts(brandKit, faq);
+  const ideas = suggestions.filter((idea) =>
     platform === "all" || idea.platform === platform
   );
   const pageCount = Math.ceil(ideas.length / PAGE_SIZE);
@@ -32,9 +35,21 @@ export function DashboardPromptIdeas({ onUsePrompt }: { onUsePrompt: (idea: Dash
       <div className="section-header-row dashboard-prompt-heading">
         <div>
           <h2 id="dashboard-prompt-heading" className="section-title">Post ideas for your brand</h2>
-          <p className="section-sub">Pick an idea to open it in Creative Studio.</p>
+          <p className="section-sub">Browse curated topics by category or choose a personalized idea.</p>
         </div>
         <div className="dashboard-prompt-controls">
+          <select
+            aria-label="Browse trending topics by category"
+            className="form-input"
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">For your brand</option>
+            {TOPIC_CATEGORIES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
           <select
             aria-label="Filter post ideas by platform"
             className="form-input"

@@ -4,12 +4,11 @@ import React, { useState, useEffect } from "react";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
 import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
+import { buildCategoryPrompts, PROMPT_PLATFORMS } from "../lib/dashboardPrompts";
 import {
   transformPromptClientSide,
   PromptTransformAction,
   calculatePromptStrength,
-  TRENDING_PROMPT_PRESETS,
-  TrendingPromptPreset,
 } from "../lib/promptEngine";
 import { GenerationRequest, enhancePromptApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -87,6 +86,7 @@ export function PromptStudio({
 
   // Prompt Fields
   const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
+  const [usesSuggestedPrompt, setUsesSuggestedPrompt] = useState(Boolean(initialPresetId));
   const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
   const [steps, setSteps] = useState<number>(20);
   const [seed, setSeed] = useState<string>("");
@@ -121,6 +121,7 @@ export function PromptStudio({
 
   // Handle switching category
   const handleSelectCategory = (cat: TopicCategory) => {
+    setUsesSuggestedPrompt(false);
     setSelectedCategory(cat);
     const sub = cat.subcategories[0];
     setSelectedSubcategory(sub);
@@ -132,6 +133,7 @@ export function PromptStudio({
 
   // Handle switching subcategory
   const handleSelectSubcategory = (sub: TopicSubcategory) => {
+    setUsesSuggestedPrompt(false);
     setSelectedSubcategory(sub);
     setPrompt(sub.defaultPrompt);
     if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
@@ -195,15 +197,15 @@ export function PromptStudio({
       num_images: numVariations,
       enhance_prompt: true,
       channels: [selectedPreset.platform],
-      caption: initialPresetId ? undefined : selectedSubcategory.captions.engaging,
-      hashtags: initialPresetId ? undefined : selectedSubcategory.hashtags,
+      caption: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.engaging,
+      hashtags: usesSuggestedPrompt ? undefined : selectedSubcategory.hashtags,
       social_format: selectedPreset.formatKey,
       campaign_name: `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
       brand_name: brandKit.brandName,
       objective: selectedObjective,
       creative_style: selectedStyle,
       brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
-      cta: initialPresetId ? undefined : selectedSubcategory.captions.cta,
+      cta: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.cta,
     };
 
     await onSubmit(requestPayload);
@@ -577,24 +579,26 @@ export function PromptStudio({
         <div className="trending-presets-bar">
           <div className="trending-presets-label">
             <TrendingUp size={13} color="#ea580c" />
-            <span>Trending Inspiration Presets:</span>
+            <span>Trending topics in {selectedCategory.name}</span>
           </div>
           <div className="trending-presets-scroll">
-            {TRENDING_PROMPT_PRESETS.map((preset) => (
+            {buildCategoryPrompts(brandKit, selectedCategory.id).map((idea) => (
               <button
-                key={preset.id}
+                key={idea.id}
                 type="button"
                 className="trending-preset-chip"
                 onClick={() => {
-                  setPrompt(preset.prompt);
-                  if (preset.negativePrompt) setNegativePrompt(preset.negativePrompt);
-                  const matched = PLATFORM_PRESETS.find((p) => p.aspectRatio === preset.aspectRatio);
+                  const sub = selectedCategory.subcategories.find((item) => item.id === idea.subId);
+                  if (sub) handleSelectSubcategory(sub);
+                  setUsesSuggestedPrompt(true);
+                  setPrompt(idea.prompt);
+                  const matched = PLATFORM_PRESETS.find((p) => p.id === PROMPT_PLATFORMS[idea.platform].presetId);
                   if (matched) setSelectedPreset(matched);
                 }}
-                title={preset.description || preset.title}
+                title={idea.prompt}
               >
-                <span className="preset-chip-title">{preset.title}</span>
-                <span className="preset-chip-ratio">{preset.aspectRatio}</span>
+                <span className="preset-chip-title">{idea.title}</span>
+                <span className="preset-chip-ratio">{PROMPT_PLATFORMS[idea.platform].label}</span>
               </button>
             ))}
           </div>

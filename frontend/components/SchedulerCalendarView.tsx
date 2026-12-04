@@ -147,7 +147,7 @@ export function SchedulerCalendarView() {
                 Autonomous Social Media Scheduler
               </h1>
               <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
-                Agent auto-schedules posts after generation · publishes at peak engagement · updates live
+                Review and approve drafts in Creative Studio. Scheduled posts publish at the selected time.
               </p>
             </div>
           </div>

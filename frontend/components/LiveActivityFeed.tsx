@@ -420,7 +420,7 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
               No posts scheduled yet
             </div>
             <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: 2 }}>
-              Generate a visual and the agent will auto-schedule it at the optimal engagement time.
+              Generate a draft in Creative Studio, then review and approve it for scheduling.
             </div>
           </div>
           <button
