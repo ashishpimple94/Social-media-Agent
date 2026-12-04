@@ -6,6 +6,7 @@ import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
 import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
 import { PromptStudio } from "../../components/PromptStudio";
+import { DashboardPrompt, PROMPT_PLATFORMS } from "../../lib/dashboardPrompts";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
 import { PostSchedulePanel } from "../../components/PostSchedulePanel";
 import { PromptLibraryView } from "../../components/PromptLibraryView";
@@ -48,6 +49,7 @@ function DashboardContent() {
   const [studioTopicId, setStudioTopicId] = useState<string | undefined>(undefined);
   const [studioSubId, setStudioSubId] = useState<string | undefined>(undefined);
   const [studioPromptText, setStudioPromptText] = useState<string | undefined>(undefined);
+  const [studioPresetId, setStudioPresetId] = useState<string | undefined>(undefined);
 
   // Saved items count badge
   const [savedCount, setSavedCount] = useState<number>(0);
@@ -129,6 +131,7 @@ function DashboardContent() {
     setStudioTopicId(catId);
     setStudioSubId(subId);
     setStudioPromptText(undefined);
+    setStudioPresetId(undefined);
     setActiveTab("create");
   };
 
@@ -136,6 +139,7 @@ function DashboardContent() {
     setStudioTopicId(topicId);
     setStudioSubId(subId);
     setStudioPromptText(undefined);
+    setStudioPresetId(undefined);
     setActiveTab("create");
   };
 
@@ -149,7 +153,16 @@ function DashboardContent() {
   };
 
   const handleReusePromptInStudio = (promptText: string) => {
+    setStudioPresetId(undefined);
     setStudioPromptText(promptText);
+    setActiveTab("create");
+  };
+
+  const handleUseSuggestedPrompt = (idea: DashboardPrompt) => {
+    setStudioTopicId("business");
+    setStudioSubId("brand_awareness");
+    setStudioPromptText(idea.prompt);
+    setStudioPresetId(PROMPT_PLATFORMS[idea.platform].presetId);
     setActiveTab("create");
   };
 
@@ -286,7 +299,9 @@ function DashboardContent() {
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView
+              key={user.id}
               historyJobs={history}
+              onUseSuggestedPrompt={handleUseSuggestedPrompt}
               onNavigateTab={(tab, topicId, subId) => {
                 if (topicId) setStudioTopicId(topicId);
                 if (subId) setStudioSubId(subId);
@@ -306,6 +321,7 @@ function DashboardContent() {
                   initialTopicId={studioTopicId}
                   initialSubId={studioSubId}
                   initialPrompt={studioPromptText}
+                  initialPresetId={studioPresetId}
                 />
               </div>
 

@@ -25,16 +25,20 @@ import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { loadSavedImages } from "../lib/favoritesStorage";
 import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
+import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
+import type { DashboardPrompt } from "../lib/dashboardPrompts";
 
 interface ExecutiveDashboardViewProps {
   historyJobs: JobResponse[];
   onNavigateTab: (tab: string, topicId?: string, subId?: string) => void;
+  onUseSuggestedPrompt: (idea: DashboardPrompt) => void;
   onOpenInspectImage?: (url: string) => void;
 }
 
 export function ExecutiveDashboardView({
   historyJobs,
   onNavigateTab,
+  onUseSuggestedPrompt,
   onOpenInspectImage,
 }: ExecutiveDashboardViewProps) {
   const [filterPeriod, setFilterPeriod] = useState<"7d" | "30d" | "all">("7d");
@@ -105,6 +109,8 @@ export function ExecutiveDashboardView({
           </div>
         </div>
       </div>
+
+      <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
 
       {/* 2. Live Metrics + Activity Feed (real-time from DB) */}
       <LiveActivityFeed onNavigateTab={onNavigateTab} />
