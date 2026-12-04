@@ -35,6 +35,7 @@ class PromptGraphState(TypedDict):
     brand_colors: list[str]
     brand_knowledge: BrandContext | None
     hiring: HiringBrief | None
+    brand_visual_format: str | None
     channels: list[str]
     language: str
     category: str
@@ -93,6 +94,21 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
             "typography_style": "bold modern sans-serif typography",
             "creative_strategy": "Introduce a confirmed company opening and its application link.",
             "cta": f"Apply: {hiring.application_url}",
+        }
+    visual_format = state.get("brand_visual_format")
+    if visual_format:
+        return {
+            "category": {
+                "catalog": "Catalog",
+                "billboard": "Billboard",
+                "billboard3d": "3D Billboard",
+                "lifestyle": "Lifestyle",
+            }[visual_format],
+            "extracted_headline": state.get("extracted_headline", ""),
+            "extracted_subtext": "",
+            "typography_style": "",
+            "creative_strategy": "Use the chosen visual format and the supplied brand brief.",
+            "cta": state.get("cta") or "",
         }
     prompt = state["user_prompt"].lower()
     objective = (state.get("objective") or "").lower()
@@ -307,7 +323,11 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
     # If the user prompt is already rich and descriptive (>35 chars), preserve their exact creative brief
     has_rich_user_prompt = len(clean_user) > 35 and not clean_user.lower().startswith("we're hiring a senior")
 
-    if has_rich_user_prompt or state.get("brand_knowledge") or state.get("hiring"):
+    if state.get("brand_visual_format"):
+        components.append(clean_user)
+        if state.get("creative_style"):
+            components.append(f"Art direction: {state['creative_style']}")
+    elif has_rich_user_prompt or state.get("brand_knowledge") or state.get("hiring"):
         components.append(clean_user)
         if "8k" not in clean_user.lower() and "photography" not in clean_user.lower():
             components.append("Phase One IQ4 150MP commercial advertising photography, cinematic lighting, razor-sharp detail, no people, zero watermark")
@@ -382,7 +402,7 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
         components.append(f'Use the exact visible headline "{state["extracted_headline"]}" and company name "{hiring.company}"')
 
     # Append typography directive if present
-    if typo_dir:
+    if typo_dir and not state.get("brand_visual_format"):
         components.append(typo_dir)
 
     flux_prompt = ", ".join(components)
@@ -440,6 +460,17 @@ def social_copywriter_node(state: PromptGraphState) -> dict[str, Any]:
             "platform_captions": captions,
             "platform_hashtags": dict.fromkeys(channels, tags),
             "content_variations": [{"angle": "Brand update", "headline": heading, "caption": caption, "cta": ""}],
+        }
+    if state.get("brand_visual_format"):
+        brand = state.get("brand_name") or ""
+        subject = state.get("product_service")
+        caption = f"From {brand}: {subject}" if brand and subject else subject or brand
+        return {
+            "social_caption": caption,
+            "hashtags": "",
+            "platform_captions": dict.fromkeys(state["channels"], caption),
+            "platform_hashtags": {},
+            "content_variations": [],
         }
     category = state.get("category", "Commercial Brand")
     brand = state.get("brand_name") or "Zorvyn AI"
@@ -820,6 +851,7 @@ async def run_langgraph_prompt_pipeline(
     creative_strategy: Optional[str] = None,
     brand_knowledge: BrandContext | None = None,
     hiring: HiringBrief | None = None,
+    brand_visual_format: str | None = None,
 ) -> dict[str, Any]:
     """Execute end-to-end LangGraph multi-agent social media campaign synthesis."""
     graph = get_prompt_graph()
@@ -836,6 +868,7 @@ async def run_langgraph_prompt_pipeline(
         "brand_colors": brand_colors or [],
         "brand_knowledge": brand_knowledge,
         "hiring": hiring,
+        "brand_visual_format": brand_visual_format,
         "channels": channels or ["instagram", "linkedin", "facebook", "twitter"],
         "language": language,
         "category": "",

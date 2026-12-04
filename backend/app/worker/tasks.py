@@ -69,6 +69,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     creative_strategy=meta.get("creative_strategy"),
                     brand_knowledge=meta.get("brand_context"),
                     hiring=HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None,
+                    brand_visual_format=meta.get("brand_visual_format"),
                 )
                 effective_prompt = graph_res.get("flux_visual_prompt") or job.prompt
                 await repo.record_enhanced_prompt(job_uuid, effective_prompt)
@@ -92,7 +93,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
                 logger.info(f"LangGraph campaign intelligence synthesized for job {job_uuid}")
             except Exception as e:
-                if meta.get("brand_context") or meta.get("hiring"):
+                if meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format"):
                     raise RuntimeError("Brand-grounded drafting failed") from e
                 logger.warning(f"LangGraph campaign pipeline fallback for {job_uuid}: {e}")
                 if getattr(job, "enhance_prompt", False):
@@ -112,6 +113,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 seed=job.seed,
                 num_images=job.num_images,
                 enhance_prompt=job.enhance_prompt,
+                brand_visual_format=meta.get("brand_visual_format"),
             )
 
             # Offload heavy synchronous ML inference to worker thread pool
@@ -159,7 +161,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
 
         try:
-            if cache is not None and not (meta.get("brand_context") or meta.get("hiring")):
+            if cache is not None and not (meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format")):
                 await cache.set(req, image_urls)
         except Exception as e:
             logger.warning(f"Cache set failed (job still DONE): {e}")
