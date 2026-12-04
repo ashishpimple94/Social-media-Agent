@@ -9284,6 +9284,41 @@ html {
   color: #ea580c;
 }
 
+.dashboard-prompt-heading {
+  margin: 24px 0 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dashboard-prompt-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dashboard-prompt-controls .form-input {
+  width: auto;
+  margin: 0;
+}
+
+.dashboard-prompt-card {
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-prompt-card .qa-title {
+  flex: 1;
+  margin: 0;
+}
+
+.dashboard-prompt-card:focus-visible {
+  outline: 2px solid #ea580c;
+  outline-offset: 2px;
+}
+
 /* DASHBOARD SPLIT GRID - FLUID 100% SCREEN RATIO */
 .dashboard-split-grid {
   display: grid;

@@ -38,6 +38,7 @@ interface PromptStudioProps {
   initialTopicId?: string;
   initialSubId?: string;
   initialPrompt?: string;
+  initialPresetId?: string;
 }
 
 export function PromptStudio({
@@ -47,6 +48,7 @@ export function PromptStudio({
   initialTopicId,
   initialSubId,
   initialPrompt,
+  initialPresetId,
 }: PromptStudioProps) {
   const { user } = useAuth();
   const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
@@ -72,7 +74,9 @@ export function PromptStudio({
   });
 
   // Platform Preset Selection
-  const [selectedPreset, setSelectedPreset] = useState<PlatformPreset>(PLATFORM_PRESETS[0]);
+  const [selectedPreset, setSelectedPreset] = useState<PlatformPreset>(() =>
+    PLATFORM_PRESETS.find((preset) => preset.id === initialPresetId) ?? PLATFORM_PRESETS[0]
+  );
   const [customWidth, setCustomWidth] = useState<number>(1024);
   const [customHeight, setCustomHeight] = useState<number>(1024);
 
@@ -82,7 +86,7 @@ export function PromptStudio({
   const [numVariations, setNumVariations] = useState<number>(1);
 
   // Prompt Fields
-  const [prompt, setPrompt] = useState<string>(selectedSubcategory.defaultPrompt);
+  const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
   const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
   const [steps, setSteps] = useState<number>(20);
   const [seed, setSeed] = useState<string>("");
@@ -191,15 +195,15 @@ export function PromptStudio({
       num_images: numVariations,
       enhance_prompt: true,
       channels: [selectedPreset.platform],
-      caption: selectedSubcategory.captions.engaging,
-      hashtags: selectedSubcategory.hashtags,
+      caption: initialPresetId ? undefined : selectedSubcategory.captions.engaging,
+      hashtags: initialPresetId ? undefined : selectedSubcategory.hashtags,
       social_format: selectedPreset.formatKey,
       campaign_name: `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
       brand_name: brandKit.brandName,
       objective: selectedObjective,
       creative_style: selectedStyle,
       brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
-      cta: selectedSubcategory.captions.cta,
+      cta: initialPresetId ? undefined : selectedSubcategory.captions.cta,
     };
 
     await onSubmit(requestPayload);
