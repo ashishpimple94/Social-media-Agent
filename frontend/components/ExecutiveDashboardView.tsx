@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, LayoutTemplate, Plus, Star, Tag, Wand2, X } from "./Icons";
 import type { JobResponse, JobStatus } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
@@ -35,6 +35,17 @@ const DRAFT_STAGES = [
   { status: "failed", label: "Failed", icon: X },
 ] as const;
 
+const WIDGETS = [
+  { id: "drafts", label: "Draft pipeline and recent drafts" },
+  { id: "tools", label: "Workspace tools" },
+  { id: "ideas", label: "Post ideas" },
+  { id: "publishing", label: "Publishing" },
+  { id: "hiring", label: "Hiring campaign" },
+  { id: "activity", label: "Live activity" },
+] as const;
+
+type WidgetId = (typeof WIDGETS)[number]["id"];
+
 export function ExecutiveDashboardView({
   accountId,
   historyJobs,
@@ -45,6 +56,26 @@ export function ExecutiveDashboardView({
   onOpenDraft,
   generationBusy,
 }: ExecutiveDashboardViewProps) {
+  const storageKey = `zorvyn.dashboard.hiddenWidgets.${accountId}`;
+  const [hidden, setHidden] = useState<WidgetId[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]");
+      setHidden(WIDGETS.filter(({ id }) => Array.isArray(saved) && saved.includes(id)).map(({ id }) => id));
+    } catch {
+      setHidden([]);
+    }
+  }, [storageKey]);
+
+  function updateWidgets(next: WidgetId[]) {
+    setHidden(next);
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Preferences still apply for the current view when storage is unavailable.
+    }
+  }
+
   const [status, setStatus] = useState("all");
   const draftFilterRef = useRef<HTMLSelectElement>(null);
   const draftCounts: Record<JobStatus, number> = { done: 0, running: 0, queued: 0, failed: 0 };
@@ -64,93 +95,133 @@ export function ExecutiveDashboardView({
         </div>
       </header>
 
-      <section className="overview-widget" aria-labelledby="draft-pipeline-title">
-        <h2 id="draft-pipeline-title" className="card-title">Recent draft pipeline</h2>
-        {historyLoading ? <p role="status">Loading draft counts…</p> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
-          <div className="overview-widget-grid">
-            {DRAFT_STAGES.map(({ status: stage, label, icon: Icon }) => (
-              <button
-                key={stage}
-                type="button"
-                data-stage={stage}
-                className="overview-widget-card"
-                aria-label={`Filter recent drafts: ${draftCounts[stage]} ${label.toLowerCase()}`}
-                aria-controls="recent-drafts"
-                aria-pressed={status === stage}
-                onClick={() => {
-                  setStatus(stage);
-                  draftFilterRef.current?.focus();
-                }}
-              >
-                <span className="overview-widget-icon"><Icon size={19} /></span>
-                <span><strong>{draftCounts[stage]}</strong><small>{label}</small></span>
-                <ArrowRight className="overview-widget-arrow" size={16} />
-              </button>
-            ))}
+      <details className="studio-card overview-widget-settings">
+        <summary>Customize widgets</summary>
+        <fieldset>
+          <legend>Visible widgets</legend>
+          {WIDGETS.map(({ id, label }) => (
+            <label key={id}>
+              <input
+                type="checkbox"
+                checked={!hidden.includes(id)}
+                onChange={(event) => updateWidgets(event.target.checked ? hidden.filter((item) => item !== id) : [...hidden, id])}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <button type="button" className="btn-outline-sm" onClick={() => updateWidgets([])} disabled={!hidden.length}>
+          Reset to default
+        </button>
+      </details>
+
+      <div className="overview-widget-layout">
+        {!hidden.includes("drafts") && (
+          <div className="overview-widget-stack">
+            <section className="overview-widget" aria-labelledby="draft-pipeline-title">
+              <h2 id="draft-pipeline-title" className="card-title">Recent draft pipeline</h2>
+              {historyLoading ? <p role="status">Loading draft counts…</p> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
+                <div className="overview-widget-grid">
+                  {DRAFT_STAGES.map(({ status: stage, label, icon: Icon }) => (
+                    <button
+                      key={stage}
+                      type="button"
+                      data-stage={stage}
+                      className="overview-widget-card"
+                      aria-label={`Filter recent drafts: ${draftCounts[stage]} ${label.toLowerCase()}`}
+                      aria-controls="recent-drafts"
+                      aria-pressed={status === stage}
+                      onClick={() => {
+                        setStatus(stage);
+                        draftFilterRef.current?.focus();
+                      }}
+                    >
+                      <span className="overview-widget-icon"><Icon size={19} /></span>
+                      <span><strong>{draftCounts[stage]}</strong><small>{label}</small></span>
+                      <ArrowRight className="overview-widget-arrow" size={16} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+            <section id="recent-drafts" className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
+              <header className="overview-section-heading">
+                <h2 id="recent-drafts-title" className="card-title"><Activity size={18} /> Recent drafts</h2>
+                <div className="overview-actions">
+                  <select ref={draftFilterRef} aria-label="Filter recent drafts by status" className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>
+                    <option value="all">All statuses</option>
+                    {DRAFT_STAGES.map(({ status: stage, label }) => <option key={stage} value={stage}>{label}</option>)}
+                  </select>
+                  <button type="button" className="btn-outline-sm" onClick={() => onNavigateTab("history")}>View all</button>
+                </div>
+              </header>
+              {recent.length ? (
+                <ul className="overview-drafts">
+                  {recent.map((job) => (
+                    <li key={job.id}>
+                      <button type="button" className="overview-draft" disabled={generationBusy || job.status === "queued" || job.status === "running"} onClick={() => onOpenDraft(job)}>
+                        <span className="overview-draft-thumb">
+                          {job.image_urls?.[0] ? <img src={job.image_urls[0]} alt="" loading="lazy" /> : <Clock size={18} />}
+                        </span>
+                        <span className="overview-draft-copy">
+                          <strong>{job.campaign_name || "Social post"}</strong>
+                          <span>{job.request?.prompt}</span>
+                        </span>
+                        <span className="overview-draft-status" data-status={job.status}>{job.status === "done" ? "Ready" : job.status === "running" ? "Generating" : job.status}</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="overview-empty">
+                  <p>{status === "all" ? "Your generated posts will appear here." : "No drafts match this status."}</p>
+                  <button type="button" className="btn-outline-sm" onClick={() => status === "all" ? onNavigateTab("create") : setStatus("all")}>
+                    {status === "all" ? "Create your first post" : "Clear filter"}
+                  </button>
+                </div>
+              )}
+            </section>
           </div>
         )}
-      </section>
-
-      <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
-      <HiringCampaign accountId={accountId} onUsePrompt={onUseSuggestedPrompt} />
-
-      <div className="overview-columns">
-        <section id="recent-drafts" className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
-          <header className="overview-section-heading">
-            <h2 id="recent-drafts-title" className="card-title"><Activity size={18} /> Recent drafts</h2>
-            <div className="overview-actions">
-              <select ref={draftFilterRef} aria-label="Filter recent drafts by status" className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>
-                <option value="all">All statuses</option>
-                {DRAFT_STAGES.map(({ status: stage, label }) => <option key={stage} value={stage}>{label}</option>)}
-              </select>
-              <button type="button" className="btn-outline-sm" onClick={() => onNavigateTab("history")}>View all</button>
-            </div>
-          </header>
-          {recent.length ? (
-            <ul className="overview-drafts">
-              {recent.map((job) => (
-                <li key={job.id}>
-                  <button type="button" className="overview-draft" disabled={generationBusy || job.status === "queued" || job.status === "running"} onClick={() => onOpenDraft(job)}>
-                    <span className="overview-draft-thumb">
-                      {job.image_urls?.[0] ? <img src={job.image_urls[0]} alt="" loading="lazy" /> : <Clock size={18} />}
-                    </span>
-                    <span className="overview-draft-copy">
-                      <strong>{job.campaign_name || "Social post"}</strong>
-                      <span>{job.request?.prompt}</span>
-                    </span>
-                    <span className="overview-draft-status" data-status={job.status}>{job.status === "done" ? "Ready" : job.status === "running" ? "Generating" : job.status}</span>
+        {!hidden.includes("tools") && (
+          <section className="studio-card overview-panel" aria-labelledby="workspace-tools-title">
+            <h2 id="workspace-tools-title" className="card-title"><Wand2 size={18} /> Workspace tools</h2>
+            <ul className="overview-workflows">
+              {WORKFLOWS.map(({ tab, title, description, icon: Icon }) => (
+                <li key={tab}>
+                  <button className="overview-workflow" type="button" onClick={() => onNavigateTab(tab)}>
+                    <span className="overview-tool-icon"><Icon size={18} /></span>
+                    <span><strong>{title}</strong><small>{description}</small></span>
                     <ArrowRight size={16} />
                   </button>
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="overview-empty">
-              <p>{status === "all" ? "Your generated posts will appear here." : "No drafts match this status."}</p>
-              <button type="button" className="btn-outline-sm" onClick={() => status === "all" ? onNavigateTab("create") : setStatus("all")}>
-                {status === "all" ? "Create your first post" : "Clear filter"}
-              </button>
-            </div>
-          )}
-        </section>
-        <section className="studio-card overview-panel" aria-labelledby="workspace-tools-title">
-          <h2 id="workspace-tools-title" className="card-title"><Wand2 size={18} /> Workspace tools</h2>
-          <ul className="overview-workflows">
-            {WORKFLOWS.map(({ tab, title, description, icon: Icon }) => (
-              <li key={tab}>
-                <button className="overview-workflow" type="button" onClick={() => onNavigateTab(tab)}>
-                  <span className="overview-tool-icon"><Icon size={18} /></span>
-                  <span><strong>{title}</strong><small>{description}</small></span>
-                  <ArrowRight size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+          </section>
+        )}
+        {!hidden.includes("ideas") && (
+          <div className="studio-card overview-panel overview-widget-wide">
+            <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
+          </div>
+        )}
+        {!hidden.includes("publishing") && (
+          <div className="overview-widget-wide">
+            <DashboardSocialManager onNavigateSchedule={() => onNavigateTab("schedule")} onNavigateCreate={() => onNavigateTab("create")} />
+          </div>
+        )}
+        {!hidden.includes("hiring") && (
+          <div className="overview-widget-wide">
+            <HiringCampaign accountId={accountId} onUsePrompt={onUseSuggestedPrompt} />
+          </div>
+        )}
+        {!hidden.includes("activity") && (
+          <div className="overview-widget-wide">
+            <LiveActivityFeed onNavigateTab={onNavigateTab} />
+          </div>
+        )}
       </div>
-
-      <DashboardSocialManager onNavigateSchedule={() => onNavigateTab("schedule")} onNavigateCreate={() => onNavigateTab("create")} />
-      <LiveActivityFeed onNavigateTab={onNavigateTab} />
+      {hidden.length === WIDGETS.length && <p>All widgets are hidden. Open Customize widgets to bring them back.</p>}
     </div>
   );
 }
