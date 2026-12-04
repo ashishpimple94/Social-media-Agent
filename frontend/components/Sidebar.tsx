@@ -14,7 +14,6 @@ import {
   LogOut,
   Zap,
   Sparkles,
-  ChevronDown,
   ShieldCheck,
 } from "./Icons";
 import { useAuth } from "../context/AuthContext";
@@ -48,8 +47,6 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const { user, openLoginModal, logout } = useAuth();
-  const [selectedEnv, setSelectedEnv] = React.useState<"prod" | "staging" | "sandbox">("prod");
-  const [envMenuOpen, setEnvMenuOpen] = React.useState(false);
 
   const NAV_ITEMS: {
     id: ActiveNavTab;
@@ -66,13 +63,11 @@ export function Sidebar({
         id: "create",
         label: "Create Visual",
         icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
-        badge: "8K AI",
       },
       {
         id: "schedule",
         label: "Post Scheduler",
         icon: (active) => <Calendar size={18} color={active ? "#ea580c" : "#64748b"} />,
-        badge: "Auto",
       },
       {
         id: "library",
@@ -122,76 +117,15 @@ export function Sidebar({
 
   return (
     <aside
+      id="workspace-sidebar"
       className={`app-sidebar ${isCollapsed ? "collapsed-drawer" : ""}`}
       aria-label="Workspace Sidebar Navigation"
     >
-      {/* Workspace Switcher Card in Slider */}
       <div className="sidebar-workspace-card">
-        <button
-          type="button"
-          className="sidebar-ws-trigger"
-          onClick={() => setEnvMenuOpen(!envMenuOpen)}
-          aria-expanded={envMenuOpen}
-          title="Switch workspace environment"
-        >
-          <div className="sidebar-ws-header">
-            <span className={`ws-dot-${selectedEnv === "prod" ? "emerald" : selectedEnv === "staging" ? "amber" : "blue"}`} />
-            <span className="sidebar-ws-title">Zorvyn Enterprise</span>
-            <ChevronDown size={14} className={`ws-chevron ${envMenuOpen ? "rotated" : ""}`} />
-          </div>
-          <div className="sidebar-ws-sub">
-            {selectedEnv === "prod" && "Production · 10 Categories"}
-            {selectedEnv === "staging" && "Staging / Development"}
-            {selectedEnv === "sandbox" && "Sandbox Environment"}
-          </div>
+        <button type="button" className="sidebar-ws-trigger" onClick={() => onSelectTab("brandkit")} title="Open Brand Kit">
+          <span className="sidebar-ws-header"><Tag size={16} /><span className="sidebar-ws-title">Brand workspace</span></span>
+          <span className="sidebar-ws-sub">Manage your Brand Kit</span>
         </button>
-
-        {envMenuOpen && (
-          <div className="sidebar-ws-dropdown">
-            <button
-              type="button"
-              className={`ws-env-option ${selectedEnv === "prod" ? "active" : ""}`}
-              onClick={() => {
-                setSelectedEnv("prod");
-                setEnvMenuOpen(false);
-              }}
-            >
-              <span className="ws-dot-emerald" />
-              <div>
-                <strong>Production</strong>
-                <span>10 Categories · SOTA Active</span>
-              </div>
-            </button>
-            <button
-              type="button"
-              className={`ws-env-option ${selectedEnv === "staging" ? "active" : ""}`}
-              onClick={() => {
-                setSelectedEnv("staging");
-                setEnvMenuOpen(false);
-              }}
-            >
-              <span className="ws-dot-amber" />
-              <div>
-                <strong>Staging / Development</strong>
-                <span>Candidate Models & Features</span>
-              </div>
-            </button>
-            <button
-              type="button"
-              className={`ws-env-option ${selectedEnv === "sandbox" ? "active" : ""}`}
-              onClick={() => {
-                setSelectedEnv("sandbox");
-                setEnvMenuOpen(false);
-              }}
-            >
-              <span className="ws-dot-blue" />
-              <div>
-                <strong>Sandbox Environment</strong>
-                <span>Isolated Testing & QA</span>
-              </div>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Primary Navigation List */}
@@ -205,6 +139,7 @@ export function Sidebar({
               type="button"
               className={`sidebar-nav-btn ${isActive ? "active" : ""}`}
               onClick={() => onSelectTab(item.id)}
+              aria-current={isActive ? "page" : undefined}
               title={item.label}
             >
               <span className="nav-icon">{item.icon(isActive)}</span>

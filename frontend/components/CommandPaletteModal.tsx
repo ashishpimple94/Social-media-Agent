@@ -19,32 +19,18 @@ export function CommandPaletteModal({
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.open) dialog.showModal();
+      inputRef.current?.focus();
+      return () => { dialog?.close(); };
     } else {
       setQuery("");
     }
   }, [isOpen]);
-
-  // Handle Ctrl+K shortcut
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        if (isOpen) {
-          onClose();
-        } else {
-          // Trigger open if parent passes control
-        }
-      } else if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -67,6 +53,10 @@ export function CommandPaletteModal({
   });
 
   return (
+    <dialog ref={dialogRef} className="workspace-command-dialog" aria-label="Search workspace" onCancel={(event) => {
+      event.preventDefault();
+      onClose();
+    }}>
     <div className="command-palette-backdrop" onClick={onClose}>
       <div
         className="command-palette-modal"
@@ -79,13 +69,14 @@ export function CommandPaletteModal({
             ref={inputRef}
             type="text"
             className="palette-input"
+            aria-label="Search for a topic"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a topic, industry, or concept (e.g. Diwali, SaaS, Coffee, Hiring)..."
           />
-          <span className="palette-esc-badge" onClick={onClose}>
+          <button type="button" className="palette-esc-badge" aria-label="Close search" onClick={onClose}>
             ESC
-          </span>
+          </button>
         </div>
 
         {/* Quick Navigation Shortcuts */}
@@ -148,7 +139,8 @@ export function CommandPaletteModal({
           </div>
 
           {matchingItems.slice(0, 10).map(({ catName, catId, sub }) => (
-            <div
+            <button
+              type="button"
               key={`${catId}-${sub.id}`}
               className="palette-result-item"
               onClick={() => {
@@ -167,7 +159,7 @@ export function CommandPaletteModal({
                 <span className="palette-use-pill">Launch in Studio</span>
                 <ArrowRight size={14} color="#ea580c" />
               </div>
-            </div>
+            </button>
           ))}
 
           {matchingItems.length === 0 && (
@@ -188,5 +180,6 @@ export function CommandPaletteModal({
         </div>
       </div>
     </div>
+    </dialog>
   );
 }

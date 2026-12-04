@@ -8,11 +8,7 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   Command,
-  ChevronDown,
   ShieldCheck,
-  Zap,
-  CheckCircle2,
-  Clock,
 } from "./Icons";
 import { UserNav } from "./UserNav";
 import { useAuth } from "../context/AuthContext";
@@ -41,34 +37,7 @@ export function EnterpriseNavbar({
   onSelectTab,
 }: EnterpriseNavbarProps) {
   const { user } = useAuth();
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
-
-  const NOTIFICATIONS = [
-    {
-      id: "notif-1",
-      title: "Image Synthesis Gateway Online",
-      desc: "PostPulse high-speed diffusion engine active and operational.",
-      time: "Just now",
-      read: false,
-    },
-    {
-      id: "notif-2",
-      title: "Typography Engine Calibrated",
-      desc: "3D embossed gold and sans-serif headline rendering verified.",
-      time: "10m ago",
-      read: false,
-    },
-    {
-      id: "notif-3",
-      title: "Platform Calibrations Synced",
-      desc: "Aspect ratios updated for Instagram, LinkedIn, Facebook, and X.",
-      time: "1h ago",
-      read: true,
-    },
-  ];
-
-  const unreadCount = NOTIFICATIONS.filter((n) => !n.read).length;
+  const [activityOpen, setActivityOpen] = useState(false);
 
   return (
     <header className="enterprise-navbar">
@@ -113,6 +82,8 @@ export function EnterpriseNavbar({
           className="btn-nav-drawer-toggle"
           onClick={onToggleDrawer}
           title={isDrawerCollapsed ? "Expand navigation drawer (Ctrl+B)" : "Collapse navigation drawer (Ctrl+B)"}
+          aria-expanded={!isDrawerCollapsed}
+          aria-controls="workspace-sidebar"
           aria-label={isDrawerCollapsed ? "Expand navigation drawer" : "Collapse navigation drawer"}
         >
           {isDrawerCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -131,6 +102,7 @@ export function EnterpriseNavbar({
           type="button"
           className="quick-search-trigger-btn"
           onClick={onOpenCommandSearch}
+          aria-label="Search topics, prompts, and templates"
           title="Quick search topics, prompts, templates (Ctrl+K)"
         >
           <Search size={15} color="#94a3b8" />
@@ -143,35 +115,29 @@ export function EnterpriseNavbar({
 
       {/* Right: Notifications, Admin & UserNav */}
       <div className="navbar-right-cluster">
-        {/* Notification Bell */}
-        <div className="notification-bell-relative">
+        <div className="notification-bell-relative" onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setActivityOpen(false);
+        }} onKeyDown={(event) => {
+          if (event.key === "Escape" && activityOpen) {
+            setActivityOpen(false);
+            event.currentTarget.querySelector("button")?.focus();
+          }
+        }}>
           <button
             type="button"
             className="btn-nav-icon"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-            title="System Notifications"
+            onClick={() => setActivityOpen((open) => !open)}
+            aria-expanded={activityOpen}
+            aria-controls="navbar-activity-links"
+            aria-label="Activity shortcuts"
           >
             <Bell size={18} />
-            {unreadCount > 0 && <span className="bell-badge-pill">{unreadCount}</span>}
           </button>
-
-          {notificationsOpen && (
-            <div className="notifications-dropdown-menu">
-              <div className="notif-header">
-                <span>SYSTEM NOTIFICATIONS</span>
-                <span className="notif-count-badge">{unreadCount} new</span>
-              </div>
-              <div className="notif-list">
-                {NOTIFICATIONS.map((n) => (
-                  <div key={n.id} className={`notif-item ${!n.read ? "unread" : ""}`}>
-                    <div className="notif-title-row">
-                      <span className="notif-title">{n.title}</span>
-                      <span className="notif-time">{n.time}</span>
-                    </div>
-                    <p className="notif-desc">{n.desc}</p>
-                  </div>
-                ))}
-              </div>
+          {activityOpen && (
+            <div id="navbar-activity-links" className="notifications-dropdown-menu navbar-activity-menu">
+              <p className="card-title">Activity</p>
+              <button type="button" onClick={() => { setActivityOpen(false); onSelectTab?.("history"); }}>Generation history</button>
+              <button type="button" onClick={() => { setActivityOpen(false); onSelectTab?.("schedule"); }}>Publishing schedule</button>
             </div>
           )}
         </div>

@@ -1,324 +1,114 @@
-"use client";
+﻿"use client";
 
-import React, { useState } from "react";
-import {
-  Sparkles,
-  Wand2,
-  TrendingUp,
-  Activity,
-  Zap,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  Clock,
-  Download,
-  Eye,
-  Star,
-  RefreshCw,
-  Plus,
-  BookOpen,
-  Tag,
-  LayoutTemplate,
-} from "./Icons";
-import { JobResponse } from "../lib/api";
-import { TOPIC_CATEGORIES } from "../lib/promptCategories";
-import { loadSavedImages } from "../lib/favoritesStorage";
+import { useState } from "react";
+import { Activity, ArrowRight, BookOpen, Calendar, Clock, LayoutTemplate, Plus, Star, Tag, Wand2 } from "./Icons";
+import type { JobResponse } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
 import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
 import type { DashboardPrompt } from "../lib/dashboardPrompts";
+import type { ActiveNavTab } from "./Sidebar";
 
 interface ExecutiveDashboardViewProps {
   historyJobs: JobResponse[];
-  onNavigateTab: (tab: string, topicId?: string, subId?: string) => void;
+  onNavigateTab: (tab: ActiveNavTab) => void;
   onUseSuggestedPrompt: (idea: DashboardPrompt) => void;
-  onOpenInspectImage?: (url: string) => void;
+  onOpenDraft: (job: JobResponse) => void;
+  generationBusy: boolean;
 }
+
+const WORKFLOWS = [
+  { tab: "library", title: "Prompt library", description: "Find a starting point for your next post.", icon: BookOpen },
+  { tab: "templates", title: "Campaign templates", description: "Start with a campaign layout.", icon: LayoutTemplate },
+  { tab: "brandkit", title: "Brand Kit", description: "Manage your identity and approved facts.", icon: Tag },
+  { tab: "saved", title: "Saved visuals", description: "Return to visuals you’ve bookmarked.", icon: Star },
+] as const;
 
 export function ExecutiveDashboardView({
   historyJobs,
   onNavigateTab,
   onUseSuggestedPrompt,
-  onOpenInspectImage,
+  onOpenDraft,
+  generationBusy,
 }: ExecutiveDashboardViewProps) {
-  const [filterPeriod, setFilterPeriod] = useState<"7d" | "30d" | "all">("7d");
-  const savedItems = loadSavedImages();
-  const totalFavorites = savedItems.length;
-  const recentJobs = historyJobs.slice(0, 6);
-
-  const QUICK_ACTIONS = [
-    {
-      title: "Create Social Visual",
-      desc: "Generate 8K visuals with 10 topic categories and native 3D typography.",
-      icon: <Wand2 size={22} color="#ea580c" />,
-      action: () => onNavigateTab("create"),
-      pill: "Studio Active",
-    },
-    {
-      title: "Explore 70+ Prompts",
-      desc: "Curated commercial prompts for festivals, tech, food, fashion, and corporate.",
-      icon: <BookOpen size={22} color="#0284c7" />,
-      action: () => onNavigateTab("library"),
-      pill: "10 Categories",
-    },
-    {
-      title: "Campaign Templates",
-      desc: "Instant blueprints for Diwali, product launches, hiring, and brand awareness.",
-      icon: <LayoutTemplate size={22} color="#8b5cf6" />,
-      action: () => onNavigateTab("templates"),
-      pill: "1-Click Launch",
-    },
-    {
-      title: "Brand Identity Kit",
-      desc: "Custom logos, color palettes, typography guidelines, and tone configuration.",
-      icon: <Tag size={22} color="#16a34a" />,
-      action: () => onNavigateTab("brandkit"),
-      pill: "Brand Alignment",
-    },
-  ];
+  const [status, setStatus] = useState("all");
+  const recent = historyJobs.filter((job) => status === "all" || job.status === status).slice(0, 6);
 
   return (
-    <div className="view-container">
-      {/* 1. Executive Greeting & Status Sub-header */}
-      <div className="enterprise-hero-card">
-        <div className="hero-content-flex">
-          <div>
-            <div className="hero-tag-row">
-              <span className="hero-badge-pill">
-                <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
-                ENTERPRISE CREATIVE SUITE
-              </span>
-              <span className="hero-badge-outline">AI Studio Engine Active</span>
-            </div>
-            <h1 className="hero-title">Executive Command Dashboard</h1>
-            <p className="hero-desc">
-              Synthesize, schedule, and distribute high-impact social media assets across Instagram, LinkedIn, Facebook, and X with zero brand hallucinations.
-            </p>
-          </div>
-
-          <div className="hero-action-cluster">
-            <button
-              type="button"
-              className="btn-primary-generate"
-              style={{ width: "auto", padding: "12px 24px" }}
-              onClick={() => onNavigateTab("create")}
-            >
-              <Plus size={18} />
-              <span>Create New Asset</span>
-            </button>
-          </div>
+    <div className="overview-dashboard">
+      <header className="overview-hero">
+        <div>
+          <h1>Social workspace</h1>
+          <p>Create on-brand posts, review drafts, and manage your publishing schedule.</p>
         </div>
-      </div>
+        <div className="overview-actions">
+          <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create a post</button>
+          <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> View schedule</button>
+        </div>
+      </header>
 
       <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
 
-      {/* 2. Live Metrics + Activity Feed (real-time from DB) */}
-      <LiveActivityFeed onNavigateTab={onNavigateTab} />
-
-      {/* 2.5 Social Channels & Autopilot Dispatcher */}
-      <DashboardSocialManager
-        onNavigateSchedule={() => onNavigateTab("schedule")}
-        onNavigateCreate={() => onNavigateTab("create")}
-      />
-
-      {/* 3. Quick Launchpad Grid */}
-      <div className="section-header-row" style={{ marginTop: 24, marginBottom: 14 }}>
-        <div>
-          <h2 className="section-title">Quick Studio Workflows</h2>
-          <p className="section-sub">Accelerate your creative pipeline with pre-configured AI workflows</p>
-        </div>
-      </div>
-
-      <div className="quick-actions-grid">
-        {QUICK_ACTIONS.map((qa, idx) => (
-          <div
-            key={idx}
-            className="quick-action-card"
-            onClick={qa.action}
-            role="button"
-            tabIndex={0}
-          >
-            <div className="qa-top-row">
-              <div className="qa-icon-wrap">{qa.icon}</div>
-              <span className="qa-pill">{qa.pill}</span>
+      <div className="overview-columns">
+        <section className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
+          <header className="overview-section-heading">
+            <h2 id="recent-drafts-title" className="card-title"><Activity size={18} /> Recent drafts</h2>
+            <div className="overview-actions">
+              <select aria-label="Filter recent drafts by status" className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>
+                <option value="all">All statuses</option>
+                <option value="done">Ready</option>
+                <option value="running">Generating</option>
+                <option value="queued">Queued</option>
+                <option value="failed">Failed</option>
+              </select>
+              <button type="button" className="btn-outline-sm" onClick={() => onNavigateTab("history")}>View all</button>
             </div>
-            <h3 className="qa-title">{qa.title}</h3>
-            <p className="qa-desc">{qa.desc}</p>
-            <div className="qa-footer">
-              <span>Open Studio</span>
-              <ArrowRight size={15} />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* 4. Two-Column Intelligence Section: Recent Generation Stream + Category Distribution */}
-      <div className="dashboard-split-grid" style={{ marginTop: 24 }}>
-        {/* Left: Recent Activity Feed */}
-        <div className="studio-card">
-          <div className="card-header-row">
-            <div className="header-icon-title">
-              <Activity size={20} color="#ea580c" />
-              <div>
-                <h3 className="card-title">Recent Generation Activity</h3>
-                <p className="card-desc">Latest studio renders generated by your team</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn-outline-sm"
-              onClick={() => onNavigateTab("history")}
-            >
-              View All ({historyJobs.length})
-            </button>
-          </div>
-
-          {recentJobs.length === 0 ? (
-            <div className="empty-state-card" style={{ padding: "30px 10px" }}>
-              <Sparkles size={36} color="#fdba74" />
-              <p className="empty-title">Ready for Your First Visual</p>
-              <p className="empty-sub">Select any topic category to synthesize your first 8K commercial asset.</p>
-              <button
-                type="button"
-                className="btn-accent-sm"
-                style={{ marginTop: 12 }}
-                onClick={() => onNavigateTab("create")}
-              >
-                Launch Creation Studio
+          </header>
+          {recent.length ? (
+            <ul className="overview-drafts">
+              {recent.map((job) => (
+                <li key={job.id}>
+                  <button type="button" className="overview-draft" disabled={generationBusy || job.status === "queued" || job.status === "running"} onClick={() => onOpenDraft(job)}>
+                    <span className="overview-draft-thumb">
+                      {job.image_urls?.[0] ? <img src={job.image_urls[0]} alt="" loading="lazy" /> : <Clock size={18} />}
+                    </span>
+                    <span className="overview-draft-copy">
+                      <strong>{job.campaign_name || "Social post"}</strong>
+                      <span>{job.request?.prompt}</span>
+                    </span>
+                    <span className="overview-draft-status" data-status={job.status}>{job.status === "done" ? "Ready" : job.status === "running" ? "Generating" : job.status}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="overview-empty">
+              <p>{status === "all" ? "Your generated posts will appear here." : "No drafts match this status."}</p>
+              <button type="button" className="btn-outline-sm" onClick={() => status === "all" ? onNavigateTab("create") : setStatus("all")}>
+                {status === "all" ? "Create your first post" : "Clear filter"}
               </button>
             </div>
-          ) : (
-            <div className="recent-jobs-list">
-              {recentJobs.map((j) => {
-                const img = j.image_urls?.[0];
-                return (
-                  <div key={j.id} className="recent-job-row">
-                    <div
-                      className="job-thumb-wrap"
-                      onClick={() => img && onOpenInspectImage && onOpenInspectImage(img)}
-                    >
-                      {img ? (
-                        <img src={img} alt="Generated visual" className="job-thumb-img" />
-                      ) : (
-                        <div className="job-thumb-placeholder">
-                          <Clock size={16} color="#94a3b8" />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="job-meta-wrap">
-                      <div className="job-title-row">
-                        <span className="job-category-tag">
-                          {j.campaign_name || "Commercial Creative"}
-                        </span>
-                        <span className="job-dims-tag">
-                          {j.request?.width}×{j.request?.height}
-                        </span>
-                      </div>
-                      <p className="job-prompt-snippet">
-                        {j.request?.prompt || "High-impact visual"}
-                      </p>
-                    </div>
-
-                    <div className="job-action-wrap">
-                      <button
-                        type="button"
-                        className="btn-icon-square"
-                        title="Open in Studio"
-                        onClick={() => onNavigateTab("create")}
-                      >
-                        <Wand2 size={15} />
-                      </button>
-                      {img && (
-                        <a
-                          href={img}
-                          download={`postpulse-${j.id}.png`}
-                          className="btn-icon-square"
-                          title="Download Asset"
-                        >
-                          <Download size={15} />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           )}
-        </div>
-
-        {/* Right: Topic Category Distribution & Engine Telemetry */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          {/* Engine Health Widget */}
-          <div className="studio-card highlight-border">
-            <div className="card-header-row" style={{ marginBottom: 12 }}>
-              <div className="header-icon-title">
-                <Zap size={20} color="#ea580c" />
-                <div>
-                  <h3 className="card-title">Live Engine Telemetry</h3>
-                  <p className="card-desc">Active neural models & gateway latency</p>
-                </div>
-              </div>
-              <span className="status-badge-online">
-                <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
-                Online
-              </span>
-            </div>
-
-            <div className="engine-telemetry-metrics">
-              <div className="telemetry-item">
-                <span className="telemetry-label">Primary Gateway</span>
-                <span className="telemetry-value">Unified Cloud Gateway</span>
-              </div>
-              <div className="telemetry-item">
-                <span className="telemetry-label">Synthesis Model</span>
-                <span className="telemetry-value">Ultra-Fast 8K Visual Diffusion</span>
-              </div>
-              <div className="telemetry-item">
-                <span className="telemetry-label">Fallback Diffusion</span>
-                <span className="telemetry-value">Commercial Studio Pipeline</span>
-              </div>
-              <div className="telemetry-item">
-                <span className="telemetry-label">Strategy LLM</span>
-                <span className="telemetry-value">openai/gpt-4o-mini</span>
-              </div>
-              <div className="telemetry-item">
-                <span className="telemetry-label">Gateway Ping</span>
-                <span className="telemetry-value" style={{ color: "#16a34a" }}>32ms (Nominal)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Top Categories Breakdown */}
-          <div className="studio-card">
-            <div className="card-header-row" style={{ marginBottom: 14 }}>
-              <div className="header-icon-title">
-                <TrendingUp size={20} color="#0284c7" />
-                <div>
-                  <h3 className="card-title">Curated Topic Categories</h3>
-                  <p className="card-desc">Select a topic to launch specialized studio presets</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="category-mini-list">
-              {TOPIC_CATEGORIES.slice(0, 5).map((cat) => (
-                <div
-                  key={cat.id}
-                  className="category-mini-item"
-                  onClick={() => onNavigateTab("create", cat.id)}
-                >
-                  <div className="cat-mini-left">
-                    <span className="cat-mini-badge">{cat.subcategories.length} Topics</span>
-                    <span className="cat-mini-name">{cat.name}</span>
-                  </div>
-                  <ArrowRight size={14} color="#94a3b8" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        </section>
+        <section className="studio-card overview-panel" aria-labelledby="workspace-tools-title">
+          <h2 id="workspace-tools-title" className="card-title"><Wand2 size={18} /> Workspace tools</h2>
+          <ul className="overview-workflows">
+            {WORKFLOWS.map(({ tab, title, description, icon: Icon }) => (
+              <li key={tab}>
+                <button className="overview-workflow" type="button" onClick={() => onNavigateTab(tab)}>
+                  <span className="overview-tool-icon"><Icon size={18} /></span>
+                  <span><strong>{title}</strong><small>{description}</small></span>
+                  <ArrowRight size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      <DashboardSocialManager onNavigateSchedule={() => onNavigateTab("schedule")} onNavigateCreate={() => onNavigateTab("create")} />
+      <LiveActivityFeed onNavigateTab={onNavigateTab} />
     </div>
   );
 }

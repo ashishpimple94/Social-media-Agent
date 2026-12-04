@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
 import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
@@ -44,6 +44,12 @@ function DashboardContent() {
 
   // Command palette modal state
   const [isCommandModalOpen, setIsCommandModalOpen] = useState<boolean>(false);
+  const mainViewport = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainViewport.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   // Studio initial selection overrides from other views
   const [studioTopicId, setStudioTopicId] = useState<string | undefined>(undefined);
@@ -93,21 +99,23 @@ function DashboardContent() {
         e.preventDefault();
         setIsDrawerCollapsed((prev) => !prev);
       }
+      if (e.key === "Escape" && !e.defaultPrevented && window.matchMedia("(max-width: 768px)").matches) {
+        setIsDrawerCollapsed(true);
+      }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
-  // Responsive Drawer: auto-collapse sidebar on smaller screens (<= 1024px)
+  // Collapse off-canvas navigation when entering the mobile layout.
   useEffect(() => {
-    const handleResize = () => {
-      if (typeof window !== "undefined" && window.innerWidth <= 1024) {
-        setIsDrawerCollapsed(true);
-      }
+    const mobileLayout = window.matchMedia("(max-width: 768px)");
+    const collapseOnMobile = () => {
+      if (mobileLayout.matches) setIsDrawerCollapsed(true);
     };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    collapseOnMobile();
+    mobileLayout.addEventListener("change", collapseOnMobile);
+    return () => mobileLayout.removeEventListener("change", collapseOnMobile);
   }, []);
 
   // History hook
@@ -164,6 +172,26 @@ function DashboardContent() {
     setStudioPromptText(idea.prompt);
     setStudioPresetId(PROMPT_PLATFORMS[idea.platform].presetId);
     setActiveTab("create");
+  };
+
+  const navigateDashboard = (tab: ActiveNavTab) => {
+    if (tab === "create") {
+      setStudioTopicId(undefined);
+      setStudioSubId(undefined);
+      setStudioPromptText(undefined);
+      setStudioPresetId(undefined);
+    }
+    setActiveTab(tab);
+  };
+
+  const handleOpenDraft = (draft: Parameters<typeof selectJob>[0]) => {
+    navigateDashboard("create");
+    setStudioPromptText(draft.request.prompt);
+    const platform = draft.channels?.[0];
+    if (platform && platform in PROMPT_PLATFORMS) {
+      setStudioPresetId(PROMPT_PLATFORMS[platform as keyof typeof PROMPT_PLATFORMS].presetId);
+    }
+    selectJob(draft);
   };
 
   const handleRegenerate = () => {
@@ -263,7 +291,7 @@ function DashboardContent() {
         onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
         isAdminActive={activeTab === "admin"}
         onSelectTab={(tab) => {
-          setActiveTab(tab as ExtendedTab);
+          navigateDashboard(tab as ExtendedTab);
           refreshSavedCount();
         }}
       />
@@ -272,7 +300,8 @@ function DashboardContent() {
       <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${activeTab === "create" ? "studio-locked-view" : ""}`}>
         {/* Mobile Drawer Backdrop Overlay */}
         {!isDrawerCollapsed && (
-          <div
+          <button
+            type="button"
             className="sidebar-backdrop-mobile"
             onClick={() => setIsDrawerCollapsed(true)}
             aria-label="Close sidebar overlay"
@@ -283,7 +312,7 @@ function DashboardContent() {
         <Sidebar
           activeTab={activeTab}
           onSelectTab={(tab) => {
-            setActiveTab(tab);
+            navigateDashboard(tab);
             refreshSavedCount();
             if (typeof window !== "undefined" && window.innerWidth <= 768) {
               setIsDrawerCollapsed(true);
@@ -295,18 +324,16 @@ function DashboardContent() {
         />
 
         {/* Dynamic Content Views */}
-        <main className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+        <main ref={mainViewport} className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView
               key={user.id}
               historyJobs={history}
               onUseSuggestedPrompt={handleUseSuggestedPrompt}
-              onNavigateTab={(tab, topicId, subId) => {
-                if (topicId) setStudioTopicId(topicId);
-                if (subId) setStudioSubId(subId);
-                setActiveTab(tab as ExtendedTab);
-              }}
+              onNavigateTab={navigateDashboard}
+              onOpenDraft={handleOpenDraft}
+              generationBusy={busy}
             />
           )}
 
@@ -406,7 +433,7 @@ function DashboardContent() {
         isOpen={isCommandModalOpen}
         onClose={() => setIsCommandModalOpen(false)}
         onSelectTopic={handleUsePromptInStudio}
-        onNavigateTab={(tab) => setActiveTab(tab as ExtendedTab)}
+        onNavigateTab={(tab) => navigateDashboard(tab as ExtendedTab)}
       />
     </div>
   );
