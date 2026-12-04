@@ -133,11 +133,13 @@ export function LandingPage() {
 
     const typeWriter = async (el: HTMLElement | null, text: string, speed = 18) => {
       if (!el) return;
-      let accum = "";
+      const typed = document.createTextNode("");
+      const caret = document.createElement("span");
+      caret.className = "caret";
+      el.replaceChildren(typed, caret);
       for (let k = 0; k < text.length; k++) {
         if (isCancelled) return;
-        accum += text[k];
-        el.innerHTML = accum + '<span class="caret"></span>';
+        typed.appendData(text[k]);
         await wait(speed);
       }
       if (!isCancelled) el.textContent = text;

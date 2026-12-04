@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { JobResponse, listGenerations } from "../lib/api";
 
 interface UseHistoryResult {
@@ -11,35 +11,49 @@ interface UseHistoryResult {
 }
 
 export function useHistory(userId?: string | null): UseHistoryResult {
-  const [history, setHistory] = useState<JobResponse[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const [result, setResult] = useState<{
+    userId: string;
+    history: JobResponse[];
+    loading: boolean;
+    error: string | null;
+  } | null>(null);
 
   const refresh = useCallback(async () => {
+    if (!userId) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setResult((previous) => ({
+      userId,
+      history: previous?.userId === userId ? previous.history : [],
+      loading: true,
+      error: null,
+    }));
     try {
-      setLoading(true);
-      setError(null);
-      const data = await listGenerations(30, 0);
-      setHistory(data.items);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Failed to load generations history.");
+      const data = await listGenerations(30, 0, false, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult({ userId, history: data.items, loading: false, error: null });
       }
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      const error = err instanceof Error ? err.message : "Failed to load generations history.";
+      setResult((previous) => previous?.userId === userId ? { ...previous, loading: false, error } : previous);
     } finally {
-      setLoading(false);
+      if (request.current === controller) request.current = null;
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh, userId]);
+    void refresh();
+    return () => request.current?.abort();
+  }, [refresh]);
 
+  const current = result?.userId === userId ? result : null;
   return {
-    history,
-    loading,
-    error,
+    history: current?.history ?? [],
+    loading: current?.loading ?? Boolean(userId),
+    error: current?.error ?? null,
     refresh,
   };
 }

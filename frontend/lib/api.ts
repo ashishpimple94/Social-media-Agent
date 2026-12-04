@@ -375,11 +375,13 @@ export async function getGeneration(id: string): Promise<JobResponse> {
 export async function listGenerations(
   limit: number = 20,
   offset: number = 0,
-  allUsers: boolean = false
+  allUsers: boolean = false,
+  signal?: AbortSignal,
 ): Promise<JobListResponse> {
   const allParam = allUsers ? "&all_users=true" : "";
   const url = `${getBaseUrl()}/api/v1/generations?limit=${limit}&offset=${offset}${allParam}`;
   const response = await fetch(url, {
+    signal,
     headers: {
       ...getAuthHeaders(),
     },
