@@ -45,6 +45,16 @@ export interface ContentVariation {
   cta: string;
 }
 
+export interface HiringBrief {
+  company: string;
+  department: string;
+  role: string;
+  location: string;
+  application_url: string;
+  angle: "opening" | "candidate-tips" | "team-spotlight";
+  use_brand_kit?: boolean;
+}
+
 export interface GenerationRequest {
   prompt: string;
   negative_prompt?: string | null;
@@ -77,6 +87,7 @@ export interface GenerationRequest {
   cta?: string | null;
   logo_url?: string | null;
   reference_image_url?: string | null;
+  hiring?: HiringBrief | null;
 }
 
 export interface JobResponse {

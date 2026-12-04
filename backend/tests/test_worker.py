@@ -136,6 +136,36 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
 
 
 @pytest.mark.asyncio
+async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
+    response = await client.post("/api/v1/generations", json={
+        "prompt": "Recruitment visual with a simple headline",
+        "channels": ["linkedin"],
+        "width": 256,
+        "height": 256,
+        "hiring": {
+            "company": "Relay Cloud",
+            "department": "Customer Success",
+            "role": "Customer Success Manager",
+            "location": "Remote in India",
+            "application_url": "https://example.com/jobs/customer-success",
+            "angle": "team-spotlight",
+        },
+    })
+    assert response.status_code == 202
+    job_id = response.json()["id"]
+    await generate_image(worker_ctx, job_id)
+    draft = (await client.get(f"/api/v1/generations/{job_id}")).json()
+    assert draft["status"] == "done"
+    assert "Customer Success Manager" in draft["caption"]
+    assert "Remote in India" in draft["caption"]
+    assert "https://example.com/jobs/customer-success" in draft["platform_captions"]["linkedin"]
+    assert "Bangalore" not in draft["caption"]
+    assert "Relay Cloud" in draft["enhanced_prompt"]
+    assert draft["request"]["hiring"]["angle"] == "team-spotlight"
+    assert (await client.get("/api/v1/schedules")).json()["total"] == 0
+
+
+@pytest.mark.asyncio
 async def test_job_failure_path_stores_error(test_session_factory, worker_ctx):
     """Test failure path records error message and marks status failed without crashing."""
     failing_generator = MagicMock()

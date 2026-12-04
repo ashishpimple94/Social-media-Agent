@@ -70,7 +70,7 @@ class JobService:
         checks Redis cache for deterministic hits, and queues background worker execution.
         """
         # Synthesize on-brand caption and hashtags if missing
-        if not request.caption or not request.hashtags:
+        if not request.hiring and (not request.caption or not request.hashtags):
             from app.services.prompt_enhancer import get_prompt_enhancer
             synth_caption, synth_tags = get_prompt_enhancer().synthesize_caption_and_hashtags(
                 request.prompt, request.channels
@@ -82,14 +82,14 @@ class JobService:
 
         prompt_hash = compute_prompt_hash(request)
         brand_context = None
-        if user_id is not None:
+        if user_id is not None and (not request.hiring or request.hiring.use_brand_kit):
             owner = await UserRepository(self.repo.session).get_by_id(user_id)
             brand_context = retrieve_brand_context(
-                owner, f"{request.prompt} {request.product_service or ''}"
+                owner, "" if request.hiring else f"{request.prompt} {request.product_service or ''}"
             )
 
         # 1. Check cache (deterministic only if seed is provided)
-        cached_urls = None if brand_context else await self.cache.get(request)
+        cached_urls = None if brand_context or request.hiring else await self.cache.get(request)
         if cached_urls:
             logger.info(f"Cache hit for prompt hash {prompt_hash}. Skipping queue.")
             job = await self.repo.create(request, prompt_hash, user_id=user_id)

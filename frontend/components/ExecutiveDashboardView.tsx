@@ -6,10 +6,12 @@ import type { JobResponse } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
 import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
+import { HiringCampaign } from "./HiringCampaign";
 import type { DashboardPrompt } from "../lib/dashboardPrompts";
 import type { ActiveNavTab } from "./Sidebar";
 
 interface ExecutiveDashboardViewProps {
+  accountId: string;
   historyJobs: JobResponse[];
   onNavigateTab: (tab: ActiveNavTab) => void;
   onUseSuggestedPrompt: (idea: DashboardPrompt) => void;
@@ -25,6 +27,7 @@ const WORKFLOWS = [
 ] as const;
 
 export function ExecutiveDashboardView({
+  accountId,
   historyJobs,
   onNavigateTab,
   onUseSuggestedPrompt,
@@ -48,6 +51,7 @@ export function ExecutiveDashboardView({
       </header>
 
       <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
+      <HiringCampaign accountId={accountId} onUsePrompt={onUseSuggestedPrompt} />
 
       <div className="overview-columns">
         <section className="studio-card overview-panel" aria-labelledby="recent-drafts-title">

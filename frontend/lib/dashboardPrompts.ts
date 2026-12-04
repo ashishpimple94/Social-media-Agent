@@ -1,4 +1,5 @@
 import type { BrandKitData } from "./brandKitStorage";
+import type { HiringBrief } from "./api";
 
 export const PROMPT_PLATFORMS = {
   linkedin: { label: "LinkedIn", presetId: "linkedin_post" },
@@ -15,6 +16,7 @@ export interface DashboardPrompt {
   platform: PromptPlatform;
   topicId?: string;
   subId?: string;
+  hiring?: HiringBrief;
 }
 
 const CATEGORY_IDEAS: Record<string, [string, string, PromptPlatform, string][]> = {

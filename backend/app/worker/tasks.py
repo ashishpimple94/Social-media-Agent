@@ -7,7 +7,7 @@ from app.core.events import publish_job_event
 from app.db.models import _parse_json_field as _parse_meta
 from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
-from app.schemas import GenerationRequest, JobStatus
+from app.schemas import GenerationRequest, HiringBrief, JobStatus
 from app.services.cache import GenerationCache
 from app.services.storage import ImageStorage
 
@@ -68,6 +68,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     cta=meta.get("cta"),
                     creative_strategy=meta.get("creative_strategy"),
                     brand_knowledge=meta.get("brand_context"),
+                    hiring=HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None,
                 )
                 effective_prompt = graph_res.get("flux_visual_prompt") or job.prompt
                 await repo.record_enhanced_prompt(job_uuid, effective_prompt)
@@ -83,15 +84,15 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     "content_variations": graph_res.get("content_variations") or [],
                     "knowledge_sources": (meta.get("brand_context") or {}).get("sources", []),
                 }
-                if (meta.get("brand_context") or not job.caption) and graph_res.get("social_caption"):
+                if (meta.get("hiring") or meta.get("brand_context") or not job.caption) and graph_res.get("social_caption"):
                     job.caption = graph_res.get("social_caption")
-                if meta.get("brand_context") or (not job.hashtags and graph_res.get("hashtags")):
+                if meta.get("hiring") or meta.get("brand_context") or (not job.hashtags and graph_res.get("hashtags")):
                     job.hashtags = graph_res.get("hashtags")
                 await repo.record_campaign_metadata(job_uuid, campaign_data)
 
                 logger.info(f"LangGraph campaign intelligence synthesized for job {job_uuid}")
             except Exception as e:
-                if meta.get("brand_context"):
+                if meta.get("brand_context") or meta.get("hiring"):
                     raise RuntimeError("Brand-grounded drafting failed") from e
                 logger.warning(f"LangGraph campaign pipeline fallback for {job_uuid}: {e}")
                 if getattr(job, "enhance_prompt", False):
@@ -158,7 +159,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
 
         try:
-            if cache is not None and not meta.get("brand_context"):
+            if cache is not None and not (meta.get("brand_context") or meta.get("hiring")):
                 await cache.set(req, image_urls)
         except Exception as e:
             logger.warning(f"Cache set failed (job still DONE): {e}")

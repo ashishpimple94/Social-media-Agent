@@ -7,6 +7,7 @@ import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
 import { PromptStudio } from "../../components/PromptStudio";
 import { DashboardPrompt, PROMPT_PLATFORMS } from "../../lib/dashboardPrompts";
+import type { HiringBrief } from "../../lib/api";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
 import { PostSchedulePanel } from "../../components/PostSchedulePanel";
 import { PromptLibraryView } from "../../components/PromptLibraryView";
@@ -56,6 +57,7 @@ function DashboardContent() {
   const [studioSubId, setStudioSubId] = useState<string | undefined>(undefined);
   const [studioPromptText, setStudioPromptText] = useState<string | undefined>(undefined);
   const [studioPresetId, setStudioPresetId] = useState<string | undefined>(undefined);
+  const [studioHiring, setStudioHiring] = useState<HiringBrief | undefined>(undefined);
 
   // Saved items count badge
   const [savedCount, setSavedCount] = useState<number>(0);
@@ -136,6 +138,7 @@ function DashboardContent() {
 
   // Handlers for cross-component interactions
   const handleUsePromptInStudio = (catId: string, subId: string) => {
+    setStudioHiring(undefined);
     setStudioTopicId(catId);
     setStudioSubId(subId);
     setStudioPromptText(undefined);
@@ -144,6 +147,7 @@ function DashboardContent() {
   };
 
   const handleLoadTemplate = (topicId: string, subId: string) => {
+    setStudioHiring(undefined);
     setStudioTopicId(topicId);
     setStudioSubId(subId);
     setStudioPromptText(undefined);
@@ -152,6 +156,7 @@ function DashboardContent() {
   };
 
   const handleApplyBrandKit = () => {
+    setStudioHiring(undefined);
     setActiveTab("create");
   };
 
@@ -161,12 +166,14 @@ function DashboardContent() {
   };
 
   const handleReusePromptInStudio = (promptText: string) => {
+    setStudioHiring(undefined);
     setStudioPresetId(undefined);
     setStudioPromptText(promptText);
     setActiveTab("create");
   };
 
   const handleUseSuggestedPrompt = (idea: DashboardPrompt) => {
+    setStudioHiring(idea.hiring);
     setStudioTopicId(idea.topicId ?? "business");
     setStudioSubId(idea.subId ?? "brand_awareness");
     setStudioPromptText(idea.prompt);
@@ -176,6 +183,7 @@ function DashboardContent() {
 
   const navigateDashboard = (tab: ActiveNavTab) => {
     if (tab === "create") {
+      setStudioHiring(undefined);
       setStudioTopicId(undefined);
       setStudioSubId(undefined);
       setStudioPromptText(undefined);
@@ -186,6 +194,7 @@ function DashboardContent() {
 
   const handleOpenDraft = (draft: Parameters<typeof selectJob>[0]) => {
     navigateDashboard("create");
+    setStudioHiring(draft.request.hiring ?? undefined);
     setStudioPromptText(draft.request.prompt);
     const platform = draft.channels?.[0];
     if (platform && platform in PROMPT_PLATFORMS) {
@@ -329,6 +338,7 @@ function DashboardContent() {
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView
               key={user.id}
+              accountId={user.id}
               historyJobs={history}
               onUseSuggestedPrompt={handleUseSuggestedPrompt}
               onNavigateTab={navigateDashboard}
@@ -349,6 +359,7 @@ function DashboardContent() {
                   initialSubId={studioSubId}
                   initialPrompt={studioPromptText}
                   initialPresetId={studioPresetId}
+                  initialHiring={studioHiring}
                 />
               </div>
 
