@@ -3159,3 +3159,32 @@
     padding-bottom: max(32px, env(safe-area-inset-bottom)) !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-body .hero-intro {
+    animation: landingHeroEnter 480ms ease-out both;
+  }
+
+  .landing-body .hero-preview {
+    animation: landingHeroEnter 560ms 100ms ease-out both;
+  }
+
+  .landing-body .stat-strip {
+    animation: landingHeroEnter 520ms 180ms ease-out both;
+  }
+
+  .landing-body .hero .cta .btn {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-body .hero .cta .btn:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes landingHeroEnter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}

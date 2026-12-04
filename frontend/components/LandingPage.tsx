@@ -106,6 +106,21 @@ export function LandingPage() {
 
   // Auto-running Studio loop
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const campaign = CAMPAIGNS[0];
+      if (promptRef.current) promptRef.current.textContent = campaign.p;
+      if (captionRef.current) captionRef.current.textContent = campaign.c;
+      if (tmRef.current) tmRef.current.textContent = campaign.w;
+      if (pcRef.current) pcRef.current.textContent = "100%";
+      if (statusRef.current) {
+        statusRef.current.textContent = "Ready to review";
+        statusRef.current.classList.add("ok");
+      }
+      canvasRef.current?.style.setProperty("--bl", "0");
+      trkRef.current?.querySelectorAll("b").forEach((bar) => bar.classList.add("on"));
+      chipsRef.current?.querySelectorAll("[data-p]").forEach((chip) => chip.classList.add("on"));
+      return;
+    }
     let isCancelled = false;
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -829,7 +844,7 @@ export function LandingPage() {
       <main id="top">
         <div className="wrap">
           <div className="hero">
-            <div>
+            <div className="hero-intro">
               <h1>Create on-brand posts. Publish on your schedule.</h1>
               <p className="l">
                 Start with a post idea, generate a caption and visual, then approve it
@@ -854,7 +869,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="panel">
+            <div className="panel hero-preview">
               <div className="glow">
                 <div
                   className="studio"
