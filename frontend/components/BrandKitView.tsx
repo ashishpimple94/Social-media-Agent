@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { BrandKitData, loadBrandKit, saveBrandKit } from "../lib/brandKitStorage";
+import React, { useState } from "react";
+import { type BrandKitData, brandKitFromProfile } from "../lib/brandKitStorage";
+import { useAuth } from "../context/AuthContext";
 import { LogoUploadSection } from "./LogoUploadSection";
 import { BrandKnowledgeEditor } from "./BrandKnowledgeEditor";
 
@@ -10,23 +11,41 @@ interface BrandKitViewProps {
 }
 
 export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
-  const [brandKit, setBrandKit] = useState<BrandKitData>(loadBrandKit());
-  const [savedNotification, setSavedNotification] = useState<boolean>(false);
+  const { user, saveBrandProfile } = useAuth();
+  const [brandKit, setBrandKit] = useState(() => brandKitFromProfile(user?.brand_profile));
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const handleChange = (field: keyof BrandKitData, value: string) => {
     setBrandKit((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    saveBrandKit(brandKit);
-    setSavedNotification(true);
-    setTimeout(() => setSavedNotification(false), 3000);
+  const save = async () => {
+    if (!brandKit.brandName.trim()) {
+      setMessage("Enter your brand name.");
+      return false;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      await saveBrandProfile(brandKit);
+      setMessage("Brand Kit saved to your account.");
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save the Brand Kit.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleApplyAndNavigate = () => {
-    saveBrandKit(brandKit);
-    onApplyToStudio();
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    void save();
+  };
+
+  const handleApplyAndNavigate = async () => {
+    if (await save()) onApplyToStudio();
   };
 
   return (
@@ -45,17 +64,13 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
         </div>
 
         <div className="banner-actions-right">
-          <button type="button" className="action-btn primary" onClick={handleApplyAndNavigate}>
+          <button type="button" className="action-btn primary" disabled={saving} onClick={handleApplyAndNavigate}>
             <span>✨ Apply to Studio →</span>
           </button>
         </div>
       </div>
 
-      {savedNotification && (
-        <div className="toast-success-banner">
-          ✓ Brand Kit configuration saved successfully and synced with the Creative Studio!
-        </div>
-      )}
+      {message && <p role="status" className="card-desc">{message}</p>}
 
       <form onSubmit={handleSave} className="brand-kit-form-grid">
         {/* Left Column: Brand Attributes */}
@@ -235,7 +250,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
             </div>
 
             <div className="save-kit-row">
-              <button type="submit" className="action-btn primary full-width">
+              <button type="submit" className="action-btn primary full-width" disabled={saving}>
                 💾 Save Brand Kit Settings
               </button>
             </div>

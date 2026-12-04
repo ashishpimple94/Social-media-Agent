@@ -54,8 +54,8 @@ export function AuthModal() {
   const passwordStrength = useMemo(() => {
     if (!password) return { score: 0, label: "", color: "#E5E7EB" };
     let score = 0;
-    if (password.length >= 6) score += 1;
     if (password.length >= 10) score += 1;
+    if (password.length >= 14) score += 1;
     if (/[0-9]/.test(password)) score += 1;
     if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
@@ -71,8 +71,8 @@ export function AuthModal() {
     setErrorMessage(null);
 
     if (authModalTab === "signup") {
-      if (password.length < 6) {
-        setErrorMessage("Password must be at least 6 characters.");
+      if (password.length < 10 || password.length > 128) {
+        setErrorMessage("Use a password between 10 and 128 characters.");
         return;
       }
       if (password !== confirmPassword) {
@@ -91,6 +91,7 @@ export function AuthModal() {
           password,
           full_name: fullName.trim() || undefined,
         });
+        window.location.assign("/onboarding");
       }
     } catch (err: unknown) {
       if (err instanceof ApiError) {

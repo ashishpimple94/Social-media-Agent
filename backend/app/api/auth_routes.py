@@ -1,6 +1,7 @@
 import logging
 from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from uuid import UUID
@@ -14,6 +15,7 @@ from app.db.models import User
 from app.db.repository import UserRepository
 from app.db.session import get_session
 from app.schemas import (
+    BrandProfile,
     CreditBalanceResponse,
     CreditTopUpRequest,
     TokenResponse,
@@ -21,6 +23,7 @@ from app.schemas import (
     UserCreate,
     UserLogin,
     UserResponse,
+    UserSignup,
 )
 
 logger = logging.getLogger(__name__)
@@ -35,7 +38,7 @@ auth_router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
     summary="Register a new user account",
 )
 async def signup(
-    payload: UserCreate,
+    payload: UserSignup,
     session: AsyncSession = Depends(get_session),
 ) -> TokenResponse:
     """Register a new user account and return an access token."""
@@ -48,13 +51,13 @@ async def signup(
         )
 
     hashed_pw = get_password_hash(payload.password)
-    user = await user_repo.create(
-        email=payload.email,
-        hashed_password=hashed_pw,
-        full_name=payload.full_name,
-        role=payload.role.value if payload.role else "creator",
-        tier=payload.tier.value if payload.tier else "small_business",
-    )
+    try:
+        user = await user_repo.create(email=payload.email, hashed_password=hashed_pw, full_name=payload.full_name)
+    except IntegrityError:
+        await session.rollback()
+        if await user_repo.get_by_email(payload.email):
+            raise HTTPException(status_code=400, detail="An account with this email address already exists.") from None
+        raise
     logger.info(f"Successfully registered new user: {user.id} ({user.email})")
 
     access_token = create_access_token(
@@ -117,6 +120,19 @@ async def get_me(
     current_user: User = Depends(get_current_user),
 ) -> UserResponse:
     """Return the profile information of the currently authenticated user."""
+    return current_user.to_response()
+
+
+@auth_router.put("/me/brand-profile", response_model=UserResponse)
+async def update_brand_profile(
+    profile: BrandProfile,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> UserResponse:
+    """Save the signed-in account's brand identity."""
+    current_user.brand_profile = profile.model_dump(mode="json")
+    await session.commit()
+    await session.refresh(current_user)
     return current_user.to_response()
 
 

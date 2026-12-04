@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiBrandKnowledge } from "../lib/api";
-import { loadBrandKit } from "../lib/brandKitStorage";
+import { brandKitFromProfile } from "../lib/brandKitStorage";
+import { useAuth } from "../context/AuthContext";
 import { buildCategoryPrompts, buildDashboardPrompts, buildMarketingPrompts, DashboardPrompt, PROMPT_PLATFORMS, PromptPlatform } from "../lib/dashboardPrompts";
 import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { ArrowRight } from "./Icons";
@@ -10,7 +11,8 @@ import { ArrowRight } from "./Icons";
 const PAGE_SIZE = 4;
 
 export function DashboardPromptIdeas({ onUsePrompt }: { onUsePrompt: (idea: DashboardPrompt) => void }) {
-  const [brandKit] = useState(loadBrandKit);
+  const { user } = useAuth();
+  const brandKit = brandKitFromProfile(user?.brand_profile);
   const [faq, setFaq] = useState("");
   const [platform, setPlatform] = useState<"all" | PromptPlatform>("all");
   const [category, setCategory] = useState("");

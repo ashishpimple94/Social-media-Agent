@@ -36,14 +36,14 @@ class UserTier(str, Enum):
     ENTERPRISE = "enterprise"  # Enterprise scale with dedicated Tier-1 OpenAI GPU cluster
 
 
-class UserCreate(BaseModel):
-    """Payload for user registration."""
+class UserSignup(BaseModel):
+    """Public registration accepts identity and credentials only."""
+
+    model_config = ConfigDict(extra="forbid")
 
     email: str = Field(min_length=5, max_length=255, description="User's email address")
-    password: str = Field(min_length=6, max_length=128, description="Password (at least 6 characters)")
+    password: str = Field(min_length=10, max_length=128, description="Password (at least 10 characters)")
     full_name: Optional[str] = Field(default=None, max_length=255, description="User's display or full name")
-    role: Optional[UserRole] = Field(default=UserRole.CREATOR, description="User access role")
-    tier: Optional[UserTier] = Field(default=UserTier.SMALL_BUSINESS, description="Subscription / business tier")
 
     @field_validator("email")
     @classmethod
@@ -52,6 +52,35 @@ class UserCreate(BaseModel):
         if not EMAIL_REGEX.match(trimmed):
             raise ValueError(f"Invalid email address format: {value}")
         return trimmed
+
+
+class UserCreate(UserSignup):
+    """Account provisioning by an authorized administrator."""
+
+    role: Optional[UserRole] = UserRole.CREATOR
+    tier: Optional[UserTier] = UserTier.SMALL_BUSINESS
+
+
+class BrandProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    brandName: str = Field(min_length=1, max_length=120)
+    tagline: str = Field(default="", max_length=200)
+    industry: str = Field(default="", max_length=120)
+    brandTone: str = Field(default="Warm & Empathetic", max_length=120)
+    targetAudience: str = Field(default="", max_length=200)
+    primaryColor: str = Field(default="#0f172a", pattern=r"^#[0-9a-fA-F]{6}$")
+    secondaryColor: str = Field(default="#38bdf8", pattern=r"^#[0-9a-fA-F]{6}$")
+    accentColor: str = Field(default="#ea580c", pattern=r"^#[0-9a-fA-F]{6}$")
+    brandFont: str = Field(default="Plus Jakarta Sans", max_length=80)
+    logoUrl: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("logoUrl")
+    @classmethod
+    def validate_logo_url(cls, value: str | None) -> str | None:
+        if value and not value.startswith(("https://", "http://", "/images/")):
+            raise ValueError("Brand logo must be an uploaded image URL")
+        return value
 
 
 class UserClassificationUpdate(BaseModel):
@@ -89,6 +118,7 @@ class UserResponse(BaseModel):
     tokens_used: int = 0
     tokens_remaining: int = 2000
     created_at: datetime
+    brand_profile: Optional[BrandProfile] = None
 
 
 class CreditTopUpRequest(BaseModel):

@@ -9406,6 +9406,13 @@ html {
 .overview-columns > *,
 .overview-channels > * { min-width: 0; }
 
+.workspace-onboarding { display: grid; justify-items: center; align-content: start; padding: clamp(16px, 7vw, 76px) 16px; }
+.workspace-onboarding-card { width: min(100%, 560px); }
+.workspace-onboarding-card h1 { margin-bottom: 5px; font-size: clamp(1.65rem, 5vw, 2.4rem); }
+.workspace-onboarding-card form { display: grid; gap: 12px; margin-top: 16px; }
+.workspace-onboarding-card label { display: grid; gap: 5px; min-width: 0; }
+.workspace-onboarding-card .form-input { margin: 0; }
+
 .overview-hero {
   display: flex;
   flex-wrap: wrap;

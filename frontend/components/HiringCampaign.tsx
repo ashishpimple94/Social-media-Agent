@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadBrandKit, DEFAULT_BRAND_KIT } from "../lib/brandKitStorage";
+import { useAuth } from "../context/AuthContext";
 import type { DashboardPrompt } from "../lib/dashboardPrompts";
 import { buildHiringPrompts, HiringOpening } from "../lib/hiringPrompts";
 
@@ -32,6 +32,8 @@ export function HiringCampaign({ accountId, onUsePrompt }: {
   onUsePrompt: (idea: DashboardPrompt) => void;
 }) {
   const storageKey = `zorvyn-hiring-openings:${accountId}`;
+  const { user } = useAuth();
+  const brandName = user?.brand_profile?.brandName ?? "";
   const [openings, setOpenings] = useState<HiringOpening[]>([]);
   const [company, setCompany] = useState("");
   const [department, setDepartment] = useState("");
@@ -43,10 +45,9 @@ export function HiringCampaign({ accountId, onUsePrompt }: {
 
   useEffect(() => {
     const saved = loadOpenings(storageKey);
-    const kit = loadBrandKit();
     setOpenings(saved);
-    setCompany(saved[0]?.company || (kit.brandName === DEFAULT_BRAND_KIT.brandName ? "" : kit.brandName));
-  }, [storageKey]);
+    setCompany(saved[0]?.company || brandName);
+  }, [storageKey, brandName]);
 
   const companies = [...new Set(openings.map((opening) => opening.company))];
   const companyFilter = companies.includes(company) ? company : companies[0] ?? "";

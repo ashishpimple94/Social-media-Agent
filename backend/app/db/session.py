@@ -59,7 +59,8 @@ def _is_pg(eng: AsyncEngine) -> bool:
 async def _safe_add_column(conn, table: str, column: str, col_type: str) -> None:
     """Add a column if it doesn't already exist. Works on both SQLite and PostgreSQL."""
     try:
-        await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
+        async with conn.begin_nested():
+            await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
         logger.info(f"Migration: added column {table}.{column}")
     except Exception:
         pass  # column already exists or type mismatch — ignore
@@ -111,6 +112,7 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
         # users table
         await _safe_add_column(conn, "users", "brand_guide", "TEXT")
         await _safe_add_column(conn, "users", "product_faq", "TEXT")
+        await _safe_add_column(conn, "users", "brand_profile", json_type)
         await _safe_add_column(conn, "users", "role", "VARCHAR(50) DEFAULT 'creator'")
         await _safe_add_column(conn, "users", "tier", "VARCHAR(50) DEFAULT 'small_business'")
         await _safe_add_column(conn, "users", "tokens_total", "INTEGER DEFAULT 2000")

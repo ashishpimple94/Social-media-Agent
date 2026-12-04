@@ -106,6 +106,14 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 arq app.worker.settings.WorkerSettings
 ```
 
+On a fresh installation, provision the first administrator from an authorized backend shell after applying the migrations:
+
+```bash
+python -m app.provision_admin --email owner@example.com
+```
+
+The command prompts for a password. Public signup always creates a Creator account. Existing administrators can provision more users in the admin console.
+
 ### Frontend Setup
 
 ```bash

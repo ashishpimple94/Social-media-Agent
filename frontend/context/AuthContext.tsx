@@ -12,12 +12,14 @@ import {
   apiLogin,
   apiLogout,
   apiSignup,
+  apiSaveBrandProfile,
   getAuthToken,
   LoginPayload,
   SignupPayload,
   topUpCredits,
   User,
 } from "../lib/api";
+import type { BrandKitData } from "../lib/brandKitStorage";
 
 interface AuthContextType {
   user: User | null;
@@ -33,6 +35,7 @@ interface AuthContextType {
   signup: (data: SignupPayload) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  saveBrandProfile: (brand: BrandKitData) => Promise<void>;
   topUpTokens: (amount?: number) => Promise<void>;
 }
 
@@ -131,6 +134,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const saveBrandProfile = useCallback(async (brand: BrandKitData) => {
+    const updated = await apiSaveBrandProfile(brand);
+    setUser((current) => current?.id === updated.id ? updated : current);
+  }, []);
+
   const topUpTokens = useCallback(async (amount: number = 500) => {
     try {
       const updatedUser = await topUpCredits(amount);
@@ -157,6 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signup,
         logout,
         refreshUser,
+        saveBrandProfile,
         topUpTokens,
       }}
     >
