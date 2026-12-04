@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
 import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
-import { buildCategoryPrompts, PROMPT_PLATFORMS } from "../lib/dashboardPrompts";
+import { buildCategoryPrompts, buildMarketingPrompts, PROMPT_PLATFORMS } from "../lib/dashboardPrompts";
 import {
   transformPromptClientSide,
   PromptTransformAction,
@@ -73,6 +73,11 @@ export function PromptStudio({
     }
     return selectedCategory.subcategories[0];
   });
+  const [topicSearch, setTopicSearch] = useState("");
+  const normalizedTopicSearch = topicSearch.trim().toLocaleLowerCase();
+  const visibleTopics = selectedCategory.subcategories.filter((topic) =>
+    `${topic.name} ${topic.tagline} ${topic.hashtags}`.toLocaleLowerCase().includes(normalizedTopicSearch)
+  );
 
   // Platform Preset Selection
   const [selectedPreset, setSelectedPreset] = useState<PlatformPreset>(() =>
@@ -124,6 +129,7 @@ export function PromptStudio({
 
   // Handle switching category
   const handleSelectCategory = (cat: TopicCategory) => {
+    setTopicSearch("");
     setHiring(undefined);
     setUsesSuggestedPrompt(false);
     setSelectedCategory(cat);
@@ -141,6 +147,8 @@ export function PromptStudio({
     setUsesSuggestedPrompt(false);
     setSelectedSubcategory(sub);
     setPrompt(sub.defaultPrompt);
+    const preset = PLATFORM_PRESETS.find((item) => item.id === sub.recommendedPlatform);
+    if (preset) setSelectedPreset(preset);
     if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
     if (sub.recommendedStyle) setSelectedStyle(sub.recommendedStyle);
     if (onApplyPromptToResult) onApplyPromptToResult(sub);
@@ -249,6 +257,7 @@ export function PromptStudio({
                 key={cat.id}
                 type="button"
                 className={`category-tab-btn ${isSelected ? "selected" : ""}`}
+              aria-pressed={isSelected}
                 onClick={() => handleSelectCategory(cat)}
               >
                 <span className="cat-tab-icon">{renderCategoryIcon(cat.id, 16)}</span>
@@ -260,15 +269,24 @@ export function PromptStudio({
 
         {/* Subcategories Chips */}
         <div className="subcategory-section">
-          <label className="input-label-sm">Choose Topic / Theme:</label>
+          <label className="input-label-sm" htmlFor="studio-topic-search">Choose Topic / Theme</label>
+          <input
+            id="studio-topic-search"
+            className="form-input studio-topic-search"
+            type="search"
+            placeholder={`Search ${selectedCategory.subcategories.length} topics`}
+            value={topicSearch}
+            onChange={(event) => setTopicSearch(event.target.value)}
+          />
           <div className="subcategory-chips-wrap">
-            {selectedCategory.subcategories.map((sub) => {
+            {visibleTopics.map((sub) => {
               const isSelected = selectedSubcategory.id === sub.id;
               return (
                 <button
                   key={sub.id}
                   type="button"
                   className={`sub-chip-btn ${isSelected ? "selected" : ""}`}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectSubcategory(sub)}
                 >
                   <span>{sub.name}</span>
@@ -276,6 +294,7 @@ export function PromptStudio({
               );
             })}
           </div>
+          {!visibleTopics.length && <p className="card-desc" role="status">No topics match your search.</p>}
         </div>
       </div>
 
@@ -593,10 +612,10 @@ export function PromptStudio({
         <div className="trending-presets-bar">
           <div className="trending-presets-label">
             <TrendingUp size={13} color="#ea580c" />
-            <span>Trending topics in {selectedCategory.name}</span>
+            <span>Curated trending ideas in {selectedCategory.name}</span>
           </div>
           <div className="trending-presets-scroll">
-            {buildCategoryPrompts(brandKit, selectedCategory.id).map((idea) => (
+            {[...buildMarketingPrompts(selectedCategory.id), ...buildCategoryPrompts(brandKit, selectedCategory.id)].map((idea) => (
               <button
                 key={idea.id}
                 type="button"

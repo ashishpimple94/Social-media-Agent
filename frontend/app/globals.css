@@ -5024,6 +5024,13 @@ html {
   gap: 6px;
 }
 
+.subcategory-section .studio-topic-search {
+  display: block;
+  width: min(100%, 340px);
+  margin: 6px 0 10px;
+  min-height: 42px;
+}
+
 .sub-chip-btn {
   display: inline-flex;
   align-items: center;
