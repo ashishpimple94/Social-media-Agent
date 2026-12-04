@@ -65,6 +65,61 @@ async def test_job_lifecycle_queued_running_done(test_session_factory, worker_ct
 
 
 @pytest.mark.asyncio
+async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(client, worker_ctx):
+    async def signup(email):
+        response = await client.post("/api/v1/auth/signup", json={
+            "email": email,
+            "password": "securepassword123",
+        })
+        assert response.status_code == 201
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    owner = await signup("lantern-owner@example.com")
+    other = await signup("lantern-other@example.com")
+    source = {
+        "brand_guide": "Tone: friendly\nVisual: warm amber backdrop\nHashtags: #NightTrail",
+        "product_faq": (
+            "Q: How long does the Trail Lantern last?\n"
+            "A: The Trail Lantern runs for eight hours.\n\n"
+            "Q: What does the Kettle cost?\nA: The Kettle costs $39."
+        ),
+    }
+    url = "/api/v1/brand/knowledge"
+    assert (await client.put(url, json=source, headers=owner)).json() == source
+    assert (await client.get(url, headers=other)).json() == {"brand_guide": "", "product_faq": ""}
+
+    brief = {"prompt": "Announce the Trail Lantern", "brand_name": "NightTrail", "channels": ["linkedin"]}
+    draft_url = "/api/v1/generations/enhance-prompt"
+    draft = (await client.post(draft_url, json=brief, headers=owner)).json()
+    assert "eight hours" in draft["caption"]
+    assert "$39" not in draft["caption"]
+    assert "warm amber backdrop" in draft["enhanced_prompt"]
+    assert draft["hashtags"] == "#NightTrail"
+    assert (await client.post(draft_url, json=brief, headers=other)).json()["knowledge_sources"] == []
+    unmatched = (await client.post(
+        draft_url, json={**brief, "prompt": "Announce the Compass"}, headers=owner
+    )).json()
+    assert unmatched["knowledge_sources"] == ["Brand guide"]
+    assert "eight hours" not in unmatched["caption"]
+
+    queued = await client.post("/api/v1/generations", json={**brief, "width": 256, "height": 256}, headers=owner)
+    assert queued.status_code == 202
+    job_id = queued.json()["id"]
+    assert (await client.put(url, json={"brand_guide": "", "product_faq": ""}, headers=owner)).status_code == 200
+    await generate_image(worker_ctx, job_id)
+
+    result_url = f"/api/v1/generations/{job_id}"
+    assert (await client.get(result_url, headers=other)).status_code == 404
+    result = (await client.get(result_url, headers=owner)).json()
+    assert result["status"] == "done"
+    assert result["knowledge_sources"] == ["Brand guide", "Product FAQ"]
+    assert "eight hours" in result["caption"]
+    schedules = (await client.get("/api/v1/schedules", headers=owner)).json()["items"]
+    assert schedules[0]["caption"] == result["caption"]
+    assert schedules[0]["hashtags"] == "#NightTrail"
+
+
+@pytest.mark.asyncio
 async def test_job_failure_path_stores_error(test_session_factory, worker_ctx):
     """Test failure path records error message and marks status failed without crashing."""
     failing_generator = MagicMock()

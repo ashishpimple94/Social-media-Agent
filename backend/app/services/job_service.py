@@ -5,8 +5,9 @@ from typing import Optional
 from uuid import UUID
 from arq.connections import ArqRedis
 
-from app.db.repository import JobRepository
+from app.db.repository import JobRepository, UserRepository
 from app.schemas import GenerationRequest, JobListResponse, JobResponse
+from app.services.brand_knowledge import retrieve_brand_context
 from app.services.cache import GenerationCache, compute_prompt_hash
 
 logger = logging.getLogger(__name__)
@@ -80,9 +81,15 @@ class JobService:
                 request.hashtags = synth_tags
 
         prompt_hash = compute_prompt_hash(request)
+        brand_context = None
+        if user_id is not None:
+            owner = await UserRepository(self.repo.session).get_by_id(user_id)
+            brand_context = retrieve_brand_context(
+                owner, f"{request.prompt} {request.product_service or ''}"
+            )
 
         # 1. Check cache (deterministic only if seed is provided)
-        cached_urls = await self.cache.get(request)
+        cached_urls = None if brand_context else await self.cache.get(request)
         if cached_urls:
             logger.info(f"Cache hit for prompt hash {prompt_hash}. Skipping queue.")
             job = await self.repo.create(request, prompt_hash, user_id=user_id)
@@ -90,7 +97,9 @@ class JobService:
             return (updated_job or job).to_response()
 
         # 2. Insert queued job record in database
-        job = await self.repo.create(request, prompt_hash, user_id=user_id)
+        job = await self.repo.create(
+            request, prompt_hash, user_id=user_id, brand_context=brand_context
+        )
         logger.info(f"Created social post job {job.id} (user={user_id}) in state QUEUED.")
 
         # 3. Enqueue to ARQ worker, or fallback to in-process background task

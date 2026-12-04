@@ -55,6 +55,9 @@ async def _auto_schedule_after_generation(session_factory: Any, job: Any) -> Non
         or job.hashtags
         or "#ZorvynAI #AIContent"
     )
+    if meta.get("brand_context"):
+        caption = job.caption or caption
+        hashtags = job.hashtags
     channels = job.channels if isinstance(job.channels, list) else ["instagram", "linkedin", "facebook"]
 
     try:
@@ -140,6 +143,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     channels=job.channels,
                     cta=meta.get("cta"),
                     creative_strategy=meta.get("creative_strategy"),
+                    brand_knowledge=meta.get("brand_context"),
                 )
                 effective_prompt = graph_res.get("flux_visual_prompt") or job.prompt
                 await repo.record_enhanced_prompt(job_uuid, effective_prompt)
@@ -153,16 +157,18 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     "platform_captions": graph_res.get("platform_captions") or {},
                     "platform_hashtags": graph_res.get("platform_hashtags") or {},
                     "content_variations": graph_res.get("content_variations") or [],
+                    "knowledge_sources": (meta.get("brand_context") or {}).get("sources", []),
                 }
-                await repo.record_campaign_metadata(job_uuid, campaign_data)
-
-                if not job.caption and graph_res.get("social_caption"):
+                if (meta.get("brand_context") or not job.caption) and graph_res.get("social_caption"):
                     job.caption = graph_res.get("social_caption")
-                if not job.hashtags and graph_res.get("hashtags"):
+                if meta.get("brand_context") or (not job.hashtags and graph_res.get("hashtags")):
                     job.hashtags = graph_res.get("hashtags")
+                await repo.record_campaign_metadata(job_uuid, campaign_data)
 
                 logger.info(f"LangGraph campaign intelligence synthesized for job {job_uuid}")
             except Exception as e:
+                if meta.get("brand_context"):
+                    raise RuntimeError("Brand-grounded drafting failed") from e
                 logger.warning(f"LangGraph campaign pipeline fallback for {job_uuid}: {e}")
                 if getattr(job, "enhance_prompt", False):
                     from app.services.prompt_enhancer import get_prompt_enhancer
@@ -236,7 +242,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             logger.warning(f"Auto-schedule after generation failed (job still DONE): {e}")
 
         try:
-            if cache is not None:
+            if cache is not None and not meta.get("brand_context"):
                 await cache.set(req, image_urls)
         except Exception as e:
             logger.warning(f"Cache set failed (job still DONE): {e}")
@@ -253,66 +259,15 @@ async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:
         logger.warning("No session_factory in worker context. Skipping scheduled post sweep.")
         return 0
 
-    from app.db.repository import ScheduleRepository, UserRepository
-    from app.services.publisher import extract_user_social_credentials, get_social_publisher
-
-    publisher = get_social_publisher()
-    published_count = 0
+    from app.services.scheduled_publishing import publish_scheduled_post
 
     async with session_factory() as session:
-        repo = ScheduleRepository(session)
-        user_repo = UserRepository(session)
-        due_posts = await repo.get_due_posts()
+        due_ids = [post.id for post in await ScheduleRepository(session).get_due_posts()]
 
-        if not due_posts:
-            return 0
+    async def publish_due_post(schedule_id: UUID) -> bool:
+        async with session_factory() as session:
+            updated = await publish_scheduled_post(ScheduleRepository(session), schedule_id)
+            return updated is not None and updated.status == "published"
 
-        logger.info(f"Found {len(due_posts)} scheduled post(s) ready for automatic publishing.")
-
-        for post in due_posts:
-            try:
-                await repo.mark_publishing(post.id)
-                owner = await user_repo.get_by_id(post.user_id) if post.user_id else None
-                user_creds = extract_user_social_credentials(owner)
-                outcome = await publisher.dispatch_multi_channel(
-                    platforms=post.platforms,
-                    caption=post.caption,
-                    image_url=post.image_url,
-                    hashtags=post.hashtags,
-                    user_credentials=user_creds,
-                )
-                post_ids = {
-                    k: v.get("post_id", "")
-                    for k, v in outcome.items()
-                    if isinstance(v, dict) and v.get("success")
-                }
-                errors = {
-                    k: v.get("error", "Unknown publish error")
-                    for k, v in outcome.items()
-                    if isinstance(v, dict) and not v.get("success")
-                }
-                if not post_ids and errors:
-                    err_summary = "; ".join(f"{k}: {msg}" for k, msg in errors.items())
-                    await repo.mark_failed(post.id, error_message=err_summary)
-                    logger.error(f"Scheduled post {post.id} failed on all channels: {err_summary}")
-                    continue
-
-                await repo.mark_published(post.id, platform_post_ids=post_ids)
-                published_count += 1
-                logger.info(f"Successfully auto-published post {post.id} to {post.platforms}: {post_ids}")
-                await publish_schedule_event(
-                    schedule_id=str(post.id),
-                    status="published",
-                    job_id=str(post.job_id) if post.job_id else None,
-                    user_id=str(post.user_id) if post.user_id else None,
-                    image_url=post.image_url,
-                    platforms=post.platforms or [],
-                    published_at=datetime.now(timezone.utc).isoformat(),
-                )
-            except Exception as e:
-                err = f"Failed to publish scheduled post {post.id}: {str(e)}"
-                logger.error(err)
-                await repo.mark_failed(post.id, error_message=err)
-
-    return published_count
-
+    results = await asyncio.gather(*(publish_due_post(schedule_id) for schedule_id in due_ids))
+    return sum(results)

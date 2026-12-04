@@ -240,6 +240,7 @@ class JobResponse(BaseModel):
     cta: Optional[str] = None
     recommended_time: Optional[str] = None
     platform_captions: Optional[dict[str, str]] = Field(default_factory=dict)
+    knowledge_sources: list[str] = Field(default_factory=list)
     platform_hashtags: Optional[dict[str, str]] = Field(default_factory=dict)
     content_variations: Optional[list[dict]] = Field(default_factory=list)
 

@@ -39,7 +39,7 @@ export function ScheduleModal({
     const d = new Date();
     d.setDate(d.getDate() + 1);
     d.setHours(10, 0, 0, 0);
-    return d.toISOString().slice(0, 16);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   };
 
   const [scheduledDateTime, setScheduledDateTime] = useState<string>(getDefaultDateTime());
@@ -116,7 +116,7 @@ export function ScheduleModal({
         ? new Date(Date.now() + 1000 * 60 * 60).toISOString() // 1 hour out or smart slot
         : new Date(scheduledDateTime).toISOString();
 
-      await apiSchedulePost({
+      const post = await apiSchedulePost({
         job_id: job?.id,
         image_url: (uploadedDataUrl || selectedImage || resolvedImage).startsWith("data:")
           ? undefined
@@ -128,11 +128,19 @@ export function ScheduleModal({
         auto_slot: useAutoSlot && !publishImmediate,
       });
 
+      if (post.status === "failed") {
+        onSuccess?.();
+        setStatusMessage({ type: "error", text: post.error_message || "Publishing failed." });
+        return;
+      }
+
       setStatusMessage({
         type: "success",
-        text: publishImmediate
-          ? "Successfully published post to Instagram, LinkedIn, and Facebook!"
-          : "Post scheduled on Autopilot queue! It will automatically publish at peak engagement.",
+        text: post.status === "published"
+          ? post.error_message || "Post published to your connected accounts."
+          : publishImmediate
+          ? "Publishing started. Follow its status in the scheduler."
+          : `Post scheduled for ${new Date(post.scheduled_at).toLocaleString()}.`,
       });
 
       setTimeout(() => {

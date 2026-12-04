@@ -112,15 +112,57 @@ async def test_worker_due_posts_loads_user_credentials(test_session_factory, db_
         scheduled_at=due_at,
     )
 
+    async def dispatch_while_another_sweep_runs(**kwargs):
+        assert await check_and_publish_due_posts({"session_factory": test_session_factory}) == 0
+        return {"linkedin": {"success": True, "post_id": "urn:li:share:999"}}
+
     mock_publisher = MagicMock()
-    mock_publisher.dispatch_multi_channel = AsyncMock(
-        return_value={"linkedin": {"success": True, "post_id": "urn:li:share:999"}}
-    )
+    mock_publisher.dispatch_multi_channel = AsyncMock(side_effect=dispatch_while_another_sweep_runs)
 
     with patch("app.services.publisher.get_social_publisher", return_value=mock_publisher):
         published = await check_and_publish_due_posts({"session_factory": test_session_factory})
 
     assert published == 1
+    mock_publisher.dispatch_multi_channel.assert_awaited_once()
     call_kwargs = mock_publisher.dispatch_multi_channel.await_args.kwargs
     assert call_kwargs["user_credentials"]["linkedin_access_token"] == "REAL_USER_LI_TOKEN"
     assert call_kwargs["user_credentials"]["linkedin_author_urn"] == "urn:li:person:owner123"
+
+
+@pytest.mark.asyncio
+async def test_near_future_schedule_stays_queued(client, test_session_factory):
+    scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=30)
+    response = await client.post("/api/v1/schedules", json={
+        "caption": "Scheduled for later",
+        "platforms": ["linkedin"],
+        "scheduled_at": scheduled_at.isoformat(),
+    })
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "scheduled"
+    assert datetime.fromisoformat(response.json()["scheduled_at"]) == scheduled_at
+    assert await check_and_publish_due_posts({"session_factory": test_session_factory}) == 0
+
+
+@pytest.mark.asyncio
+async def test_due_schedule_without_live_account_is_failed(client, test_session_factory, db_session):
+    repo = ScheduleRepository(db_session)
+    post = await repo.create(
+        user_id=None,
+        job_id=None,
+        image_url=None,
+        platforms=["linkedin"],
+        caption="Cannot publish without live credentials",
+        hashtags=None,
+        scheduled_at=datetime.now(timezone.utc) - timedelta(seconds=1),
+    )
+
+    with patch("app.services.publisher.get_social_publisher") as publisher:
+        assert await check_and_publish_due_posts({"session_factory": test_session_factory}) == 0
+    publisher.assert_not_called()
+
+    response = await client.get(f"/api/v1/schedules/{post.id}")
+    assert response.json()["status"] == "failed"
+    assert "Connect a live account" in response.json()["error_message"]
+    retry = await client.post(f"/api/v1/schedules/{post.id}/publish-now")
+    assert retry.status_code == 409

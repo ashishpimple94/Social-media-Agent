@@ -7,11 +7,13 @@ from typing import AsyncGenerator, Optional
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth import get_optional_current_user
+from app.api.auth import get_optional_current_user, security_optional
 from app.core.events import get_job_channel, get_schedule_channel
 from app.core.redis import get_redis_client
-from app.db.models import User
+from app.db.session import get_session
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +54,7 @@ async def _event_stream(
                 # Per-user and per-job filtering
                 ev_user = payload.get("user_id")
                 ev_job = payload.get("job_id")
-                if user_id and ev_user and ev_user != user_id:
+                if ev_user != user_id:
                     continue
                 if job_id and ev_job and ev_job != job_id:
                     continue
@@ -80,9 +82,15 @@ async def _event_stream(
 @router.get("/events", summary="Real-time SSE stream for job and schedule updates")
 async def stream_events(
     job_id: Optional[str] = Query(default=None),
-    current_user: Optional[User] = Depends(get_optional_current_user),
+    token: Optional[str] = Query(default=None),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_optional),
+    session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
+    if credentials is None and token:
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    current_user = await get_optional_current_user(credentials, session)
     user_id = str(current_user.id) if current_user else None
+    await session.close()
     return StreamingResponse(
         _event_stream(user_id=user_id, job_id=job_id),
         media_type="text/event-stream",

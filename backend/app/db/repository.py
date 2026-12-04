@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Job, User, ScheduledPost
@@ -166,6 +166,7 @@ class JobRepository:
         request: GenerationRequest,
         prompt_hash: str,
         user_id: Optional[UUID] = None,
+        brand_context: Optional[dict] = None,
     ) -> Job:
         """Create and persist a new generation job in queued status."""
         meta = {
@@ -180,6 +181,8 @@ class JobRepository:
             "brand_colors": getattr(request, "brand_colors", None) or [],
             "cta": getattr(request, "cta", None),
         }
+        if brand_context:
+            meta["brand_context"] = brand_context
         job = Job(
             user_id=user_id,
             status=JobStatus.QUEUED,
@@ -220,9 +223,7 @@ class JobRepository:
         job = await self.get(job_id)
         if job:
             from app.db.models import _parse_json_field
-            existing = _parse_json_field(job.campaign_metadata)
-            existing.update(campaign_metadata)
-            job.campaign_metadata = existing
+            job.campaign_metadata = {**_parse_json_field(job.campaign_metadata), **campaign_metadata}
             await self.session.commit()
 
     async def get(self, job_id: UUID) -> Optional[Job]:
@@ -357,9 +358,8 @@ class ScheduleRepository:
         count_stmt = select(func.count(ScheduledPost.id))
         stmt = select(ScheduledPost).order_by(ScheduledPost.scheduled_at.asc())
 
-        if user_id is not None:
-            count_stmt = count_stmt.where(ScheduledPost.user_id == user_id)
-            stmt = stmt.where(ScheduledPost.user_id == user_id)
+        count_stmt = count_stmt.where(ScheduledPost.user_id == user_id)
+        stmt = stmt.where(ScheduledPost.user_id == user_id)
 
         if status:
             count_stmt = count_stmt.where(ScheduledPost.status == status)
@@ -386,19 +386,22 @@ class ScheduleRepository:
         return list(result.scalars().all())
 
     async def mark_publishing(self, schedule_id: UUID) -> Optional[ScheduledPost]:
-        """Set post status to publishing."""
-        post = await self.get(schedule_id)
-        if not post:
-            return None
-        post.status = "publishing"
+        """Claim a scheduled post once across API and worker processes."""
+        result = await self.session.execute(
+            update(ScheduledPost)
+            .where(ScheduledPost.id == schedule_id, ScheduledPost.status == "scheduled")
+            .values(status="publishing")
+            .returning(ScheduledPost)
+        )
+        post = result.scalar_one_or_none()
         await self.session.commit()
-        await self.session.refresh(post)
         return post
 
     async def mark_published(
         self,
         schedule_id: UUID,
         platform_post_ids: dict[str, str],
+        error_message: Optional[str] = None,
     ) -> Optional[ScheduledPost]:
         """Mark post as published with platform response IDs."""
         post = await self.get(schedule_id)
@@ -407,6 +410,7 @@ class ScheduleRepository:
         post.status = "published"
         post.published_at = datetime.now(timezone.utc)
         post.platform_post_ids = platform_post_ids
+        post.error_message = error_message
         await self.session.commit()
         await self.session.refresh(post)
         return post
@@ -428,14 +432,17 @@ class ScheduleRepository:
 
     async def cancel(self, schedule_id: UUID, user_id: Optional[UUID] = None) -> bool:
         """Cancel a pending scheduled post."""
-        post = await self.get(schedule_id)
-        if not post:
-            return False
-        if user_id and post.user_id != user_id:
-            return False
-        if post.status != "scheduled":
-            return False
-        post.status = "cancelled"
+        result = await self.session.execute(
+            update(ScheduledPost)
+            .where(
+                ScheduledPost.id == schedule_id,
+                ScheduledPost.user_id == user_id,
+                ScheduledPost.status == "scheduled",
+            )
+            .values(status="cancelled")
+            .returning(ScheduledPost.id)
+        )
+        cancelled = result.scalar_one_or_none() is not None
         await self.session.commit()
-        return True
+        return cancelled
 

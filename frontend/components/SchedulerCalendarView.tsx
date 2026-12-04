@@ -60,8 +60,8 @@ export function SchedulerCalendarView() {
     finally { setJobsLoading(false); }
   }, []);
 
-  const fetchQueue = async () => {
-    setLoading(true);
+  const fetchQueue = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiListSchedules(filter === "all" ? undefined : filter);
       setPosts(res.items || []);
@@ -71,25 +71,21 @@ export function SchedulerCalendarView() {
     } catch (e) {
       console.error("Failed to load schedules", e);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  };
+  }, [filter]);
 
   useEffect(() => {
     fetchQueue();
     fetchRecentJobs();
-  }, [filter]);
+  }, [fetchQueue, fetchRecentJobs]);
 
-  // Live updates: re-fetch when a schedule_update event arrives
-  useRealtimeEvents({
-    onScheduleUpdate: () => {
-      fetchQueue();
-    },
-    onJobUpdate: (event) => {
-      // A job just finished — a new ScheduledPost may have been auto-created
-      if (event.status === "done") fetchQueue();
-    },
-  });
+  const refreshQueue = useCallback(() => { void fetchQueue(false); }, [fetchQueue]);
+  useRealtimeEvents({ onScheduleUpdate: refreshQueue });
+  useEffect(() => {
+    const timer = window.setInterval(refreshQueue, 10000);
+    return () => window.clearInterval(timer);
+  }, [refreshQueue]);
 
   const handlePublishNow = async (id: string) => {
     setActionLoadingId(id);
@@ -160,7 +156,7 @@ export function SchedulerCalendarView() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button
             type="button"
-            onClick={fetchQueue}
+            onClick={() => void fetchQueue()}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -589,6 +585,11 @@ export function SchedulerCalendarView() {
                   <p style={{ margin: "0 0 4px", fontSize: "0.88rem", fontWeight: 600, color: "#1e293b", lineHeight: 1.4 }}>
                     {post.caption}
                   </p>
+                  {post.error_message && (
+                    <p style={{ margin: "4px 0", fontSize: "0.8rem", color: "#b91c1c" }}>
+                      {post.error_message}
+                    </p>
+                  )}
 
                   {post.hashtags && (
                     <span style={{ fontSize: "0.76rem", color: "#0284c7", fontWeight: 500 }}>
