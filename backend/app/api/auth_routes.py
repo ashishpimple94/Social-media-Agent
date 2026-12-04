@@ -1,6 +1,7 @@
 import logging
 from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,7 +51,7 @@ async def signup(
             detail="An account with this email address already exists.",
         )
 
-    hashed_pw = get_password_hash(payload.password)
+    hashed_pw = await run_in_threadpool(get_password_hash, payload.password)
     try:
         user = await user_repo.create(email=payload.email, hashed_password=hashed_pw, full_name=payload.full_name)
     except IntegrityError:
@@ -58,7 +59,7 @@ async def signup(
         if await user_repo.get_by_email(payload.email):
             raise HTTPException(status_code=400, detail="An account with this email address already exists.") from None
         raise
-    logger.info(f"Successfully registered new user: {user.id} ({user.email})")
+    logger.info("Successfully registered new user: %s", user.id)
 
     access_token = create_access_token(
         subject=user.id,
@@ -85,7 +86,7 @@ async def login(
     user_repo = UserRepository(session)
     user = await user_repo.get_by_email(payload.email)
 
-    if not user or not verify_password(payload.password, user.hashed_password):
+    if not user or not await run_in_threadpool(verify_password, payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
@@ -102,7 +103,7 @@ async def login(
         subject=user.id,
         extra_claims={"email": user.email},
     )
-    logger.info(f"User logged in successfully: {user.id} ({user.email})")
+    logger.info("User logged in successfully: %s", user.id)
 
     return TokenResponse(
         access_token=access_token,
@@ -254,7 +255,7 @@ async def admin_create_user(
             detail="An account with this email address already exists.",
         )
 
-    hashed_pw = get_password_hash(payload.password)
+    hashed_pw = await run_in_threadpool(get_password_hash, payload.password)
     user = await user_repo.create(
         email=payload.email,
         hashed_password=hashed_pw,
