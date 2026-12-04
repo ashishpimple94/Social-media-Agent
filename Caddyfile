@@ -16,7 +16,7 @@ zorvyn.metrova.in {
     }
 
     # Known Frontend Landing Page Showcase Assets
-    @frontend_assets path /Hiring_AI_Engineer_in_Bengaluru_.png /images/Hiring_AI_Engineer_in_Bengaluru_.png /images/hiring_ai_engineer.png /images/hiring_ai_engineer.jpg /images/thanksgiving_thankyou_card.png /images/billboard_times_square.png /images/smart_scheduling_preview.png /images/diwali_diya_special.png /images/diwali_festival_special.png /images/zorvyn_badge.png /images/zorvyn_logo.png /images/festive_user_ref.jpg
+    @frontend_assets path /Hiring_AI_Engineer_in_Bengaluru_.png /images/Hiring_AI_Engineer_in_Bengaluru_.png /images/hiring_ai_engineer.png /images/hiring_ai_engineer.jpg /images/thanksgiving_thankyou_card.png /images/billboard_times_square.png /images/smart_scheduling_preview.png /images/diwali_diya_special.png /images/diwali_festival_special.png /images/zorvyn_badge.png /images/zorvyn_logo.png /images/festive_user_ref.jpg /images/tech_showcase_preview.png /images/meta_ad_showcase.png /images/lifestyle_cafe_shoot.png /images/thanksgiving_hero_card.png
     handle @frontend_assets {
         reverse_proxy frontend:3000
     }
