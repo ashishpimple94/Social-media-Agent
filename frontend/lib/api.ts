@@ -1,3 +1,5 @@
+import type { BrandKitData } from "./brandKitStorage";
+
 export type JobStatus = "queued" | "running" | "done" | "failed";
 
 export interface User {
@@ -11,6 +13,7 @@ export interface User {
   tokens_remaining?: number;
   is_active: boolean;
   created_at: string;
+  brand_profile?: BrandKitData | null;
 }
 
 export interface CreditBalance {
@@ -31,6 +34,19 @@ export interface SignupPayload {
   email: string;
   password: string;
   full_name?: string;
+}
+
+export async function apiSaveBrandProfile(brand: BrandKitData): Promise<User> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/auth/me/brand-profile`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(brand),
+  });
+  if (!response.ok) {
+    if (response.status === 422) throw new ApiError("Check the brand name, logo URL, and HEX colors.", 422);
+    throw new ApiError("Could not save your brand profile. Please try again.", response.status);
+  }
+  return response.json();
 }
 
 export interface LoginPayload {

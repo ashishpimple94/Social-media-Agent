@@ -71,6 +71,7 @@ class User(Base):
 
     brand_guide: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     product_faq: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    brand_profile: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -160,6 +161,7 @@ class User(Base):
             tokens_used=tokens_used,
             tokens_remaining=tokens_remaining,
             created_at=self.created_at,
+            brand_profile=_parse_json_field(self.brand_profile) or None,
         )
 
 

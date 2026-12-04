@@ -22,39 +22,15 @@ class UserRepository:
         role: str = "creator",
         tier: str = "small_business",
     ) -> User:
-        """Create and persist a new user entity.
-
-        Admin Decision Rule:
-        1. If this is the very first user in the database -> Super Admin.
-        2. Or if email matches designated admin addresses (admin@*, ashish*) -> Super Admin.
-        3. All other new signups are strictly regular users (role='creator', tier='small_business').
-           Each new user starts fresh with zero access to old data or admin controls.
-        """
+        """Create a user with the role and tier set by the trusted caller."""
         email_clean = email.strip().lower()
-
-        count_stmt = select(func.count(User.id))
-        user_count = (await self.session.execute(count_stmt)).scalar_one()
-
-        is_first_user = user_count == 0
-        is_designated_admin = (
-            email_clean == "admin@zorvyn.ai"
-            or email_clean.startswith("admin@")
-            or role == "admin"
-        )
-
-        if is_first_user or is_designated_admin:
-            effective_role = "admin"
-            effective_tier = "enterprise"
-        else:
-            effective_role = role or "creator"
-            effective_tier = tier or "enterprise"
 
         user = User(
             email=email_clean,
             hashed_password=hashed_password,
             full_name=full_name.strip() if full_name else None,
-            role=effective_role,
-            tier=effective_tier,
+            role=role,
+            tier=tier,
             tokens_total=2000,
             tokens_used=0,
             is_active=True,

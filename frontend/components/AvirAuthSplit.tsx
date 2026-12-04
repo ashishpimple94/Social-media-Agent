@@ -216,7 +216,6 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [agreedTerms, setAgreedTerms] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -258,8 +257,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
   const passwordStrength = useMemo(() => {
     if (!password) return { score: 0, label: "", color: "#E5E7EB" };
     let score = 0;
-    if (password.length >= 6) score += 1;
     if (password.length >= 10) score += 1;
+    if (password.length >= 14) score += 1;
     if (/[0-9]/.test(password)) score += 1;
     if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
@@ -279,16 +278,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
     }
 
     if (mode === "signup") {
-      if (password.length < 6) {
-        setErrorMessage("Password must be at least 6 characters.");
+      if (password.length < 10 || password.length > 128) {
+        setErrorMessage("Use a password between 10 and 128 characters.");
         return;
       }
       if (password !== confirmPassword) {
         setErrorMessage("Passwords do not match.");
-        return;
-      }
-      if (!agreedTerms) {
-        setErrorMessage("Please accept the Terms of Service to continue.");
         return;
       }
     }
@@ -304,8 +299,19 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
           full_name: fullName.trim() || undefined,
         });
       }
-      const redirectTarget = searchParams.get("redirect") || "/dashboard";
-      router.push(redirectTarget);
+      if (mode === "signup") {
+        router.replace("/onboarding");
+      } else {
+        const redirect = searchParams.get("redirect");
+        let destination = "/dashboard";
+        if (redirect?.startsWith("/")) {
+          try {
+            const url = new URL(redirect, window.location.origin);
+            if (url.origin === window.location.origin) destination = url.pathname + url.search + url.hash;
+          } catch {}
+        }
+        router.replace(destination);
+      }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -578,7 +584,7 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                 <input
                   type={showPassword ? "text" : "password"}
                   className="avir-auth-input"
-                  placeholder={mode === "login" ? "••••••••" : "At least 6 characters"}
+                  placeholder={mode === "login" ? "••••••••" : "At least 10 characters"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   required
                   value={password}
@@ -674,26 +680,13 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   </div>
                 </div>
 
-                <div style={{ marginBottom: "0.45rem" }}>
-                  <label style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: "0.7rem", color: "#6f5f54", cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      checked={agreedTerms}
-                      onChange={(e) => setAgreedTerms(e.target.checked)}
-                      style={{ marginTop: 2 }}
-                    />
-                    <span>
-                      I agree to the <strong>Terms of Service</strong> & <strong>Privacy Policy</strong>.
-                    </span>
-                  </label>
-                </div>
               </>
             )}
 
             <button
               type="submit"
               className="avir-auth-submit-btn"
-              disabled={busy || !email || !password || (mode === "signup" && (!confirmPassword || !agreedTerms))}
+              disabled={busy || !email || !password || (mode === "signup" && !confirmPassword)}
               style={{
                 width: "100%",
                 height: 36,
@@ -728,9 +721,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
           >
             {mode === "login" ? (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <button
-                  type="button"
-                  onClick={() => alert("Password reset instructions will be sent to your email.")}
+                <a
+                  href="mailto:hello@metrova.com"
                   style={{
                     background: "none",
                     border: "none",
@@ -741,8 +733,8 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                     textDecoration: "underline",
                   }}
                 >
-                  Forgot password?
-                </button>
+                  Get sign-in help
+                </a>
                 <span style={{ color: "#8c7a6e" }}>
                   New here?{" "}
                   <button

@@ -2,6 +2,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.security import get_password_hash, verify_password
+from app.db.repository import UserRepository
 
 
 def test_password_hash_and_verify():
@@ -33,7 +34,54 @@ async def test_signup_success(client: AsyncClient):
     assert data["user"]["email"] == "alice@example.com"
     assert data["user"]["full_name"] == "Alice Wonderland"
     assert data["user"]["is_active"] is True
+    assert data["user"]["role"] == "creator"
+    assert data["user"]["tier"] == "small_business"
     assert "id" in data["user"]
+
+
+@pytest.mark.asyncio
+async def test_public_signup_cannot_provision_admin(client: AsyncClient):
+    payload = {"email": "admin@example.com", "password": "secure-password-123"}
+    assert (await client.post("/api/v1/auth/signup", json={**payload, "role": "admin", "tier": "enterprise"})).status_code == 422
+    user = (await client.post("/api/v1/auth/signup", json=payload)).json()
+    assert user["user"]["role"] == "creator"
+    assert user["user"]["tier"] == "small_business"
+    headers = {"Authorization": f"Bearer {user['access_token']}"}
+    assert (await client.get("/api/v1/auth/users", headers=headers)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_existing_admin_can_provision_account(client: AsyncClient, db_session):
+    password = "secure-password-123"
+    await UserRepository(db_session).create(
+        email="operator@example.com", hashed_password=get_password_hash(password), role="admin", tier="enterprise",
+    )
+    login = await client.post("/api/v1/auth/login", json={"email": "operator@example.com", "password": password})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    response = await client.post("/api/v1/auth/users", headers=headers, json={
+        "email": "manager@example.com", "password": password, "role": "manager", "tier": "enterprise",
+    })
+    assert response.status_code == 201
+    assert response.json()["role"] == "manager"
+    assert response.json()["tier"] == "enterprise"
+
+
+@pytest.mark.asyncio
+async def test_brand_profile_is_persisted_for_only_the_signed_in_account(client: AsyncClient):
+    async def signup(email):
+        response = await client.post("/api/v1/auth/signup", json={"email": email, "password": "secure-password-123"})
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    owner = await signup("brand-owner@example.com")
+    other = await signup("different-brand@example.com")
+    profile = {"brandName": "Relay Systems", "industry": "Software", "targetAudience": "Engineering leaders"}
+    endpoint = "/api/v1/auth/me/brand-profile"
+    assert (await client.put(endpoint, headers=owner, json={**profile, "primaryColor": "incorrect"})).status_code == 422
+    saved = await client.put(endpoint, headers=owner, json=profile)
+    assert saved.status_code == 200
+    result = (await client.get("/api/v1/auth/me", headers=owner)).json()["brand_profile"]
+    assert {key: result[key] for key in profile} == profile
+    assert (await client.get("/api/v1/auth/me", headers=other)).json()["brand_profile"] is None
 
 
 @pytest.mark.asyncio

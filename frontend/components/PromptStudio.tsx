@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
-import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
+import { brandKitFromProfile } from "../lib/brandKitStorage";
 import { buildCategoryPrompts, buildMarketingPrompts, PROMPT_PLATFORMS } from "../lib/dashboardPrompts";
 import { BrandVisualBuilder, type BrandVisualSelection } from "./BrandVisualBuilder";
 import {
@@ -55,7 +55,7 @@ export function PromptStudio({
   const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
 
   // Brand Kit State
-  const [brandKit, setBrandKit] = useState<BrandKitData>(loadBrandKit());
+  const brandKit = brandKitFromProfile(user?.brand_profile);
 
   // Category & Subcategory Selection
   const [selectedCategory, setSelectedCategory] = useState<TopicCategory>(() => {
@@ -236,7 +236,7 @@ export function PromptStudio({
       hashtags: usesSuggestedPrompt ? undefined : selectedSubcategory.hashtags,
       social_format: isCustomSize ? (width === height ? "square" : width > height ? "landscape" : "portrait") : selectedPreset.formatKey,
       campaign_name: hiring ? `Hiring: ${hiring.role}` : brandVisual?.title ?? `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
-      brand_name: hiring?.company ?? brandKit.brandName,
+      brand_name: hiring?.company ?? (brandKit.brandName || "Your brand"),
       objective: selectedObjective,
       creative_style: selectedStyle,
       brand_colors: useBrandKit && useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
