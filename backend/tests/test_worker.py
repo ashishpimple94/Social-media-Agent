@@ -166,6 +166,30 @@ async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
 
 
 @pytest.mark.asyncio
+async def test_brand_billboard_preserves_custom_size_and_art_direction(client, worker_ctx):
+    response = await client.post("/api/v1/generations", json={
+        "prompt": "Flat billboard artwork for a travel mug. Build a text-free visual with no added lettering.",
+        "channels": ["facebook"],
+        "brand_name": "Trail Works",
+        "product_service": "insulated travel mug",
+        "brand_visual_format": "billboard",
+        "width": 896,
+        "height": 512,
+    })
+    assert response.status_code == 202
+    job_id = response.json()["id"]
+    await generate_image(worker_ctx, job_id)
+    draft = (await client.get(f"/api/v1/generations/{job_id}")).json()
+    assert draft["status"] == "done"
+    assert draft["request"]["brand_visual_format"] == "billboard"
+    assert draft["request"]["width"] == 896
+    assert draft["request"]["height"] == 512
+    assert "text-free" in draft["enhanced_prompt"]
+    assert "Times Square" not in draft["enhanced_prompt"]
+    assert draft["platform_captions"]["facebook"] == "From Trail Works: insulated travel mug"
+
+
+@pytest.mark.asyncio
 async def test_job_failure_path_stores_error(test_session_factory, worker_ctx):
     """Test failure path records error message and marks status failed without crashing."""
     failing_generator = MagicMock()

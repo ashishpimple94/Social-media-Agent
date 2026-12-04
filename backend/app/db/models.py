@@ -280,6 +280,7 @@ class Job(Base):
                 brand_colors=meta.get("brand_colors") or [],
                 cta=meta.get("cta"),
                 hiring=meta.get("hiring"),
+                brand_visual_format=meta.get("brand_visual_format"),
             ),
             enhanced_prompt=self.enhanced_prompt,
             channels=channels_list,

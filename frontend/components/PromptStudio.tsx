@@ -5,6 +5,7 @@ import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/prompt
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
 import { BrandKitData, loadBrandKit } from "../lib/brandKitStorage";
 import { buildCategoryPrompts, buildMarketingPrompts, PROMPT_PLATFORMS } from "../lib/dashboardPrompts";
+import { BrandVisualBuilder, type BrandVisualSelection } from "./BrandVisualBuilder";
 import {
   transformPromptClientSide,
   PromptTransformAction,
@@ -25,7 +26,6 @@ import {
   Layers,
   Activity,
   Image as ImageIcon,
-  Check,
   renderPlatformPresetIcon,
   renderCategoryIcon,
 } from "./Icons";
@@ -85,6 +85,11 @@ export function PromptStudio({
   );
   const [customWidth, setCustomWidth] = useState<number>(1024);
   const [customHeight, setCustomHeight] = useState<number>(1024);
+  const [customPlatform, setCustomPlatform] = useState("instagram");
+  const [useVisualPalette, setUseVisualPalette] = useState(true);
+  const [brandVisual, setBrandVisual] = useState<BrandVisualSelection>();
+  const isCustomSize = selectedPreset.id === "custom";
+  const invalidSize = isCustomSize && [customWidth, customHeight].some((size) => size < 256 || size > 1024 || size % 64 !== 0);
 
   // Style & Objective
   const [selectedStyle, setSelectedStyle] = useState<string>("Luxury Commercial");
@@ -129,6 +134,8 @@ export function PromptStudio({
 
   // Handle switching category
   const handleSelectCategory = (cat: TopicCategory) => {
+    setBrandVisual(undefined);
+    setUseVisualPalette(true);
     setTopicSearch("");
     setHiring(undefined);
     setUsesSuggestedPrompt(false);
@@ -143,6 +150,8 @@ export function PromptStudio({
 
   // Handle switching subcategory
   const handleSelectSubcategory = (sub: TopicSubcategory) => {
+    setBrandVisual(undefined);
+    setUseVisualPalette(true);
     setHiring(undefined);
     setUsesSuggestedPrompt(false);
     setSelectedSubcategory(sub);
@@ -154,6 +163,18 @@ export function PromptStudio({
     if (onApplyPromptToResult) onApplyPromptToResult(sub);
   };
 
+  const applyBrandVisual = (selection: BrandVisualSelection) => {
+    setHiring(undefined);
+    setUsesSuggestedPrompt(true);
+    setUseVisualPalette(selection.usePalette);
+    setBrandVisual(selection);
+    setPrompt(selection.prompt);
+    setNegativePrompt("");
+    setSelectedStyle(selection.style);
+    const preset = PLATFORM_PRESETS.find((item) => item.id === selection.presetId);
+    if (preset) setSelectedPreset(preset);
+  };
+
   // Prompt Transform Action Handler
   const handleTransformPrompt = async (action: PromptTransformAction) => {
     if (busy || transforming) return;
@@ -161,12 +182,12 @@ export function PromptStudio({
 
     try {
       if (action === "generate") {
-        setPrompt(selectedSubcategory.defaultPrompt);
+        setPrompt(brandVisual?.prompt ?? selectedSubcategory.defaultPrompt);
       } else {
         // Try backend AI enhancement if "improve" or "creative"
-        if (!hiring && (action === "improve" || action === "creative")) {
+        if (!hiring && !brandVisual && (action === "improve" || action === "creative")) {
           try {
-            const res = await enhancePromptApi(prompt, [selectedPreset.platform], {
+            const res = await enhancePromptApi(prompt, [isCustomSize ? customPlatform : selectedPreset.platform], {
               brand_name: brandKit.brandName,
               objective: selectedObjective,
               creative_style: selectedStyle,
@@ -193,7 +214,7 @@ export function PromptStudio({
   // Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim() || busy) return;
+    if (!prompt.trim() || busy || invalidSize) return;
 
     const width = selectedPreset.id === "custom" ? customWidth : selectedPreset.width;
     const height = selectedPreset.id === "custom" ? customHeight : selectedPreset.height;
@@ -210,17 +231,19 @@ export function PromptStudio({
       seed: parsedSeed !== undefined && !isNaN(parsedSeed) ? parsedSeed : undefined,
       num_images: numVariations,
       enhance_prompt: true,
-      channels: [selectedPreset.platform],
+      channels: [isCustomSize ? customPlatform : selectedPreset.platform],
       caption: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.engaging,
       hashtags: usesSuggestedPrompt ? undefined : selectedSubcategory.hashtags,
-      social_format: selectedPreset.formatKey,
-      campaign_name: hiring ? `Hiring: ${hiring.role}` : `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
+      social_format: isCustomSize ? (width === height ? "square" : width > height ? "landscape" : "portrait") : selectedPreset.formatKey,
+      campaign_name: hiring ? `Hiring: ${hiring.role}` : brandVisual?.title ?? `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
       brand_name: hiring?.company ?? brandKit.brandName,
       objective: selectedObjective,
       creative_style: selectedStyle,
-      brand_colors: useBrandKit ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
+      brand_colors: useBrandKit && useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
       cta: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.cta,
       hiring: hiring ? { ...hiring, use_brand_kit: useBrandKit } : undefined,
+      brand_visual_format: brandVisual?.format,
+      product_service: brandVisual?.subject,
     };
 
     await onSubmit(requestPayload);
@@ -228,6 +251,7 @@ export function PromptStudio({
 
   return (
     <form className="prompt-studio-form" onSubmit={handleSubmit} noValidate>
+      {!hiring && <BrandVisualBuilder brandKit={brandKit} onApply={applyBrandVisual} />}
       {hiring && (
         <section className="studio-card" aria-label="Hiring details">
           <h3 className="card-title">{hiring.role} · {hiring.company}</h3>
@@ -323,7 +347,14 @@ export function PromptStudio({
                 key={preset.id}
                 type="button"
                 className={`platform-preset-card ${isSelected ? "selected" : ""}`}
-                onClick={() => setSelectedPreset(preset)}
+                onClick={() => {
+                  if (preset.id === "custom" && ["instagram", "linkedin", "facebook"].includes(selectedPreset.platform)) {
+                    setCustomPlatform(selectedPreset.platform);
+                    setCustomWidth(selectedPreset.width);
+                    setCustomHeight(selectedPreset.height);
+                  }
+                  setSelectedPreset(preset);
+                }}
               >
                 <div className="preset-top-row">
                   <span className="preset-icon">{renderPlatformPresetIcon(preset.id, 20)}</span>
@@ -341,11 +372,12 @@ export function PromptStudio({
         {selectedPreset.id === "custom" && (
           <div className="custom-dims-row">
             <div className="custom-dim-field">
-              <label className="input-label-sm">Width (px):</label>
+              <label className="input-label-sm" htmlFor="studio-custom-width">Width (px)</label>
               <input
+                id="studio-custom-width"
                 type="number"
                 min="256"
-                max="1280"
+                max="1024"
                 step="64"
                 value={customWidth}
                 onChange={(e) => setCustomWidth(parseInt(e.target.value, 10) || 1024)}
@@ -353,17 +385,27 @@ export function PromptStudio({
               />
             </div>
             <div className="custom-dim-field">
-              <label className="input-label-sm">Height (px):</label>
+              <label className="input-label-sm" htmlFor="studio-custom-height">Height (px)</label>
               <input
+                id="studio-custom-height"
                 type="number"
                 min="256"
-                max="1280"
+                max="1024"
                 step="64"
                 value={customHeight}
                 onChange={(e) => setCustomHeight(parseInt(e.target.value, 10) || 1024)}
                 className="input-number"
               />
             </div>
+            <label className="custom-dim-field">
+              <span className="input-label-sm">Target platform</span>
+              <select className="form-input" value={customPlatform} onChange={(event) => setCustomPlatform(event.target.value)}>
+                <option value="instagram">Instagram</option>
+                <option value="linkedin">LinkedIn</option>
+                <option value="facebook">Facebook</option>
+              </select>
+            </label>
+            {invalidSize && <p role="alert" className="card-desc">Use a width and height from 256 to 1024 pixels, in multiples of 64.</p>}
           </div>
         )}
       </div>
@@ -574,7 +616,7 @@ export function PromptStudio({
             title="Anamorphic widescreen lighting with ARRI Alexa 65 cinematography"
           >
             <Eye size={13} color="#06b6d4" />
-            <span>Cinematic 8K</span>
+            <span>Cinematic</span>
           </button>
           <button
             type="button"
@@ -640,6 +682,7 @@ export function PromptStudio({
         {/* Editable Prompt Textarea */}
         <div className="textarea-container">
           <textarea
+            id="studio-image-prompt"
             className="prompt-textarea"
             rows={5}
             value={prompt}
@@ -739,7 +782,7 @@ export function PromptStudio({
         <button
           type="submit"
           className="btn-primary-generate"
-          disabled={busy || !prompt.trim() || tokensRemaining < 10}
+          disabled={busy || !prompt.trim() || invalidSize || tokensRemaining < 10}
         >
           {busy ? (
             <span className="btn-loading-flex">
@@ -751,19 +794,13 @@ export function PromptStudio({
               <Sparkles size={18} color="#ffffff" />
               <span>
                 {numVariations > 1
-                  ? `Generate ${numVariations} Variations (1-Click Strategy + 8K Visuals)`
-                  : "Generate Full Campaign (1-Click Strategy + 8K Visuals + Platform Copy)"}
+                  ? `Generate ${numVariations} variations`
+                  : "Generate draft"}
               </span>
             </span>
           )}
         </button>
 
-        <div className="guarantee-pills-row">
-          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> Commercial Quality Diffusion</span>
-          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> High-Fidelity Synthesis</span>
-          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> Multi-Tone Copywriting</span>
-          <span className="guarantee-pill"><Check size={11} style={{ color: "#10b981", marginRight: 4 }} /> 100% Brand Color Fidelity</span>
-        </div>
       </div>
     </form>
   );

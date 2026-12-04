@@ -127,7 +127,7 @@ export const PLATFORM_PRESETS: PlatformPreset[] = [
     platform: "pinterest",
     aspectRatio: "2:3",
     ratioLabel: "2:3 Standard Pin",
-    width: 682,
+    width: 704,
     height: 1024,
     formatKey: "pin",
     description: "Vertical canvas recommended by Pinterest for highest saves.",

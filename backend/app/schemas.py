@@ -225,6 +225,7 @@ class GenerationRequest(BaseModel):
     brand_colors: Optional[list[str]] = Field(default_factory=list, description="Primary & accent hex colors")
     cta: Optional[str] = Field(default=None, description="Primary Call to Action")
     hiring: Optional[HiringBrief] = None
+    brand_visual_format: Literal["catalog", "billboard", "billboard3d", "lifestyle"] | None = None
 
     @field_validator("width", "height")
     @classmethod

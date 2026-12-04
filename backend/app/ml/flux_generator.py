@@ -49,7 +49,7 @@ class FluxImageGenerator(ImageGenerator):
         height = max(512, min(1280, request.height))
 
         # Extract pure visual prompt without slash-command tags or metadata
-        visual_prompt = self._extract_clean_prompt(request.prompt)
+        visual_prompt = request.prompt.strip() if request.brand_visual_format else self._extract_clean_prompt(request.prompt)
 
         for i in range(request.num_images):
             seed = (base_seed + i * 37 + random.randint(1, 9999)) % 100000000
@@ -92,6 +92,8 @@ class FluxImageGenerator(ImageGenerator):
 
             # 4. Resilient Studio Brand Aesthetic Canvas (Zero-failure guarantee with 3D typography)
             if generated_img is None:
+                if request.brand_visual_format:
+                    raise RuntimeError("The image provider could not render this brand visual. Please try again.")
                 try:
                     generated_img = self._render_studio_editorial_card(visual_prompt, width, height, seed)
                 except Exception as canvas_err:
@@ -99,6 +101,9 @@ class FluxImageGenerator(ImageGenerator):
                     # Absolute emergency fallback
                     generated_img = Image.new("RGB", (width, height), (16, 12, 20))
 
+            requested_size = (request.width, request.height)
+            if generated_img.size != requested_size:
+                generated_img = ImageOps.fit(generated_img, requested_size, method=Image.Resampling.LANCZOS)
             images.append(generated_img)
 
         return images

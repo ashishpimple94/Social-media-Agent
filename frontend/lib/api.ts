@@ -88,6 +88,7 @@ export interface GenerationRequest {
   logo_url?: string | null;
   reference_image_url?: string | null;
   hiring?: HiringBrief | null;
+  brand_visual_format?: "catalog" | "billboard" | "billboard3d" | "lifestyle" | null;
 }
 
 export interface JobResponse {

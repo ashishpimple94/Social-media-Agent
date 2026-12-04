@@ -5031,6 +5031,35 @@ html {
   min-height: 42px;
 }
 
+.brand-visual-builder { display: grid; gap: 12px; }
+.brand-format-grid, .brand-visual-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.brand-format-grid .brand-format-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 10px;
+  text-align: left;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.brand-format-option small { color: #475569; }
+.brand-visual-subject { grid-column: 1 / -1; }
+.brand-visual-fields label { display: grid; gap: 4px; min-width: 0; font-size: .86rem; }
+.brand-visual-fields .form-input { margin: 0; width: 100%; min-height: 40px; }
+.brand-visual-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 15px; }
+.brand-visual-options label { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.brand-visual-builder .action-btn:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 480px) {
+  .brand-visual-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 .sub-chip-btn {
   display: inline-flex;
   align-items: center;
