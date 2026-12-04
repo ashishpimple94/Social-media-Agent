@@ -13,9 +13,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Zorvyn AI – Autonomous Social Media Agent",
+  title: "Zorvyn AI – Social media workspace for your brand",
   description:
-    "Zorvyn AI finds what’s trending in your niche, writes high-converting captions, generates studio visuals, and publishes across Instagram, Facebook, and LinkedIn.",
+    "Create brand-aware social posts, review drafts, and schedule approved content for connected LinkedIn, Instagram, and Facebook accounts.",
   icons: {
     icon: "/zorvyn-logo.svg",
     apple: "/zorvyn-logo.svg",
