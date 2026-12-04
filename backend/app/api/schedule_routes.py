@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_optional_current_user
+from app.core.events import publish_schedule_event
 from app.db.models import User
-from app.db.repository import JobRepository, ScheduleRepository
+from app.db.repository import ScheduleRepository
 from app.db.session import get_session
 from app.schemas import (
     CreateScheduleRequest,
@@ -44,12 +45,16 @@ async def create_scheduled_post(
     """Create and queue an automated social media post for Instagram, LinkedIn, and Facebook."""
     user_id = user.id if user else None
     resolved_image_url = req.image_url
+    repo = ScheduleRepository(session)
 
-    # If job_id is provided and image_url is missing, pull from Job entity
-    if req.job_id and not resolved_image_url:
-        job_repo = JobRepository(session)
-        job = await job_repo.get(req.job_id)
-        if job and job.user_id == user_id and job.image_urls:
+    if req.job_id:
+        job = await repo.lock_draft(req.job_id, user_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Completed draft not found")
+        existing = await repo.find_approved_draft(req.job_id, user_id)
+        if existing is not None:
+            return existing.to_response()
+        if not resolved_image_url and job.image_urls:
             resolved_image_url = job.image_urls[0]
 
     scheduled_dt = req.scheduled_at
@@ -61,7 +66,6 @@ async def create_scheduled_post(
         scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
     scheduled_dt = scheduled_dt.astimezone(timezone.utc)
 
-    repo = ScheduleRepository(session)
     post = await repo.create(
         user_id=user_id,
         job_id=req.job_id,
@@ -77,6 +81,14 @@ async def create_scheduled_post(
         if updated:
             return updated.to_response()
         await session.refresh(post)
+    else:
+        await publish_schedule_event(
+            schedule_id=str(post.id),
+            status=post.status,
+            job_id=str(post.job_id) if post.job_id else None,
+            user_id=str(post.user_id) if post.user_id else None,
+            scheduled_at=scheduled_dt.isoformat(),
+        )
 
     return post.to_response()
 

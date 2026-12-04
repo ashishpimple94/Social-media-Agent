@@ -115,8 +115,24 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
     assert result["knowledge_sources"] == ["Brand guide", "Product FAQ"]
     assert "eight hours" in result["caption"]
     schedules = (await client.get("/api/v1/schedules", headers=owner)).json()["items"]
-    assert schedules[0]["caption"] == result["caption"]
-    assert schedules[0]["hashtags"] == "#NightTrail"
+    assert schedules == []
+
+    approval = {
+        "job_id": job_id,
+        "caption": result["caption"],
+        "hashtags": result["hashtags"],
+        "platforms": ["linkedin"],
+        "scheduled_at": "2099-01-01T10:00:00Z",
+    }
+    assert (await client.post("/api/v1/schedules", headers=other, json=approval)).status_code == 404
+    approved = await client.post("/api/v1/schedules", headers=owner, json=approval)
+    assert approved.status_code == 201
+    assert approved.json()["caption"] == result["caption"]
+    assert approved.json()["hashtags"] == "#NightTrail"
+    repeat = await client.post("/api/v1/schedules", headers=owner, json={**approval, "caption": "Edited"})
+    assert repeat.json()["id"] == approved.json()["id"]
+    assert repeat.json()["caption"] == result["caption"]
+    assert (await client.get("/api/v1/schedules", headers=owner)).json()["total"] == 1
 
 
 @pytest.mark.asyncio
