@@ -9397,7 +9397,7 @@ html {
   margin-inline: auto;
   padding: clamp(14px, 2.4vw, 32px);
   display: grid;
-  gap: clamp(16px, 2.1vw, 28px);
+  gap: 0;
   min-width: 0;
   color: #0f172a;
 }
@@ -9453,7 +9453,7 @@ html {
 .overview-dashboard button:disabled { cursor: not-allowed; opacity: .58; }
 .overview-dashboard .dashboard-prompt-heading { margin: 0 0 12px; }
 .overview-dashboard .quick-actions-grid { margin-bottom: 0; }
-.overview-columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.overview-columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .overview-dashboard .studio-card { margin-bottom: 0; }
 .overview-panel { align-self: start; }
 .overview-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -12000,7 +12000,6 @@ body {
 .overview-widget-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 12px;
 }
 
 .overview-widget-card {
@@ -12095,7 +12094,6 @@ body {
 .overview-widget-stack {
   display: grid;
   align-items: start;
-  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -12105,6 +12103,11 @@ body {
 @media (min-width: 1100px) {
   .overview-widget-layout:has(.overview-widget-stack):has(#workspace-tools-title) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .overview-widget-layout > .overview-panel,
+  .overview-columns > .overview-panel {
+    align-self: stretch;
   }
 }
 
