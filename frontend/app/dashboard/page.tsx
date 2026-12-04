@@ -124,6 +124,7 @@ function DashboardContent() {
   const {
     history,
     loading: historyLoading,
+    error: historyError,
     refresh: refreshHistory,
   } = useHistory(user?.id);
 
@@ -340,6 +341,8 @@ function DashboardContent() {
               key={user.id}
               accountId={user.id}
               historyJobs={history}
+              historyLoading={historyLoading}
+              historyError={historyError}
               onUseSuggestedPrompt={handleUseSuggestedPrompt}
               onNavigateTab={navigateDashboard}
               onOpenDraft={handleOpenDraft}

@@ -1,8 +1,8 @@
 ﻿"use client";
 
-import { useState } from "react";
-import { Activity, ArrowRight, BookOpen, Calendar, Clock, LayoutTemplate, Plus, Star, Tag, Wand2 } from "./Icons";
-import type { JobResponse } from "../lib/api";
+import { useRef, useState } from "react";
+import { Activity, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, LayoutTemplate, Plus, Star, Tag, Wand2, X } from "./Icons";
+import type { JobResponse, JobStatus } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
 import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
@@ -13,6 +13,8 @@ import type { ActiveNavTab } from "./Sidebar";
 interface ExecutiveDashboardViewProps {
   accountId: string;
   historyJobs: JobResponse[];
+  historyLoading: boolean;
+  historyError: string | null;
   onNavigateTab: (tab: ActiveNavTab) => void;
   onUseSuggestedPrompt: (idea: DashboardPrompt) => void;
   onOpenDraft: (job: JobResponse) => void;
@@ -26,15 +28,27 @@ const WORKFLOWS = [
   { tab: "saved", title: "Saved visuals", description: "Return to visuals you’ve bookmarked.", icon: Star },
 ] as const;
 
+const DRAFT_STAGES = [
+  { status: "done", label: "Ready", icon: CheckCircle2 },
+  { status: "running", label: "Generating", icon: Activity },
+  { status: "queued", label: "Queued", icon: Clock },
+  { status: "failed", label: "Failed", icon: X },
+] as const;
+
 export function ExecutiveDashboardView({
   accountId,
   historyJobs,
+  historyLoading,
+  historyError,
   onNavigateTab,
   onUseSuggestedPrompt,
   onOpenDraft,
   generationBusy,
 }: ExecutiveDashboardViewProps) {
   const [status, setStatus] = useState("all");
+  const draftFilterRef = useRef<HTMLSelectElement>(null);
+  const draftCounts: Record<JobStatus, number> = { done: 0, running: 0, queued: 0, failed: 0 };
+  for (const job of historyJobs) draftCounts[job.status]++;
   const recent = historyJobs.filter((job) => status === "all" || job.status === status).slice(0, 6);
 
   return (
@@ -50,20 +64,44 @@ export function ExecutiveDashboardView({
         </div>
       </header>
 
+      <section className="overview-widget" aria-labelledby="draft-pipeline-title">
+        <h2 id="draft-pipeline-title" className="card-title">Recent draft pipeline</h2>
+        {historyLoading ? <p role="status">Loading draft counts…</p> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
+          <div className="overview-widget-grid">
+            {DRAFT_STAGES.map(({ status: stage, label, icon: Icon }) => (
+              <button
+                key={stage}
+                type="button"
+                data-stage={stage}
+                className="overview-widget-card"
+                aria-label={`Filter recent drafts: ${draftCounts[stage]} ${label.toLowerCase()}`}
+                aria-controls="recent-drafts"
+                aria-pressed={status === stage}
+                onClick={() => {
+                  setStatus(stage);
+                  draftFilterRef.current?.focus();
+                }}
+              >
+                <span className="overview-widget-icon"><Icon size={19} /></span>
+                <span><strong>{draftCounts[stage]}</strong><small>{label}</small></span>
+                <ArrowRight className="overview-widget-arrow" size={16} />
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
       <DashboardPromptIdeas onUsePrompt={onUseSuggestedPrompt} />
       <HiringCampaign accountId={accountId} onUsePrompt={onUseSuggestedPrompt} />
 
       <div className="overview-columns">
-        <section className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
+        <section id="recent-drafts" className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
           <header className="overview-section-heading">
             <h2 id="recent-drafts-title" className="card-title"><Activity size={18} /> Recent drafts</h2>
             <div className="overview-actions">
-              <select aria-label="Filter recent drafts by status" className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>
+              <select ref={draftFilterRef} aria-label="Filter recent drafts by status" className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>
                 <option value="all">All statuses</option>
-                <option value="done">Ready</option>
-                <option value="running">Generating</option>
-                <option value="queued">Queued</option>
-                <option value="failed">Failed</option>
+                {DRAFT_STAGES.map(({ status: stage, label }) => <option key={stage} value={stage}>{label}</option>)}
               </select>
               <button type="button" className="btn-outline-sm" onClick={() => onNavigateTab("history")}>View all</button>
             </div>
