@@ -9525,7 +9525,7 @@ html {
 }
 
 .navbar-activity-menu { display: grid; gap: 6px; max-width: min(300px, calc(100vw - 32px)); padding: 14px; }
-.navbar-activity-menu > button { text-align: left; border: 0; border-radius: 8px; padding: 10px; background: #f8fafc; cursor: pointer; }
+.navbar-activity-menu > button { min-height: 44px; text-align: left; border: 0; border-radius: 8px; padding: 10px; background: #f8fafc; color: #0f172a; font: inherit; cursor: pointer; }
 .navbar-activity-menu > button:hover { background: #e2e8f0; }
 .workspace-command-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .workspace-command-dialog::backdrop { background: transparent; }
@@ -10089,15 +10089,15 @@ html {
    ENTERPRISE USER PROFILE & INTERACTIVE DROPDOWN SYSTEM
    ===================================================================== */
 
-@keyframes profileDropdownOpen {
+@keyframes dashboardDropdownOpen {
   0% {
     opacity: 0;
-    transform: translateY(-10px) scale(0.96);
+    transform: translateY(-5px);
   }
 
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -10308,7 +10308,33 @@ html {
   box-shadow: 0 20px 48px rgba(120, 60, 20, 0.14), 0 4px 14px rgba(0, 0, 0, 0.05);
   z-index: 1000;
   overflow: hidden;
-  animation: profileDropdownOpen 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enterprise-navbar :is(.profile-dropdown-panel, .navbar-activity-menu),
+  .overview-widget-settings[open] > :is(fieldset, button) {
+    animation: dashboardDropdownOpen 160ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enterprise-navbar .user-chevron-icon { transition: none; }
+}
+
+.studio-main-viewport select:is(.form-input, .form-select) {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.studio-main-viewport select:is(.form-input, .form-select):enabled { cursor: pointer; }
+
+.studio-main-viewport select:is(.form-input, .form-select):focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 2px;
+}
+
+.studio-main-viewport select:is(.form-input, .form-select):open {
+  border-color: #c2410c;
 }
 
 /* Header inside Dropdown */
