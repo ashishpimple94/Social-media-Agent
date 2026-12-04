@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBrandKnowledge, BrandKnowledge } from "../lib/api";
+import { BookOpen, ShieldCheck } from "./Icons";
 
 const MAX_LENGTH = 20_000;
 const SOURCES = [
@@ -42,53 +43,67 @@ export function BrandKnowledgeEditor() {
   }
 
   return (
-    <form className="studio-card" onSubmit={save}>
-      <h3 className="card-title">Brand knowledge</h3>
-      <p className="card-desc">
-        Use Tone, Visual, and Hashtags fields in the brand guide. Add only public, approved facts to the FAQ since matching answers can appear in scheduled posts.
-      </p>
-      {SOURCES.map(({ key, label, hint }) => (
-        <div className="form-group" key={key} style={{ marginBottom: 16 }}>
-          <label htmlFor={key}>{label}</label>
-          <textarea
-            id={key}
-            className="form-input"
-            rows={5}
-            style={{ display: "block", width: "100%" }}
-            placeholder={hint}
-            value={sources[key]}
-            maxLength={MAX_LENGTH}
-            disabled={!loaded || saving}
-            onChange={(event) => setSources({ ...sources, [key]: event.target.value })}
-          />
-          <label>
-            Import {label.toLowerCase()} (.txt or .md)
-            <input
-              type="file"
-              accept=".txt,.md"
-              disabled={!loaded || saving}
-              onChange={async (event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (!file) return;
-                try {
-                  if (file.size > MAX_LENGTH * 4) throw new Error("Use a source under 20,000 characters.");
-                  const value = await file.text();
-                  if (value.length > MAX_LENGTH) throw new Error("Use a source under 20,000 characters.");
-                  setSources((current) => ({ ...current, [key]: value }));
-                  setMessage("File loaded. Save brand knowledge to use it in drafts.");
-                } catch (error) {
-                  setMessage(error instanceof Error ? error.message : "Could not read the file.");
-                }
-              }}
-            />
-          </label>
+    <form className="studio-card brand-knowledge" aria-labelledby="brand-knowledge-title" onSubmit={save}>
+      <header className="brand-knowledge-header">
+        <span className="brand-knowledge-icon" aria-hidden="true"><BookOpen size={20} /></span>
+        <div>
+          <h3 id="brand-knowledge-title" className="card-title">Brand knowledge</h3>
+          <p className="card-desc">Use Tone, Visual, and Hashtags fields in the brand guide.</p>
         </div>
-      ))}
-      <button type="submit" className="action-btn primary" disabled={!loaded || saving}>
-        {saving ? "Saving…" : "Save brand knowledge"}
-      </button>
-      {message && <p role="status" className="card-desc">{message}</p>}
+      </header>
+      <p className="brand-knowledge-note" id="brand-knowledge-faq-note">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <span>Add only public, approved facts to the FAQ. Matching answers can appear in scheduled posts.</span>
+      </p>
+      <div className="brand-knowledge-editors">
+        {SOURCES.map(({ key, label, hint }) => (
+          <div className="brand-knowledge-source" key={key}>
+            <div className="brand-knowledge-source-heading">
+              <label htmlFor={key}>{label}</label>
+              <span id={`${key}-count`}>{sources[key].length.toLocaleString("en-US")} / 20,000</span>
+            </div>
+            <textarea
+              id={key}
+              className="form-input"
+              rows={5}
+              aria-describedby={key === "product_faq" ? `${key}-count brand-knowledge-faq-note` : `${key}-count`}
+              placeholder={hint}
+              value={sources[key]}
+              maxLength={MAX_LENGTH}
+              disabled={!loaded || saving}
+              onChange={(event) => setSources({ ...sources, [key]: event.target.value })}
+            />
+            <label className="brand-knowledge-import">
+              Import {label.toLowerCase()} (.txt or .md)
+              <input
+                type="file"
+                accept=".txt,.md"
+                disabled={!loaded || saving}
+                onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (!file) return;
+                  try {
+                    if (file.size > MAX_LENGTH * 4) throw new Error("Use a source under 20,000 characters.");
+                    const value = await file.text();
+                    if (value.length > MAX_LENGTH) throw new Error("Use a source under 20,000 characters.");
+                    setSources((current) => ({ ...current, [key]: value }));
+                    setMessage("File loaded. Save brand knowledge to use it in drafts.");
+                  } catch (error) {
+                    setMessage(error instanceof Error ? error.message : "Could not read the file.");
+                  }
+                }}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+      <footer className="brand-knowledge-footer">
+        <p role="status">{message || (!loaded ? "Loading brand knowledge…" : "")}</p>
+        <button type="submit" className="action-btn primary" disabled={!loaded || saving}>
+          {saving ? "Saving…" : "Save brand knowledge"}
+        </button>
+      </footer>
     </form>
   );
 }
