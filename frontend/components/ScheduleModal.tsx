@@ -44,7 +44,6 @@ export function ScheduleModal({
 
   const [scheduledDateTime, setScheduledDateTime] = useState<string>(getDefaultDateTime());
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [publishImmediate, setPublishImmediate] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [socialStatus, setSocialStatus] = useState<ConnectedPlatformsResponse | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState<boolean>(false);
@@ -106,6 +105,7 @@ export function ScheduleModal({
 
   const handleScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const publishImmediate = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
     setIsSubmitting(true);
     setStatusMessage(null);
 
@@ -182,7 +182,6 @@ export function ScheduleModal({
           maxWidth: 620,
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
           border: "1px solid #e2e8f0",
-          overflow: "hidden",
           animation: "scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
         }}
         onClick={(e) => e.stopPropagation()}
@@ -225,6 +224,7 @@ export function ScheduleModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close scheduler"
             style={{
               background: "none",
               border: "none",
@@ -283,7 +283,7 @@ export function ScheduleModal({
                 <ShieldCheck size={14} /> Connect Accounts
               </button>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+            <div className="schedule-modal-platforms">
               {/* Instagram */}
               <button
                 type="button"
@@ -436,7 +436,7 @@ export function ScheduleModal({
           )}
 
           {/* 3. Media Preview & Caption Box */}
-          <div style={{ display: "grid", gridTemplateColumns: (selectedImage || resolvedImage) ? "90px 1fr" : "1fr", gap: 14, marginBottom: 18 }}>
+          <div className="schedule-modal-caption" data-has-image={Boolean(selectedImage || resolvedImage)}>
             <div>
               {/* Upload zone / preview */}
               <div
@@ -561,7 +561,7 @@ export function ScheduleModal({
               marginBottom: 20,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <div className="schedule-modal-timing">
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Zap size={16} color="#ea580c" />
                 <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
@@ -572,14 +572,13 @@ export function ScheduleModal({
                 <input
                   type="checkbox"
                   checked={useAutoSlot}
-                  disabled={publishImmediate}
                   onChange={(e) => setUseAutoSlot(e.target.checked)}
                 />
                 Auto-Slot (Optimal 10:00 AM / 6:30 PM)
               </label>
             </div>
 
-            {!useAutoSlot && !publishImmediate && (
+            {!useAutoSlot && (
               <div>
                 <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#64748b", marginBottom: 4 }}>
                   CHOOSE DATE & TIME
@@ -601,53 +600,12 @@ export function ScheduleModal({
             )}
           </div>
 
-          {/* Action Buttons */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <button
-              type="button"
-              onClick={() => {
-                setPublishImmediate(true);
-                handleScheduleSubmit({ preventDefault: () => {} } as any);
-              }}
-              disabled={isSubmitting}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "10px 16px",
-                borderRadius: 10,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#334155",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              <Send size={14} color="#ea580c" />
-              <span>Publish Instantly</span>
+          <div className="schedule-modal-actions">
+            <button type="submit" value="schedule" className="action-btn primary scheduler-primary" disabled={isSubmitting}>
+              <Sparkles size={16} /> {isSubmitting ? "Saving…" : "Schedule post"}
             </button>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "11px 22px",
-                borderRadius: 10,
-                border: "none",
-                background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-                color: "#ffffff",
-                fontSize: "0.88rem",
-                fontWeight: 700,
-                cursor: "pointer",
-                boxShadow: "0 4px 12px rgba(234, 88, 12, 0.3)",
-              }}
-            >
-              <Sparkles size={16} />
-              <span>{isSubmitting ? "Queuing Post..." : "Schedule Autopilot Post"}</span>
+            <button type="submit" value="publish" className="btn-outline-sm" disabled={isSubmitting}>
+              <Send size={15} /> Publish now
             </button>
           </div>
         </form>

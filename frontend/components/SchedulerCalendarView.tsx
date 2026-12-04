@@ -4,15 +4,12 @@ import React, { useEffect, useState, useCallback } from "react";
 import {
   Calendar,
   Clock,
-  Sparkles,
   Send,
   Trash2,
   CheckCircle2,
   RefreshCw,
   Zap,
-  Activity,
   Upload,
-  Plus,
   ChevronDown,
   ChevronUp,
   Images,
@@ -22,12 +19,9 @@ import {
   apiListSchedules,
   apiPublishScheduleNow,
   apiCancelSchedule,
-  apiSchedulePost,
-  apiGetConnectedPlatforms,
   listGenerations,
   ScheduledPost,
   JobResponse,
-  ConnectedPlatformsResponse,
 } from "../lib/api";
 import { ScheduleModal } from "./ScheduleModal";
 import { useRealtimeEvents } from "../hooks/useRealtimeEvents";
@@ -114,113 +108,37 @@ export function SchedulerCalendarView() {
 
   return (
     <div className="scheduler-calendar-view scheduler-responsive">
-      {/* Top Banner / Metrics */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#ffffff",
-                boxShadow: "0 4px 12px rgba(234, 88, 12, 0.3)",
-              }}
-            >
-              <Calendar size={22} />
-            </div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 800, color: "#0f172a", letterSpacing: "-0.5px" }}>
-                Autonomous Social Media Scheduler
-              </h1>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
-                Review and approve drafts in Creative Studio. Scheduled posts publish at the selected time.
-              </p>
-            </div>
+      <header className="scheduler-heading">
+        <div className="scheduler-heading-copy">
+          <span className="scheduler-heading-icon"><Calendar size={22} /></span>
+          <div>
+            <h1>Post scheduler</h1>
+            <p>Review upcoming posts and check publishing results.</p>
           </div>
         </div>
-
-        <div className="overview-actions">
-          <button
-            type="button"
-            onClick={() => void fetchQueue()}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "10px 14px",
-              borderRadius: 10,
-              border: "1px solid #e2e8f0",
-              background: "#ffffff",
-              color: "#475569",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            <RefreshCw size={14} />
-            <span>Refresh</span>
+        <div className="overview-actions scheduler-toolbar">
+          <button type="button" className="btn-outline-sm" onClick={() => void fetchQueue()} disabled={loading}>
+            <RefreshCw size={16} /> Refresh
           </button>
-
           <button
             type="button"
-            onClick={() => setShowHistoryPicker((v) => !v)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 18px",
-              borderRadius: 10,
-              border: `1.5px solid ${showHistoryPicker ? "#ea580c" : "#e2e8f0"}`,
-              background: showHistoryPicker ? "#fff7ed" : "#ffffff",
-              color: showHistoryPicker ? "#ea580c" : "#475569",
-              fontSize: "0.88rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.15s",
-            }}
+            className="btn-outline-sm"
+            onClick={() => setShowHistoryPicker((visible) => !visible)}
+            aria-expanded={showHistoryPicker}
+            aria-controls="scheduler-image-picker"
           >
-            <Images size={16} />
-            <span>My Generations</span>
+            <Images size={16} /> My Generations
             {showHistoryPicker ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
-
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 20px",
-              borderRadius: 10,
-              border: "none",
-              background: "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-              color: "#ffffff",
-              fontSize: "0.88rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(234, 88, 12, 0.35)",
-            }}
+            className="action-btn primary scheduler-primary"
+            onClick={() => { setSelectedJob(null); setIsModalOpen(true); }}
           >
-            <Upload size={16} />
-            <span>+ Upload & Post</span>
+            <Upload size={16} /> Upload &amp; post
           </button>
         </div>
-      </div>
+      </header>
 
       {/* KPI Cards Row */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16, marginBottom: 28 }}>
@@ -258,7 +176,7 @@ export function SchedulerCalendarView() {
 
       {/* ── MY GENERATIONS PICKER (always accessible) ──────────────── */}
       {showHistoryPicker && (
-        <div style={{
+        <div id="scheduler-image-picker" style={{
           marginBottom: 24,
           borderRadius: 16,
           border: "1.5px solid #fed7aa",
@@ -300,23 +218,12 @@ export function SchedulerCalendarView() {
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))", gap: 10 }}>
               {recentJobs.map((job) => (
-                <div
+                <button
                   key={job.id}
+                  type="button"
+                  className="scheduler-image-choice"
+                  aria-label={`Schedule ${job.campaign_name || "generated image"}`}
                   onClick={() => { setSelectedJob(job); setIsModalOpen(true); }}
-                  style={{
-                    borderRadius: 12, overflow: "hidden", cursor: "pointer",
-                    border: "2px solid #e2e8f0", background: "#0f172a",
-                    transition: "all 0.15s", position: "relative",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.borderColor = "#ea580c";
-                    (e.currentTarget as HTMLDivElement).style.transform = "translateY(-2px)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.borderColor = "#e2e8f0";
-                    (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)";
-                  }}
                 >
                   <img
                     src={job.image_urls[0]}
@@ -347,63 +254,23 @@ export function SchedulerCalendarView() {
                   }}>
                     + Post
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
         </div>
       )}
 
-      {/* Filter Tabs */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 18, borderBottom: "1px solid #e2e8f0", paddingBottom: 12 }}>
-        <button
-          type="button"
-          onClick={() => setFilter("all")}
-          style={{
-            padding: "6px 14px",
-            borderRadius: 8,
-            border: "none",
-            background: filter === "all" ? "#0f172a" : "transparent",
-            color: filter === "all" ? "#ffffff" : "#64748b",
-            fontSize: "0.82rem",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          All Posts ({total})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter("scheduled")}
-          style={{
-            padding: "6px 14px",
-            borderRadius: 8,
-            border: "none",
-            background: filter === "scheduled" ? "#ea580c" : "transparent",
-            color: filter === "scheduled" ? "#ffffff" : "#64748b",
-            fontSize: "0.82rem",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          Upcoming Queue ({scheduledCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter("published")}
-          style={{
-            padding: "6px 14px",
-            borderRadius: 8,
-            border: "none",
-            background: filter === "published" ? "#16a34a" : "transparent",
-            color: filter === "published" ? "#ffffff" : "#64748b",
-            fontSize: "0.82rem",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          Published History ({publishedCount})
-        </button>
+      <div className="scheduler-filters" role="group" aria-label="Filter scheduled posts">
+        {([
+          ["all", "All posts", total],
+          ["scheduled", "Upcoming", scheduledCount],
+          ["published", "Published", publishedCount],
+        ] as const).map(([id, label, count]) => (
+          <button key={id} type="button" className="btn-outline-sm" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            {label} <span className="scheduler-filter-count">{count}</span>
+          </button>
+        ))}
       </div>
 
       {/* Posts Queue List */}
@@ -479,7 +346,6 @@ export function SchedulerCalendarView() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {posts.map((post) => {
-            const isDueOrPast = new Date(post.scheduled_at) <= new Date();
             const isScheduled = post.status === "scheduled";
             const isPublished = post.status === "published";
 
@@ -635,6 +501,7 @@ export function SchedulerCalendarView() {
                           color: "#ef4444",
                           cursor: "pointer",
                         }}
+                        aria-label="Cancel post"
                         title="Cancel post"
                       >
                         <Trash2 size={14} />
