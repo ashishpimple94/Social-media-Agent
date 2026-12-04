@@ -15,7 +15,7 @@ import {
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 
 interface LiveActivityFeedProps {
-  onNavigateTab?: (tab: string) => void;
+  onNavigateTab?: (tab: "schedule" | "create") => void;
 }
 
 interface FeedItem {
@@ -63,13 +63,20 @@ function PlatformIcons({ platforms }: { platforms?: string[] }) {
 export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(true);
+  const [metricsUnavailable, setMetricsUnavailable] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const feedRef = useRef<FeedItem[]>([]);
+  const refreshingRef = useRef(false);
 
   const refreshMetrics = useCallback(async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
     try {
       const m = await apiGetDashboardMetrics();
       setMetrics(m);
+      setMetricsUnavailable(false);
       // Seed the feed from recent jobs on first load
       const seedItems: FeedItem[] = [
         ...m.recent_jobs.map((j) => ({
@@ -95,8 +102,10 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
       feedRef.current = seedItems;
       setFeed(seedItems);
     } catch {
-      // Silently ignore metrics errors
+      setMetricsUnavailable(true);
     } finally {
+      refreshingRef.current = false;
+      setRefreshing(false);
       setMetricsLoading(false);
     }
   }, []);
@@ -128,7 +137,7 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
   }, [refreshMetrics]);
 
   const handleScheduleUpdate = useCallback((event: RealtimeEvent) => {
-    if (event.status === "published") refreshMetrics();
+    if (["scheduled", "published", "failed", "cancelled"].includes(event.status ?? "")) refreshMetrics();
     const item: FeedItem = {
       id: `sched-${event.schedule_id}`,
       time: new Date(),
@@ -190,7 +199,7 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
     : [];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
+    <section className="overview-live" aria-label="Workspace activity">
       {/* Live status badge */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span
@@ -216,11 +225,14 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
               animation: connected && isRealtime ? "pulse 1.5s infinite" : "none",
             }}
           />
-          {connected && isRealtime ? "LIVE · Real-time updates active" : "Live updates connecting…"}
+          {connected && isRealtime ? "Live updates" : "Periodic refresh"}
         </span>
         <button
+          type="button"
           onClick={refreshMetrics}
           title="Refresh metrics"
+          aria-label="Refresh metrics"
+          disabled={refreshing}
           style={{
             background: "none",
             border: "none",
@@ -235,12 +247,13 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
           <RefreshCw size={13} />
         </button>
       </div>
+      {metricsUnavailable && <p role="status" className="card-desc">Activity metrics unavailable. Use Refresh metrics to retry.</p>}
 
       {/* Live KPI row */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
           gap: 12,
         }}
       >
@@ -441,6 +454,6 @@ export function LiveActivityFeed({ onNavigateTab }: LiveActivityFeedProps) {
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

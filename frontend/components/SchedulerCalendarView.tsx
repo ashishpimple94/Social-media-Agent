@@ -113,7 +113,7 @@ export function SchedulerCalendarView() {
   };
 
   return (
-    <div className="scheduler-calendar-view" style={{ padding: "24px 32px", maxWidth: 1200, margin: "0 auto" }}>
+    <div className="scheduler-calendar-view scheduler-responsive">
       {/* Top Banner / Metrics */}
       <div
         style={{
@@ -153,7 +153,7 @@ export function SchedulerCalendarView() {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="overview-actions">
           <button
             type="button"
             onClick={() => void fetchQueue()}
@@ -223,7 +223,7 @@ export function SchedulerCalendarView() {
       </div>
 
       {/* KPI Cards Row */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginBottom: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16, marginBottom: 28 }}>
         <div style={{ background: "#ffffff", padding: 18, borderRadius: 14, border: "1px solid #e2e8f0", boxShadow: "0 2px 6px rgba(0,0,0,0.02)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#ea580c", marginBottom: 6 }}>
             <Clock size={16} />
@@ -298,7 +298,7 @@ export function SchedulerCalendarView() {
               No generated images found. Go to <strong>Create Visual</strong> tab to generate your first image.
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))", gap: 10 }}>
               {recentJobs.map((job) => (
                 <div
                   key={job.id}
@@ -486,13 +486,13 @@ export function SchedulerCalendarView() {
             return (
               <div
                 key={post.id}
+                className="scheduler-post-row"
                 style={{
                   background: "#ffffff",
                   borderRadius: 14,
                   border: "1px solid #e2e8f0",
                   padding: 16,
                   display: "grid",
-                  gridTemplateColumns: "100px 1fr auto",
                   gap: 16,
                   alignItems: "center",
                   boxShadow: "0 1px 4px rgba(0,0,0,0.03)",
@@ -500,9 +500,8 @@ export function SchedulerCalendarView() {
               >
                 {/* Thumbnail */}
                 <div
+                  className="scheduler-post-thumbnail"
                   style={{
-                    width: 100,
-                    height: 90,
                     borderRadius: 10,
                     background: "#0f172a",
                     overflow: "hidden",
@@ -599,7 +598,7 @@ export function SchedulerCalendarView() {
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="scheduler-post-actions overview-actions">
                   {isScheduled && (
                     <>
                       <button
