@@ -194,6 +194,7 @@ class SocialMediaPublisher:
         return {
             "success": True,
             "post_id": simulated_id,
+            "simulated": True,
             "platform": "linkedin",
             "url": f"https://www.linkedin.com/feed/update/{simulated_id}",
         }
@@ -247,6 +248,7 @@ class SocialMediaPublisher:
         return {
             "success": True,
             "post_id": simulated_id,
+            "simulated": True,
             "platform": "instagram",
             "url": f"https://www.instagram.com/p/{simulated_id}/",
         }
@@ -294,6 +296,7 @@ class SocialMediaPublisher:
         return {
             "success": True,
             "post_id": simulated_id,
+            "simulated": True,
             "platform": "facebook",
             "url": f"https://www.facebook.com/{simulated_id}",
         }
@@ -343,7 +346,7 @@ class SocialMediaPublisher:
     ) -> dict[str, Any]:
         """Broadcast post across selected channels in parallel using optional user credentials."""
         user_creds = user_credentials or {}
-        normalized = [p.lower().strip() for p in platforms if p and p.strip()]
+        normalized = list(dict.fromkeys(p.lower().strip() for p in platforms if p and p.strip()))
         target_platforms = normalized or ["linkedin", "instagram", "facebook"]
 
         tasks = []

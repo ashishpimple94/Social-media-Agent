@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 from pathlib import Path
 
-from app.api.auth import get_optional_current_user, is_admin_user, require_admin
+from app.api.auth import get_current_user, get_optional_current_user, is_admin_user, require_admin
 from app.core.arq_pool import get_arq
 from app.core.config import Settings, get_settings
 from app.core.redis import get_redis
@@ -19,9 +19,10 @@ from app.db.repository import JobRepository, UserRepository
 from app.db.session import get_session
 from app.schemas import BrandProfileResponse, BrandScanRequest, GenerationRequest, JobListResponse, JobResponse
 from app.services.brand_scanner import brand_scanner_service
+from app.services.brand_knowledge import MAX_SOURCE_LENGTH, retrieve_brand_context
 from app.services.cache import GenerationCache
 from app.services.job_service import JobService
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.services.rate_limiter import rate_limit_dependency
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,29 @@ class EnhancePromptResponse(BaseModel):
     platform_captions: Optional[dict[str, str]] = None
     platform_hashtags: Optional[dict[str, str]] = None
     content_variations: Optional[list[dict]] = None
+    knowledge_sources: list[str] = Field(default_factory=list)
+
+
+class BrandKnowledgeDocument(BaseModel):
+    brand_guide: str = Field(default="", max_length=MAX_SOURCE_LENGTH)
+    product_faq: str = Field(default="", max_length=MAX_SOURCE_LENGTH)
+
+
+@router.get("/brand/knowledge", response_model=BrandKnowledgeDocument)
+async def read_brand_knowledge(user: User = Depends(get_current_user)) -> BrandKnowledgeDocument:
+    return BrandKnowledgeDocument(brand_guide=user.brand_guide or "", product_faq=user.product_faq or "")
+
+
+@router.put("/brand/knowledge", response_model=BrandKnowledgeDocument)
+async def save_brand_knowledge(
+    request: BrandKnowledgeDocument,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> BrandKnowledgeDocument:
+    user.brand_guide = request.brand_guide.strip() or None
+    user.product_faq = request.product_faq.strip() or None
+    await session.commit()
+    return BrandKnowledgeDocument(brand_guide=user.brand_guide or "", product_faq=user.product_faq or "")
 
 
 async def get_job_service(
@@ -124,10 +148,11 @@ async def create_generation(
 async def get_generation(
     job_id: UUID,
     service: JobService = Depends(get_job_service),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> JobResponse:
     """Retrieve details and status for a specific generation job."""
     job = await service.get(job_id)
-    if not job:
+    if not job or (job.user_id is not None and job.user_id != (current_user.id if current_user else None)):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Generation job {job_id} not found.",
@@ -177,10 +202,12 @@ async def list_generations(
 )
 async def enhance_prompt_endpoint(
     req: EnhancePromptRequest,
+    user: Optional[User] = Depends(get_optional_current_user),
 ) -> EnhancePromptResponse:
     """Transform brief or slash command into high-end commercial 8k diffusion prompt with LangGraph fine-tuning."""
     from app.services.langgraph_prompt_engine import run_langgraph_prompt_pipeline
 
+    knowledge = retrieve_brand_context(user, f"{req.prompt} {req.product_service or ''}")
     try:
         graph_res = await run_langgraph_prompt_pipeline(
             prompt=req.prompt,
@@ -197,6 +224,7 @@ async def enhance_prompt_endpoint(
             language=req.language or "en",
             cta=req.cta,
             creative_strategy=req.creative_strategy,
+            brand_knowledge=knowledge,
         )
         return EnhancePromptResponse(
             original_prompt=req.prompt,
@@ -218,8 +246,12 @@ async def enhance_prompt_endpoint(
             platform_captions=graph_res.get("platform_captions"),
             platform_hashtags=graph_res.get("platform_hashtags"),
             content_variations=graph_res.get("content_variations"),
+            knowledge_sources=knowledge["sources"] if knowledge else [],
         )
     except Exception as e:
+        if knowledge:
+            logger.exception("Brand-grounded draft failed")
+            raise HTTPException(status_code=503, detail="Brand-grounded drafting failed. Please try again.") from e
         logger.warning(f"LangGraph execution encountered an error, falling back to legacy enhancer: {e}")
         from app.services.prompt_enhancer import get_prompt_enhancer
         enhancer = get_prompt_enhancer()

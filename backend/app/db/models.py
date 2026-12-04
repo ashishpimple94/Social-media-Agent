@@ -69,6 +69,9 @@ class User(Base):
 
     __tablename__ = "users"
 
+    brand_guide: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    product_faq: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
@@ -291,6 +294,7 @@ class Job(Base):
             cta=meta.get("cta"),
             recommended_time=meta.get("recommended_time"),
             platform_captions=meta.get("platform_captions") or {},
+            knowledge_sources=meta.get("knowledge_sources") or [],
             platform_hashtags=meta.get("platform_hashtags") or {},
             content_variations=meta.get("content_variations") or [],
             created_at=self.created_at,
@@ -377,7 +381,11 @@ class ScheduledPost(Base):
             platforms=platform_list,
             caption=self.caption,
             hashtags=self.hashtags,
-            scheduled_at=self.scheduled_at,
+            scheduled_at=(
+                self.scheduled_at
+                if self.scheduled_at.tzinfo
+                else self.scheduled_at.replace(tzinfo=timezone.utc)
+            ),
             status=status_enum,
             published_at=self.published_at,
             platform_post_ids=post_ids,

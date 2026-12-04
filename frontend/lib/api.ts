@@ -106,6 +106,7 @@ export interface JobResponse {
   cta?: string | null;
   recommended_time?: string | null;
   platform_captions?: Record<string, string>;
+  knowledge_sources?: string[];
   platform_hashtags?: Record<string, string>;
   content_variations?: ContentVariation[];
 }
@@ -390,8 +391,29 @@ export interface EnhancePromptResult {
   cta?: string;
   recommended_time?: string;
   platform_captions?: Record<string, string>;
+  knowledge_sources?: string[];
   platform_hashtags?: Record<string, string>;
   content_variations?: ContentVariation[];
+}
+
+export interface BrandKnowledge {
+  brand_guide: string;
+  product_faq: string;
+}
+
+export async function apiBrandKnowledge(sources?: BrandKnowledge): Promise<BrandKnowledge> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/brand/knowledge`, {
+    method: sources ? "PUT" : "GET",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: sources ? JSON.stringify(sources) : undefined,
+  });
+  if (!response.ok) {
+    const message = response.status === 401 || response.status === 403
+      ? "Sign in to manage brand knowledge."
+      : "Brand knowledge could not be loaded or saved.";
+    throw new ApiError(message, response.status);
+  }
+  return response.json();
 }
 
 export async function enhancePromptApi(

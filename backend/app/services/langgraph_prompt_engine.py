@@ -13,6 +13,7 @@ import logging
 import re
 from typing import Any, Optional, TypedDict
 from langgraph.graph import StateGraph, END
+from app.services.brand_knowledge import BrandContext
 from app.services.guardrails import get_guardrails, STANDARD_NEGATIVE_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class PromptGraphState(TypedDict):
     brand_tone: Optional[str]
     creative_style: Optional[str]
     brand_colors: list[str]
+    brand_knowledge: BrandContext | None
     channels: list[str]
     language: str
     category: str
@@ -238,6 +240,11 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
     else:
         final_cta = user_cta if user_cta else default_cta
 
+    if state.get("brand_knowledge"):
+        final_cta = user_cta or "Learn more."
+        headline = state.get("extracted_headline", "")
+        subtext = state.get("extracted_subtext", "")
+
     final_strategy = user_strategy if user_strategy else strategy
 
     return {
@@ -288,7 +295,7 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
     # If the user prompt is already rich and descriptive (>35 chars), preserve their exact creative brief
     has_rich_user_prompt = len(clean_user) > 35 and not clean_user.lower().startswith("we're hiring a senior")
 
-    if has_rich_user_prompt:
+    if has_rich_user_prompt or state.get("brand_knowledge"):
         components.append(clean_user)
         if "8k" not in clean_user.lower() and "photography" not in clean_user.lower():
             components.append("Phase One IQ4 150MP commercial advertising photography, cinematic lighting, razor-sharp detail, no people, zero watermark")
@@ -354,6 +361,10 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
             "Hasselblad H6D-100c medium format, 8k resolution, razor-sharp textures, prestigious agency art direction, no people"
         )
 
+    knowledge = state.get("brand_knowledge")
+    if knowledge and knowledge["visual"]:
+        components.append(f"Brand art direction: {knowledge['visual']}")
+
     # Append typography directive if present
     if typo_dir:
         components.append(typo_dir)
@@ -369,6 +380,33 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
 
 def social_copywriter_node(state: PromptGraphState) -> dict[str, Any]:
     """Generate platform-native captions, curated hashtags, and 3 diverse content variations."""
+    knowledge = state.get("brand_knowledge")
+    if knowledge:
+        brand = state.get("brand_name") or ""
+        subject = state.get("product_service") or brand
+        cta = state.get("cta") or "Learn more."
+        tone = knowledge["tone"].casefold()
+        heading = f"A quick update from {brand}" if brand and "friendly" in tone else subject
+        facts = knowledge["facts"]
+        channels = state["channels"]
+        captions = {
+            channel: "\n\n".join(filter(None, [
+                "" if "concise" in tone else heading,
+                " ".join(facts[:1] if channel == "twitter" else facts),
+                cta,
+            ]))
+            for channel in channels
+        }
+        brand_tag = re.sub(r"[^\w]", "", brand)
+        tags = " ".join(knowledge["tags"] or ([f"#{brand_tag}"] if brand_tag else []))
+        caption = captions[channels[0]]
+        return {
+            "social_caption": caption,
+            "hashtags": tags,
+            "platform_captions": captions,
+            "platform_hashtags": dict.fromkeys(channels, tags),
+            "content_variations": [{"angle": "Brand update", "headline": heading, "caption": caption, "cta": ""}],
+        }
     category = state.get("category", "Commercial Brand")
     brand = state.get("brand_name") or "Zorvyn AI"
     product = state.get("product_service") or "Autonomous Creative Agent"
@@ -746,6 +784,7 @@ async def run_langgraph_prompt_pipeline(
     language: str = "en",
     cta: Optional[str] = None,
     creative_strategy: Optional[str] = None,
+    brand_knowledge: BrandContext | None = None,
 ) -> dict[str, Any]:
     """Execute end-to-end LangGraph multi-agent social media campaign synthesis."""
     graph = get_prompt_graph()
@@ -757,9 +796,10 @@ async def run_langgraph_prompt_pipeline(
         "objective": objective,
         "target_audience": target_audience,
         "industry": industry,
-        "brand_tone": brand_tone,
+        "brand_tone": (brand_knowledge["tone"] if brand_knowledge else "") or brand_tone,
         "creative_style": creative_style,
         "brand_colors": brand_colors or [],
+        "brand_knowledge": brand_knowledge,
         "channels": channels or ["instagram", "linkedin", "facebook", "twitter"],
         "language": language,
         "category": "",

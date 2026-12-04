@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { BrandKitData, loadBrandKit, saveBrandKit } from "../lib/brandKitStorage";
 import { LogoUploadSection } from "./LogoUploadSection";
+import { BrandKnowledgeEditor } from "./BrandKnowledgeEditor";
 
 interface BrandKitViewProps {
   onApplyToStudio: () => void;
@@ -241,6 +242,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
           </div>
         </div>
       </form>
+      <BrandKnowledgeEditor />
     </div>
   );
 }

@@ -378,6 +378,9 @@ export function ResultPanel({
       {/* 4. Done State: Interactive Multi-Platform Live Preview Mockups */}
       {job && job.status === "done" && primaryImage && (
         <div className="social-workspace-results">
+          {!!job.knowledge_sources?.length && (
+            <p className="card-desc">Draft sources · {job.knowledge_sources.join(" · ")}</p>
+          )}
           {/* Top Interactive Hero Action Bar: Re-roll + Aspect Ratio + Watermark */}
           <div className="studio-hero-action-bar">
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

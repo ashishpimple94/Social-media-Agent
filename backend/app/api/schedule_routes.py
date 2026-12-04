@@ -1,5 +1,3 @@
-import logging
-import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 from uuid import UUID
@@ -15,11 +13,8 @@ from app.schemas import (
     CreateScheduleRequest,
     ScheduleListResponse,
     ScheduledPostResponse,
-    ScheduleStatus,
 )
-from app.services.publisher import extract_user_social_credentials, get_social_publisher
-
-logger = logging.getLogger(__name__)
+from app.services.scheduled_publishing import publish_scheduled_post
 
 router = APIRouter(prefix="/schedules", tags=["Automated Post Scheduling"])
 
@@ -40,46 +35,6 @@ def get_optimal_peak_time(base_time: Optional[datetime] = None) -> datetime:
         return (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
 
 
-async def _execute_immediate_publish(
-    repo: ScheduleRepository,
-    post: object,
-    user: Optional[User],
-) -> ScheduledPostResponse:
-    """Publish a ScheduledPost immediately and record platform IDs or errors."""
-    await repo.mark_publishing(post.id)
-    publisher = get_social_publisher()
-    user_creds = extract_user_social_credentials(user)
-
-    outcome = await publisher.dispatch_multi_channel(
-        platforms=post.platforms,
-        caption=post.caption,
-        image_url=post.image_url,
-        hashtags=post.hashtags,
-        user_credentials=user_creds,
-    )
-    post_ids = {
-        k: v.get("post_id", "")
-        for k, v in outcome.items()
-        if isinstance(v, dict) and v.get("success")
-    }
-    errors = {
-        k: v.get("error", "Unknown publish error")
-        for k, v in outcome.items()
-        if isinstance(v, dict) and not v.get("success")
-    }
-    if not post_ids and errors:
-        err_summary = "; ".join(f"{k}: {msg}" for k, msg in errors.items())
-        failed = await repo.mark_failed(post.id, error_message=err_summary)
-        if failed:
-            return failed.to_response()
-        raise HTTPException(status_code=502, detail=err_summary)
-
-    updated = await repo.mark_published(post.id, platform_post_ids=post_ids)
-    if not updated:
-        raise HTTPException(status_code=500, detail="Failed to record publication status")
-    return updated.to_response()
-
-
 @router.post("", response_model=ScheduledPostResponse, status_code=status.HTTP_201_CREATED)
 async def create_scheduled_post(
     req: CreateScheduleRequest,
@@ -94,7 +49,7 @@ async def create_scheduled_post(
     if req.job_id and not resolved_image_url:
         job_repo = JobRepository(session)
         job = await job_repo.get(req.job_id)
-        if job and job.image_urls:
+        if job and job.user_id == user_id and job.image_urls:
             resolved_image_url = job.image_urls[0]
 
     scheduled_dt = req.scheduled_at
@@ -104,6 +59,7 @@ async def create_scheduled_post(
     # Ensure scheduled time has timezone
     if scheduled_dt.tzinfo is None:
         scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
+    scheduled_dt = scheduled_dt.astimezone(timezone.utc)
 
     repo = ScheduleRepository(session)
     post = await repo.create(
@@ -116,11 +72,11 @@ async def create_scheduled_post(
         scheduled_at=scheduled_dt,
     )
 
-    # If scheduled_at is right now (within 60s), execute publish immediately
-    now = datetime.now(timezone.utc)
-    if scheduled_dt <= now + timedelta(seconds=60):
-        logger.info(f"Scheduled post {post.id} scheduled for immediate dispatch.")
-        return await _execute_immediate_publish(repo, post, user)
+    if scheduled_dt <= datetime.now(timezone.utc):
+        updated = await publish_scheduled_post(repo, post.id)
+        if updated:
+            return updated.to_response()
+        await session.refresh(post)
 
     return post.to_response()
 
@@ -166,7 +122,7 @@ async def get_scheduled_post(
     post = await repo.get(schedule_id)
     if not post:
         raise HTTPException(status_code=404, detail="Scheduled post not found")
-    if user and post.user_id and post.user_id != user.id:
+    if post.user_id != (user.id if user else None):
         raise HTTPException(status_code=403, detail="Permission denied")
     return post.to_response()
 
@@ -196,7 +152,10 @@ async def publish_now(
     post = await repo.get(schedule_id)
     if not post:
         raise HTTPException(status_code=404, detail="Scheduled post not found")
-    if user and post.user_id and post.user_id != user.id:
+    if post.user_id != (user.id if user else None):
         raise HTTPException(status_code=403, detail="Permission denied")
 
-    return await _execute_immediate_publish(repo, post, user)
+    updated = await publish_scheduled_post(repo, post.id)
+    if updated is None:
+        raise HTTPException(status_code=409, detail="Only scheduled posts can be published")
+    return updated.to_response()

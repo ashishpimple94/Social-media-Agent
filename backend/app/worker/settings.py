@@ -1,11 +1,12 @@
+import asyncio
 import gc
+from contextlib import suppress
 import logging
 from typing import Any
 from arq.connections import RedisSettings
-from arq.cron import cron
 
 from app.core.config import get_settings
-from app.core.redis import close_redis, get_redis_client
+from app.core.redis import close_redis, init_redis
 from app.db.session import close_engine, get_session_factory
 from app.ml.factory import build_generator
 from app.services.cache import GenerationCache
@@ -13,6 +14,16 @@ from app.services.storage import get_storage
 from app.worker.tasks import generate_image, check_and_publish_due_posts
 
 logger = logging.getLogger(__name__)
+
+
+async def run_schedule_loop(ctx: dict[str, Any]) -> None:
+    """Check due posts independently of the generation job slot."""
+    while True:
+        try:
+            await check_and_publish_due_posts(ctx)
+        except Exception:
+            logger.exception("Scheduled post sweep failed")
+        await asyncio.sleep(1)
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -36,11 +47,13 @@ async def startup(ctx: dict[str, Any]) -> None:
     storage = get_storage(settings)
     ctx["storage"] = storage
 
-    redis_client = get_redis_client(settings.REDIS_URL)
+    redis_client = await init_redis(settings.REDIS_URL)
     ctx["cache"] = GenerationCache(redis_client, settings)
     from app.services.prompt_enhancer import get_prompt_enhancer
     ctx["enhancer"] = get_prompt_enhancer()
     ctx["settings"] = settings
+
+    ctx["schedule_loop"] = asyncio.create_task(run_schedule_loop(ctx))
 
     logger.info("ARQ worker started and ready to process generation jobs.")
 
@@ -48,6 +61,11 @@ async def startup(ctx: dict[str, Any]) -> None:
 async def shutdown(ctx: dict[str, Any]) -> None:
     """Clean up worker connections and free memory on shutdown."""
     logger.info("Shutting down ARQ worker...")
+    schedule_loop = ctx.pop("schedule_loop", None)
+    if schedule_loop is not None:
+        schedule_loop.cancel()
+        with suppress(asyncio.CancelledError):
+            await schedule_loop
     await close_engine()
     await close_redis()
 
@@ -70,7 +88,6 @@ class WorkerSettings:
 
     settings = get_settings()
     functions = [generate_image, check_and_publish_due_posts]
-    cron_jobs = [cron(check_and_publish_due_posts, minute=None, second={0, 30})]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(settings.REDIS_URL)
