@@ -12058,3 +12058,52 @@ body {
 
 .overview-widget-card small,
 .overview-widget-arrow { color: #475569; }
+
+.overview-widget-settings summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 6px;
+  font-weight: 650;
+}
+
+.overview-widget-settings summary:focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 3px;
+}
+
+.overview-widget-settings fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  min-inline-size: 0;
+  padding: 12px 0;
+  margin: 0;
+  border: 0;
+}
+
+.overview-widget-settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.overview-widget-settings input { accent-color: #c2410c; }
+
+.overview-widget-layout,
+.overview-widget-stack {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.overview-widget-layout > * { min-width: 0; }
+.overview-widget-wide { grid-column: 1 / -1; }
+
+@media (min-width: 1100px) {
+  .overview-widget-layout:has(.overview-widget-stack):has(#workspace-tools-title) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
