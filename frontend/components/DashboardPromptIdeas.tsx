@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiBrandKnowledge } from "../lib/api";
 import { loadBrandKit } from "../lib/brandKitStorage";
-import { buildCategoryPrompts, buildDashboardPrompts, DashboardPrompt, PROMPT_PLATFORMS, PromptPlatform } from "../lib/dashboardPrompts";
+import { buildCategoryPrompts, buildDashboardPrompts, buildMarketingPrompts, DashboardPrompt, PROMPT_PLATFORMS, PromptPlatform } from "../lib/dashboardPrompts";
 import { TOPIC_CATEGORIES } from "../lib/promptCategories";
 import { ArrowRight } from "./Icons";
 
@@ -24,7 +24,9 @@ export function DashboardPromptIdeas({ onUsePrompt }: { onUsePrompt: (idea: Dash
     return () => { active = false; };
   }, []);
 
-  const suggestions = category ? buildCategoryPrompts(brandKit, category) : buildDashboardPrompts(brandKit, faq);
+  const suggestions = category
+    ? [...buildCategoryPrompts(brandKit, category), ...buildMarketingPrompts(category)]
+    : buildDashboardPrompts(brandKit, faq);
   const ideas = suggestions.filter((idea) =>
     platform === "all" || idea.platform === platform
   );

@@ -1,5 +1,6 @@
 import type { BrandKitData } from "./brandKitStorage";
 import type { HiringBrief } from "./api";
+import { marketingTopicsFor } from "./marketingTopics";
 
 export const PROMPT_PLATFORMS = {
   linkedin: { label: "LinkedIn", presetId: "linkedin_post" },
@@ -81,6 +82,17 @@ export function buildCategoryPrompts(brandKit: BrandKitData, topicId: string): D
     title,
     platform,
     prompt: `Create a ${PROMPT_PLATFORMS[platform].label} post for ${brand}. ${brief} Use the brand's visual direction.`,
+  }));
+}
+
+export function buildMarketingPrompts(categoryId: string): DashboardPrompt[] {
+  return marketingTopicsFor(categoryId).map((topic) => ({
+    id: `${categoryId}-${topic.id}`,
+    topicId: categoryId,
+    subId: topic.id,
+    title: topic.name,
+    platform: topic.recommendedPlatform === "instagram_post" ? "instagram" : "linkedin",
+    prompt: topic.defaultPrompt,
   }));
 }
 

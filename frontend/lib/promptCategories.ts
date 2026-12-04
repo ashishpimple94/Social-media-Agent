@@ -1,3 +1,5 @@
+import { marketingTopicsFor } from "./marketingTopics";
+
 export interface TopicSubcategory {
   id: string;
   name: string;
@@ -28,7 +30,7 @@ export interface TopicCategory {
   subcategories: TopicSubcategory[];
 }
 
-export const TOPIC_CATEGORIES: TopicCategory[] = [
+const BASE_TOPIC_CATEGORIES: TopicCategory[] = [
   // A. FESTIVAL AND CELEBRATION
   {
     id: "festivals",
@@ -1639,3 +1641,8 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
     ],
   },
 ];
+
+export const TOPIC_CATEGORIES = BASE_TOPIC_CATEGORIES.map((category) => {
+  const subcategories = [...category.subcategories, ...marketingTopicsFor(category.id)];
+  return { ...category, badge: `${subcategories.length} Topics`, subcategories };
+});
