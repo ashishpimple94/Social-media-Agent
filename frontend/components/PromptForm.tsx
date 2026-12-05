@@ -536,7 +536,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         </h3>
 
         {/* Row 1: Campaign Name & Brand Name */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
           <div>
             <label className="form-mini-label">Campaign Name</label>
             <input
@@ -562,7 +562,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         </div>
 
         {/* Row 2: Product / Service & Campaign Objective */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
           <div>
             <label className="form-mini-label">Product or Service</label>
             <input
@@ -593,7 +593,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         </div>
 
         {/* Row 3: Target Audience & Industry */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
           <div>
             <label className="form-mini-label">Target Audience</label>
             <input
@@ -619,7 +619,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         </div>
 
         {/* Row 4: Tone of Voice & Creative Style */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
           <div>
             <label className="form-mini-label">Tone of Voice</label>
             <select
@@ -653,7 +653,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
         </div>
 
         {/* Row 5: Brand Colors & Call-to-Action (CTA) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 8 }}>
           <div>
             <label className="form-mini-label">Brand Palette Colors</label>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
@@ -693,7 +693,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
       {/* ==================================================================== */}
       {/* 4. PLATFORMS & CANVAS ASPECT RATIO                                   */}
       {/* ==================================================================== */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 12, marginBottom: 12 }}>
         {/* Target Channels */}
         <div className="form-group" style={{ margin: 0 }}>
           <label className="form-label" style={{ marginBottom: 6 }}>
@@ -877,7 +877,7 @@ export function PromptForm({ onSubmit, busy }: PromptFormProps) {
 
         {showAdvancedFields && (
           <div style={{ marginTop: 8, padding: 12, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 10 }}>
               <div>
                 <label className="form-mini-label">Language Localization</label>
                 <select

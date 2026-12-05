@@ -144,6 +144,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
 
   return (
     <div
+      className="social-connect-backdrop"
       style={{
         position: "fixed",
         inset: 0,
@@ -158,6 +159,9 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
       onClick={onClose}
     >
       <div
+        className="social-connect-card"
+        role="dialog"
+        aria-labelledby="social-connect-title"
         style={{
           background: "#ffffff",
           borderRadius: 20,
@@ -171,6 +175,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
       >
         {/* Header */}
         <div
+          className="social-connect-header"
           style={{
             padding: "20px 24px",
             borderBottom: "1px solid #f1f5f9",
@@ -196,7 +201,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "#0f172a" }}>
+              <h3 id="social-connect-title" style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "#0f172a" }}>
                 Connect Social Media Accounts
               </h3>
               <p style={{ margin: 0, fontSize: "0.78rem", color: "#64748b" }}>
@@ -207,6 +212,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close connected accounts"
             style={{
               background: "none",
               border: "none",
@@ -220,7 +226,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
         </div>
 
         {/* Content */}
-        <div style={{ padding: 24, maxHeight: "80vh", overflowY: "auto" }}>
+        <div className="social-connect-content">
           {msg && (
             <div
               style={{
@@ -323,7 +329,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div className="social-connect-actions">
                       {isConnected ? (
                         <button
                           type="button"
@@ -517,6 +523,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
 
         {/* Footer */}
         <div
+          className="social-connect-footer"
           style={{
             padding: "14px 24px",
             background: "#f8fafc",

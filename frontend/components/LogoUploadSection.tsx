@@ -299,7 +299,7 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
         <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "#8c7a6e", marginBottom: 6 }}>
           Watermark Type:
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 6 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))", gap: 6 }}>
           <button
             type="button"
             className={`topic-pill-btn ${logoConfig.type === "custom" ? "active" : ""}`}

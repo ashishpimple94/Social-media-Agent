@@ -220,7 +220,7 @@ body {
 
 .form-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 12px;
 }
 
@@ -418,7 +418,7 @@ body {
 /* Result Grid */
 .result-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px;
   margin-top: 16px;
 }
@@ -3940,7 +3940,7 @@ html {
 
 .campaign-ai-scorecard {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 10px;
   background: #ffffff;
   border: 1px solid #f1f5f9;
@@ -4077,7 +4077,7 @@ html {
 
 .sample-briefs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 10px;
 }
 
@@ -4971,7 +4971,7 @@ html {
 /* CATEGORY TABS GRID (10 Categories) */
 .category-tabs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
   gap: 8px;
   margin-bottom: 16px;
 }
@@ -5090,7 +5090,7 @@ html {
 /* PLATFORM PRESETS GRID */
 .platform-presets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
   gap: 8px;
 }
 
@@ -5172,7 +5172,7 @@ html {
 
 .grid-3-col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 12px;
   align-items: start;
 }
@@ -7368,7 +7368,7 @@ html {
 /* LIBRARY GRID */
 .library-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 18px;
 }
 
@@ -7703,7 +7703,7 @@ html {
 /* Gallery Asset Grid */
 .gallery-asset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 20px;
 }
 
@@ -8243,7 +8243,7 @@ html {
 /* TEMPLATES GRID */
 .templates-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 20px;
 }
 
@@ -12271,4 +12271,65 @@ body {
 
 @container (max-width: 380px) {
   .brand-knowledge-footer button { width: 100%; }
+}
+
+.social-connect-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+}
+
+.social-connect-header > div { min-width: 0; }
+
+.social-connect-header > button {
+  flex: 0 0 44px;
+  min-height: 44px;
+}
+
+.social-connect-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+
+.social-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .app-studio-body .app-sidebar,
+  .app-studio-body.drawer-collapsed .app-sidebar {
+    width: min(280px, 82vw) !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+
+  .social-connect-backdrop {
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+  }
+
+  .social-connect-card {
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  }
+
+  .social-connect-header,
+  .social-connect-footer { padding: 12px !important; }
+  .social-connect-footer { gap: 8px; }
+  .social-connect-content { padding: 12px; }
+
+  .social-connect-card :is(button, input) { min-height: 44px; }
+  .social-connect-card input { max-width: 100%; font-size: 16px !important; }
+}
+
+@media (max-width: 640px) {
+  .navbar-right-cluster { position: relative; }
+  .navbar-right-cluster .notification-bell-relative { position: static; }
+  .navbar-right-cluster .navbar-activity-menu { white-space: normal; }
 }

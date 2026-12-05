@@ -466,7 +466,7 @@ export function EnterpriseAdminSuite({
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, fontSize: "0.76rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12, fontSize: "0.76rem" }}>
               <div style={{ background: "#faf4ed", padding: "8px 12px", borderRadius: 8, border: "1px solid #f0dfd2" }}>
                 <span style={{ color: "#8c7a6e", display: "block" }}>OpenAI Tier-1 Image Calls</span>
                 <strong style={{ fontSize: "0.9rem", color: "#140c07" }}>35,180 Remaining</strong>
@@ -682,7 +682,7 @@ export function EnterpriseAdminSuite({
               Configure executive brand safety policies applied autonomously to all multi-channel image and copy generation requests.
             </p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
               <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", background: "#faf4ed", padding: "14px 16px", borderRadius: 10, border: "1px solid #f0dfd2" }}>
                 <input
                   type="checkbox"
@@ -771,7 +771,7 @@ export function EnterpriseAdminSuite({
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14 }}>
             {[
               {
                 platform: "Instagram Graph API (Meta)",
