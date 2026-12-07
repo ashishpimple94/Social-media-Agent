@@ -1,6 +1,10 @@
 .confirm-action-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   box-sizing: border-box;
   width: min(440px, calc(100% - 28px));
+  height: fit-content;
   max-height: calc(100dvh - 28px);
   padding: clamp(16px, 5vw, 26px);
   border: 1px solid #e2e8f0;
