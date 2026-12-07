@@ -12333,3 +12333,58 @@ body {
   .navbar-right-cluster .notification-bell-relative { position: static; }
   .navbar-right-cluster .navbar-activity-menu { white-space: normal; }
 }
+
+.publishing-guide {
+  overflow-wrap: anywhere;
+}
+
+.publishing-guide p {
+  margin: 0 0 12px;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.publishing-guide h4 {
+  margin: 12px 0 4px;
+  color: #0f172a;
+  font-size: .9rem;
+}
+
+.publishing-guide-platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.publishing-guide-platforms details {
+  min-width: 0;
+  border: 1px solid #dce4ee;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.publishing-guide-platforms summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.publishing-guide-platforms summary::-webkit-details-marker { display: none; }
+.publishing-guide-platforms summary svg { flex: none; color: #9a3412; }
+.publishing-guide-platforms summary span { flex: 1; }
+.publishing-guide-platforms summary small { display: block; color: #475569; }
+.publishing-guide-platforms summary::after { content: "+"; font-weight: 700; }
+.publishing-guide-platforms details[open] summary::after { content: "-"; }
+.publishing-guide-platforms summary:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+
+.publishing-guide-content {
+  padding: 0 12px 12px;
+  border-top: 1px solid #dce4ee;
+}
+
+.publishing-guide-content a { color: #9a3412; text-decoration: underline; }
+.publishing-guide-steps { margin-top: 14px; }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
+import { PublishingGuide } from "./PublishingGuide";
 import { Calendar, ShieldCheck } from "./Icons";
 import { apiGetConnectedPlatforms, apiListSchedules, apiSchedulePost } from "../lib/api";
 import type { ConnectedPlatformsResponse, ScheduledPost } from "../lib/api";
@@ -144,6 +145,7 @@ export function DashboardSocialManager({ onNavigateSchedule, onNavigateCreate }:
           </form>
         </section>
       </div>
+      <PublishingGuide onConnect={() => setConnectOpen(true)} onNavigateSchedule={onNavigateSchedule} />
       <SocialConnectModal isOpen={connectOpen} onClose={() => { setConnectOpen(false); void refresh(); }} onUpdate={refresh} />
     </section>
   );
