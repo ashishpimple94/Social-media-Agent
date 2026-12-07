@@ -1,277 +1,149 @@
-"use client";
+﻿"use client";
 
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { PROMPT_PLATFORMS, type DashboardPrompt, type PromptPlatform } from "../lib/dashboardPrompts";
 import { SocialIcon } from "./SocialIcons";
+import "./campaign-examples.css";
 
-export interface EnterpriseCampaignSlide {
-  id: string;
-  category: "Festive" | "Hiring" | "Catalog" | "Billboard" | "MetaAd" | "Milestone";
-  badge: string;
-  title: string;
-  channel: "LinkedIn" | "Instagram" | "Facebook";
-  imageUrl: string;
-  rawPrompt: string;
-  enhancedPrompt: string;
-  caption: string;
-  hashtags: string;
+const EXAMPLES = [
+  { id: "festive", label: "Festive", subject: "Holi", field: "Festival or occasion", platform: "instagram", topicId: "festivals", subId: "holi", image: "test_holi_real.png", art: "Use festive colors, a clean composition, and a short greeting." },
+  { id: "hiring", label: "Hiring", subject: "Frontend Developer", field: "Job title", platform: "linkedin", topicId: "business", subId: "announcements", image: "1c55cadd23144d0c89472bad3c43ec5f.png", art: "Create a recruitment poster with an uncluttered background and a prominent role title." },
+  { id: "catalog", label: "Catalog", subject: "Artisan Reserve Espresso", field: "Product name", platform: "instagram", topicId: "business", subId: "brand_awareness", image: "0023d71d0adf4922b3eee678775523ea.png", art: "Show the product at a three-quarter angle with a neutral studio backdrop." },
+  { id: "billboard", label: "Billboard", subject: "Wireless headphones", field: "Product or message", platform: "facebook", topicId: "business", subId: "brand_awareness", image: "09a383e858f94834b88d8fcea5c19a9c.png", art: "Create a 3D corner billboard mockup with a strong foreground focal point." },
+  { id: "promotion", label: "Promotion", subject: "Seasonal collection", field: "Offer or featured product", platform: "facebook", topicId: "business", subId: "announcements", image: "177fa5e9da1c48bba4aa7ba1fd1a10ba.png", art: "Design a promotion with a clear focal point and room for a short call to action." },
+  { id: "milestone", label: "Milestone", subject: "Our anniversary", field: "Milestone", platform: "linkedin", topicId: "business", subId: "milestones", image: "2c7212441a2f48119627f20a2869aaba.png", art: "Create a celebratory editorial visual with geometric details and balanced lighting." },
+] as const;
+
+type Example = (typeof EXAMPLES)[number];
+
+const PLATFORM_STYLE = {
+  linkedin: "Use a professional opening and a clear next step.",
+  instagram: "Open with a short, image-led caption.",
+  facebook: "Use a conversational opening and a clear next step.",
+} satisfies Record<PromptPlatform, string>;
+
+const HASHTAGS = {
+  festive: "#FestivalGreetings",
+  hiring: "#Hiring #Careers",
+  catalog: "#ProductShowcase",
+  billboard: "#BillboardDesign",
+  promotion: "#BrandPromotion",
+  milestone: "#CompanyMilestone",
+} satisfies Record<Example["id"], string>;
+
+function exampleCaption(id: Example["id"], subject: string, brand: string) {
+  switch (id) {
+    case "festive": return `Warm wishes for ${subject} from ${brand}. Thank you for being part of our community.`;
+    case "hiring": return `${brand} is hiring for ${subject}. Interested in joining us? Learn more about the opening.`;
+    case "catalog": return `Take a closer look at ${subject} from ${brand}.`;
+    case "billboard": return `See ${subject} from ${brand} in a new way with this 3D billboard concept.`;
+    case "promotion": return `Explore ${subject} from ${brand}. Get in touch to learn more.`;
+    case "milestone": return `${brand} is celebrating ${subject}. Thank you to everyone who’s been part of the journey.`;
+  }
 }
 
-const DEFAULT_SLIDES: EnterpriseCampaignSlide[] = [
-  {
-    id: "slide-1",
-    category: "Festive",
-    badge: "Brand Festive Greeting",
-    title: "Happy Holi 2026 — Organic Gulal & Gold Embossed Card",
-    channel: "Instagram",
-    imageUrl: "/showcase-assets/test_holi_real.png",
-    rawPrompt: "/festive: Happy Holi, festival of colors, vibrant brand greeting",
-    enhancedPrompt: "Prestigious commercial brand greeting card for Holi festival of colors: artistic dynamic freeze-frame explosion of vibrant organic gulal powders in electric magenta, golden yellow, and cyan around elegant metallic 3D typography Happy Holi, clean luxury studio backdrop, soft golden hour rim lighting, ultra-sharp powder texture particles, 8k commercial advertising, no people",
-    caption: "Fill your feed with vibrant energy and color! Happy Holi from all of us at Metrova. May your journey be as vibrant and joyful as this festival. ✨🎨",
-    hashtags: "#Holi2026 #FestivalOfColors #HappyHoli #BrandGreeting #MetrovaAI",
-  },
-  {
-    id: "slide-2",
-    category: "Hiring",
-    badge: "Executive Recruitment Poster",
-    title: "Lead UI/UX Product Designer — Design Systems Lab",
-    channel: "LinkedIn",
-    imageUrl: "/showcase-assets/1c55cadd23144d0c89472bad3c43ec5f.png",
-    rawPrompt: "/hiring: High-impact modern recruitment hiring poster design for Lead UI/UX Product Designer",
-    enhancedPrompt: "High-impact modern recruitment hiring poster design for Lead UI/UX Product Designer, sleek glassmorphism UI wireframe layers floating in negative space, dark obsidian backdrop with warm electric amber accents, bold layout space for typography, award-winning agency poster, 8k graphic design, no people",
-    caption: "We are expanding our autonomous design lab! Metrova is hiring a Lead UI/UX Product Designer to shape the future of agentic creative tools. Remote-first, competitive equity, world-class team. 🚀",
-    hashtags: "#Hiring #DesignJobs #ProductDesign #UIUX #DesignSystems #TechCareers",
-  },
-  {
-    id: "slide-3",
-    category: "Catalog",
-    badge: "Product Catalog Hero",
-    title: "Artisan Reserve Espresso — 45° Hero Studio Shoot",
-    channel: "Instagram",
-    imageUrl: "/showcase-assets/0023d71d0adf4922b3eee678775523ea.png",
-    rawPrompt: "/catalog: Artisan whole-bean dark roast coffee packaging hero",
-    enhancedPrompt: "Clean commercial product hero catalog studio shoot on soft neutral gradient backdrop, front 45-degree angle, sharp commercial detail, matte black foil pouch, golden foil typography, scattered roasted arabica coffee beans, Hasselblad 100mm macro lens, 8k commercial detail",
-    caption: "Crafted for early mornings and late breakthroughs. Discover the new Artisan Reserve Espresso by Metrova Coffee Lab. Freshly roasted, ethically sourced.",
-    hashtags: "#ArtisanCoffee #CoffeeRoasters #ProductPhotography #CommercialCatalog #StudioShoot",
-  },
-  {
-    id: "slide-4",
-    category: "Billboard",
-    badge: "3D Anamorphic Display",
-    title: "Times Square 3D Corner Pop-Out Visual",
-    channel: "Facebook",
-    imageUrl: "/showcase-assets/09a383e858f94834b88d8fcea5c19a9c.png",
-    rawPrompt: "/3dbillboard: Luxury wireless audio headphones popping out of corner screen",
-    enhancedPrompt: "Spectacular 3D anamorphic curved digital billboard screen on modern metropolitan corner, audio headset dynamically bursting out of screen boundaries with optical illusion depth, bustling city intersection below, dramatic architectural twilight lighting, volumetric raycasting, hyper-photorealistic reflections",
-    caption: "Step into dimensional sound. Our newest spatial audio headset breaking through the noise in downtown New York. Experience sound without boundaries. 🎧",
-    hashtags: "#SpatialAudio #3DBillboard #Anamorphic #OutdoorAdvertising #Innovation",
-  },
-  {
-    id: "slide-5",
-    category: "MetaAd",
-    badge: "Meta High-CTR Ad",
-    title: "Q4 Enterprise Access — 20% Off Ribbon Ad",
-    channel: "Facebook",
-    imageUrl: "/showcase-assets/177fa5e9da1c48bba4aa7ba1fd1a10ba.png",
-    rawPrompt: "/metaad: Flash 20% access across our entire new lineup",
-    enhancedPrompt: "Clean commercial conversion social media ad, bold ribbon banner with 20% OFF announcement, high-contrast studio background, vibrant focal point, generous typography negative space, premium luxury commercial style",
-    caption: "Flash Access: Save 20% across our entire autonomous campaign platform this week only. Empower your social team with human-in-the-loop AI. Tap below to claim. ⚡",
-    hashtags: "#FlashSale #EnterpriseSaaS #MarketingAutomation #SocialMediaGrowth",
-  },
-  {
-    id: "slide-6",
-    category: "Milestone",
-    badge: "Corporate Milestone",
-    title: "Celebrating 1 Million Autonomous Posts Dispatched",
-    channel: "LinkedIn",
-    imageUrl: "/showcase-assets/2c7212441a2f48119627f20a2869aaba.png",
-    rawPrompt: "/premiumshowcase: Modern architectural milestone tribute with geometric glass",
-    enhancedPrompt: "Prestigious corporate architectural celebration showcase, floating geometric glass crystal monolith with glowing laser etched numerals 1,000,000, dramatic rim lighting, obsidian granite pedestal, elegant executive aesthetic",
-    caption: "Today we crossed a major milestone: 1,000,000 on-brand social media posts generated and approved across 52 languages. Thank you to our global enterprise partners! 🥂",
-    hashtags: "#Milestone #CompanyGrowth #AIInnovation #EnterpriseMarketing #Metrova",
-  },
-];
+export function CampaignExamples({ brandName, onUsePrompt }: { brandName?: string; onUsePrompt: (idea: DashboardPrompt) => void }) {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [subjects, setSubjects] = useState<Partial<Record<Example["id"], string>>>({});
+  const [selectedPlatform, setSelectedPlatform] = useState<PromptPlatform | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
 
-export function CampaignExamples({ onUsePrompt }: { onUsePrompt: (prompt: string) => void }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [compareMode, setCompareMode] = useState(false);
-  const [copiedCaption, setCopiedCaption] = useState(false);
+  const example = EXAMPLES[index];
+  const subject = (subjects[example.id] ?? "").trim() || example.subject;
+  const brand = brandName?.trim() || "our team";
+  const platform = selectedPlatform ?? example.platform;
+  const platformName = PROMPT_PLATFORMS[platform].label;
+  const prompt = [
+    `Create a ${platformName} ${example.label.toLowerCase()} post for ${brand} about “${subject}”.`,
+    example.art,
+    PLATFORM_STYLE[platform],
+    "Use approved Brand Kit details where available. Keep the subject accurate and omit unconfirmed claims, dates, prices, or results.",
+  ].join(" ");
+  const baseCaption = exampleCaption(example.id, subject, brand);
+  const caption = platform === "instagram" ? `${subject}\n\n${baseCaption}` : platform === "facebook" ? `${baseCaption}\n\nWhat would you like to know?` : baseCaption;
+  const hashtags = HASHTAGS[example.id];
 
-  const slides = DEFAULT_SLIDES;
-  const currentSlide = slides[currentIndex];
-
-  // Optional autoplay
   useEffect(() => {
-    if (!isPlaying) return;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % slides.length);
+    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % EXAMPLES.length);
+      setCopyStatus("");
     }, 4500);
-    return () => clearInterval(timer);
-  }, [isPlaying, slides.length]);
+    return () => window.clearInterval(timer);
+  }, [playing]);
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % slides.length);
-  };
+  function selectExample(next: number) {
+    setIndex((next + EXAMPLES.length) % EXAMPLES.length);
+    setPlaying(false);
+    setCopyStatus("");
+  }
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
-  };
-
-  const copyText = async (text: string) => {
+  async function copyCaption() {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedCaption(true);
-      setTimeout(() => setCopiedCaption(false), 2000);
+      await navigator.clipboard.writeText(`${caption}\n\n${hashtags}`);
+      setCopyStatus("Caption copied.");
     } catch {
-      setCopiedCaption(false);
+      setCopyStatus("Could not copy the caption.");
     }
-  };
+  }
 
   return (
-    <div className="enterprise-slider-wrap">
-      {/* Top Header Bar */}
-      <div className="enterprise-slider-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span style={{ fontSize: "0.74rem", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#dc5309", background: "rgba(220, 83, 9, 0.12)", padding: "3px 10px", borderRadius: 999 }}>
-            Campaign examples
-          </span>
-          <span style={{ fontSize: "0.82rem", color: "#8c7a6e", fontWeight: 600 }}>
-            Slide {currentIndex + 1} of {slides.length}
-          </span>
+    <section className="enterprise-slider-wrap campaign-examples" aria-labelledby="campaign-examples-title">
+      <header className="enterprise-slider-header">
+        <h2 id="campaign-examples-title">Campaign examples</h2>
+        <div className="campaign-examples-actions">
+          <button type="button" className="slider-tool-btn" aria-pressed={showPrompt} onClick={() => { setPlaying(false); setShowPrompt(!showPrompt); }}>
+            {showPrompt ? "Show caption" : "View prompt"}
+          </button>
+          <button type="button" className="slider-tool-btn campaign-examples-autoplay" aria-pressed={playing} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Autoplay"}</button>
+          <button type="button" className="slider-arrow-btn" onClick={() => selectExample(index - 1)} aria-label="Previous example">←</button>
+          <button type="button" className="slider-arrow-btn" onClick={() => selectExample(index + 1)} aria-label="Next example">→</button>
         </div>
+      </header>
 
-        {/* Controls: Autoplay, Compare, Prev/Next */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button
-            type="button"
-            className="slider-tool-btn"
-            onClick={() => setCompareMode(!compareMode)}
-            title="Toggle prompt vs output comparison"
-          >
-            {compareMode ? "🖼️ Visual View" : "⚖️ Compare Prompt"}
-          </button>
-
-          <button
-            type="button"
-            className="slider-tool-btn"
-            onClick={() => setIsPlaying(!isPlaying)}
-            title="Autoplay carousel"
-          >
-            {isPlaying ? "⏸️ Pause" : "▶️ Autoplay"}
-          </button>
-
-          <button
-            type="button"
-            className="slider-arrow-btn"
-            onClick={handlePrev}
-            aria-label="Previous slide"
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            className="slider-arrow-btn"
-            onClick={handleNext}
-            aria-label="Next slide"
-          >
-            →
-          </button>
-        </div>
-      </div>
-
-      {/* Main Slide Card */}
-      <div className="enterprise-slide-body">
-        {/* Left / Top: Visual Frame */}
-        <div className="enterprise-slide-visual-stage">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={currentSlide.imageUrl}
-            alt={currentSlide.title}
-            className="enterprise-slide-img"
-          />
-
-          {/* Channel Tag Badge */}
-          <div className="enterprise-channel-pill">
-            <SocialIcon channel={currentSlide.channel} size={14} />
-            <span>{currentSlide.channel} Native</span>
-          </div>
-
-        </div>
-
-        {/* Right / Bottom: Campaign Content & Actions */}
-        <div className="enterprise-slide-content">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#dc5309", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              {currentSlide.badge}
-            </span>
-          </div>
-
-          <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#1d140e", margin: "6px 0 10px" }}>
-            {currentSlide.title}
-          </h3>
-
-          {compareMode ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: "0.8rem", background: "#faf4ed", padding: 14, borderRadius: 12, border: "1px solid #f0dfd2" }}>
-              <div>
-                <strong style={{ color: "#dc5309", display: "block", fontSize: "0.72rem", textTransform: "uppercase" }}>Original Brief:</strong>
-                <span style={{ color: "#6f5f54", fontFamily: "monospace" }}>{currentSlide.rawPrompt}</span>
-              </div>
-              <div style={{ paddingTop: 8, borderTop: "1px solid #f0dfd2" }}>
-                <strong style={{ color: "#157a4b", display: "block", fontSize: "0.72rem", textTransform: "uppercase" }}>Enhanced Visual Directive:</strong>
-                <span style={{ color: "#2b1d14" }}>{currentSlide.enhancedPrompt}</span>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div style={{ background: "#faf4ed", border: "1px solid #f0dfd2", borderRadius: 12, padding: 14, marginBottom: 12 }}>
-                <p style={{ fontSize: "0.85rem", color: "#2b1d14", margin: 0, lineHeight: 1.5 }}>
-                  &ldquo;{currentSlide.caption}&rdquo;
-                </p>
-                <div style={{ fontSize: "0.78rem", color: "#1877f2", fontWeight: 600, marginTop: 8 }}>
-                  {currentSlide.hashtags}
-                </div>
-              </div>
-
-            </>
-          )}
-
-          {/* Action Row */}
-          <div style={{ display: "flex", gap: 8, marginTop: "auto", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="action-btn primary"
-              onClick={() => onUsePrompt(currentSlide.rawPrompt)}
-            >
-              Use this prompt
-            </button>
-
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ fontSize: "0.82rem", height: 38, padding: "0 14px" }}
-              onClick={() => copyText(`${currentSlide.caption}\n\n${currentSlide.hashtags}`)}
-            >
-              {copiedCaption ? "Copied" : "Copy example caption"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Thumbnail / Indicator Pills */}
-      <div className="enterprise-slider-indicators">
-        {slides.map((s, idx) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`slider-pill-indicator ${idx === currentIndex ? "active" : ""}`}
-            onClick={() => setCurrentIndex(idx)}
-            aria-pressed={idx === currentIndex}
-            title={s.title}
-          >
-            <span>{s.category}</span>
-          </button>
+      <div className="enterprise-slider-indicators campaign-examples-topics" role="group" aria-label="Campaign topic">
+        {EXAMPLES.map((item, itemIndex) => (
+          <button key={item.id} type="button" className={`slider-pill-indicator ${index === itemIndex ? "active" : ""}`}
+            aria-pressed={index === itemIndex} onClick={() => selectExample(itemIndex)}>{item.label}</button>
         ))}
       </div>
-    </div>
+
+      <div className="enterprise-slide-body">
+        <figure className="enterprise-slide-visual-stage">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="enterprise-slide-img" src={`/showcase-assets/${example.image}`} alt={`Sample ${example.label.toLowerCase()} artwork`} />
+          <figcaption className="enterprise-channel-pill"><SocialIcon channel={platformName} size={14} /> Sample artwork</figcaption>
+        </figure>
+
+        <div className="enterprise-slide-content">
+          <div className="campaign-examples-fields">
+            <label>{example.field}
+              <input className="form-input" value={subjects[example.id] ?? ""} placeholder={example.subject} maxLength={120}
+                onFocus={() => setPlaying(false)}
+                onChange={(event) => { setSubjects({ ...subjects, [example.id]: event.target.value }); setCopyStatus(""); }} />
+            </label>
+            <label>Platform
+              <select className="form-input" value={platform} onFocus={() => setPlaying(false)}
+                onChange={(event) => { setSelectedPlatform(event.target.value as PromptPlatform); setCopyStatus(""); }}>
+                {Object.entries(PROMPT_PLATFORMS).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
+              </select>
+            </label>
+          </div>
+
+          <div className="campaign-examples-copy">
+            <h3>{showPrompt ? "Creative Studio prompt" : `${platformName} caption preview`}</h3>
+            <p>{showPrompt ? prompt : caption}</p>
+            {!showPrompt && <small>{hashtags}</small>}
+          </div>
+          <div className="campaign-examples-actions">
+            <button type="button" className="action-btn primary" onClick={() => onUsePrompt({ id: example.id, title: subject, platform, prompt, topicId: example.topicId, subId: example.subId })}>Use this prompt</button>
+            <button type="button" className="btn-outline-sm" onClick={() => void copyCaption()}>Copy caption</button>
+          </div>
+          {copyStatus && <p className="campaign-examples-status" role="status">{copyStatus}</p>}
+        </div>
+      </div>
+    </section>
   );
 }

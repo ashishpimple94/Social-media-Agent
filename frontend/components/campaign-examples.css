@@ -1,0 +1,16 @@
+﻿.campaign-examples h2, .campaign-examples h3, .campaign-examples figure { margin: 0; }
+.campaign-examples .campaign-examples-topics { justify-content: flex-start; margin: 0 0 12px; }
+.campaign-examples-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campaign-examples-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.campaign-examples-fields label { display: grid; gap: 4px; min-width: 0; font-weight: 650; }
+.campaign-examples-fields .form-input { width: 100%; margin: 0; min-height: 44px; }
+.campaign-examples-copy { background: #faf4ed; border: 1px solid #f0dfd2; border-radius: 10px; padding: 12px; margin: 12px 0; overflow-wrap: anywhere; }
+.campaign-examples-copy h3 { font-size: .9rem; }
+.campaign-examples-copy p { margin: 6px 0; white-space: pre-wrap; }
+.campaign-examples-copy small { color: #475569; }
+.campaign-examples-status { margin: 8px 0 0; color: #475569; }
+@media (max-width: 600px) {
+  .campaign-examples-fields { grid-template-columns: minmax(0, 1fr); }
+  .campaign-examples :is(button, input, select) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .campaign-examples-autoplay { display: none; } }

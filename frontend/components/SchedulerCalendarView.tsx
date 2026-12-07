@@ -24,6 +24,7 @@ import {
   JobResponse,
 } from "../lib/api";
 import { ScheduleModal } from "./ScheduleModal";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { useRealtimeEvents } from "../hooks/useRealtimeEvents";
 
 export function SchedulerCalendarView() {
@@ -34,6 +35,8 @@ export function SchedulerCalendarView() {
   const [filter, setFilter] = useState<"all" | "scheduled" | "published">("all");
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [postToCancel, setPostToCancel] = useState<ScheduledPost | null>(null);
+  const [actionError, setActionError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [selectedJob, setSelectedJob] = useState<JobResponse | null>(null);
   const [showHistoryPicker, setShowHistoryPicker] = useState<boolean>(false);
@@ -94,13 +97,14 @@ export function SchedulerCalendarView() {
   };
 
   const handleCancel = async (id: string) => {
-    if (!confirm("Are you sure you want to cancel this scheduled post?")) return;
+    setPostToCancel(null);
+    setActionError("");
     setActionLoadingId(id);
     try {
       await apiCancelSchedule(id);
       await fetchQueue();
-    } catch (e: any) {
-      alert(e?.message || "Cancel failed");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not cancel the scheduled post.");
     } finally {
       setActionLoadingId(null);
     }
@@ -108,6 +112,15 @@ export function SchedulerCalendarView() {
 
   return (
     <div className="scheduler-calendar-view scheduler-responsive">
+      {postToCancel && <ConfirmActionDialog
+        title="Cancel this scheduled post?"
+        description={<>This stops publishing to <strong>{postToCancel.platforms.join(", ")}</strong> at {new Date(postToCancel.scheduled_at).toLocaleString()}.</>}
+        confirmLabel="Cancel post"
+        dismissLabel="Keep scheduled"
+        onDismiss={() => setPostToCancel(null)}
+        onConfirm={() => void handleCancel(postToCancel.id)}
+      />}
+      {actionError && <p role="alert">{actionError}</p>}
       <header className="scheduler-heading">
         <div className="scheduler-heading-copy">
           <span className="scheduler-heading-icon"><Calendar size={22} /></span>
@@ -491,7 +504,7 @@ export function SchedulerCalendarView() {
 
                       <button
                         type="button"
-                        onClick={() => handleCancel(post.id)}
+                        onClick={() => setPostToCancel(post)}
                         disabled={actionLoadingId === post.id}
                         style={{
                           padding: "8px 10px",

@@ -391,7 +391,7 @@ function DashboardContent() {
           {/* VIEW 2: AI PROMPT LIBRARY */}
           {activeTab === "library" && (
             <>
-              <CampaignExamples onUsePrompt={handleReusePromptInStudio} />
+              <CampaignExamples brandName={user.brand_profile?.brandName} onUsePrompt={handleUseSuggestedPrompt} />
               <PromptLibraryView onUsePromptInStudio={handleUsePromptInStudio} />
             </>
           )}

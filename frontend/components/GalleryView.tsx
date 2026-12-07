@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { JobResponse } from "../lib/api";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import {
   loadSavedImages,
   isImageSaved,
@@ -187,6 +188,7 @@ export function GalleryView({
   const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
   const [savedItems, setSavedItems] = useState<SavedImageItem[]>([]);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+  const [assetToRemove, setAssetToRemove] = useState<DisplayAsset | null>(null);
 
   // Interactive Action States
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -300,12 +302,11 @@ export function GalleryView({
 
   // Delete from Gallery
   const handleDeleteAsset = (asset: DisplayAsset) => {
-    if (window.confirm("Remove this creative asset from your active gallery view?")) {
-      setDeletedIds((prev) => new Set(prev).add(asset.id));
-      if (isImageSaved(asset.url)) {
-        removeImageFromFavorites(asset.url);
-        setSavedItems(loadSavedImages());
-      }
+    setAssetToRemove(null);
+    setDeletedIds((prev) => new Set(prev).add(asset.id));
+    if (isImageSaved(asset.url)) {
+      removeImageFromFavorites(asset.url);
+      setSavedItems(loadSavedImages());
     }
   };
 
@@ -426,6 +427,14 @@ export function GalleryView({
 
   return (
     <div className="view-container">
+      {assetToRemove && <ConfirmActionDialog
+        title="Remove this image?"
+        description={<>“{assetToRemove.category}” will be hidden from this gallery view and removed from Favorites if saved.</>}
+        confirmLabel="Remove image"
+        dismissLabel="Keep image"
+        onDismiss={() => setAssetToRemove(null)}
+        onConfirm={() => handleDeleteAsset(assetToRemove)}
+      />}
       {/* 1. Header Banner with Official Icons */}
       <div className="gallery-header-banner">
         <div className="gallery-header-left">
@@ -692,7 +701,7 @@ export function GalleryView({
                     <button
                       type="button"
                       className="btn-gallery-delete"
-                      onClick={() => handleDeleteAsset(asset)}
+                      onClick={() => setAssetToRemove(asset)}
                       title="Remove from gallery view"
                     >
                       <Trash2 size={14} />

@@ -17,6 +17,7 @@ import {
   isUserAdmin,
 } from "../../lib/api";
 import { SocialIcon } from "../../components/SocialIcons";
+import { ConfirmActionDialog } from "../../components/ConfirmActionDialog";
 
 type AdminTab = "users" | "subscriptions" | "system" | "emails" | "audit";
 
@@ -26,6 +27,7 @@ export default function AdminPortalPage() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>("users");
   const [teamUsers, setTeamUsers] = useState<User[]>([]);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(false);
   const [userSearchQuery, setUserSearchQuery] = useState<string>("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -175,9 +177,7 @@ export default function AdminPortalPage() {
   };
 
   const handleDeleteUser = async (targetUser: User) => {
-    if (!confirm(`Are you sure you want to permanently delete user "${targetUser.email}"? This action cannot be undone.`)) {
-      return;
-    }
+    setUserToDelete(null);
     setUpdatingUserId(targetUser.id);
     setActionNotice(null);
     try {
@@ -353,6 +353,14 @@ export default function AdminPortalPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0f1117", color: "#f8fafc", fontFamily: "var(--font-body, system-ui, sans-serif)" }}>
+      {userToDelete && <ConfirmActionDialog
+        title="Delete this account?"
+        description={<>This permanently deletes <strong>{userToDelete.email}</strong>. This action cannot be undone.</>}
+        confirmLabel="Delete account"
+        dismissLabel="Keep account"
+        onDismiss={() => setUserToDelete(null)}
+        onConfirm={() => void handleDeleteUser(userToDelete)}
+      />}
       {/* Top Administrative Bar */}
       <header
         style={{
@@ -961,7 +969,7 @@ export default function AdminPortalPage() {
                               <button
                                 type="button"
                                 disabled={isUpdating || isCurrentUser}
-                                onClick={() => handleDeleteUser(u)}
+                                onClick={() => setUserToDelete(u)}
                                 style={{
                                   background: "#450a0a",
                                   border: "1px solid #7f1d1d",
