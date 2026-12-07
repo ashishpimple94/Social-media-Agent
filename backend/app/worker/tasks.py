@@ -7,6 +7,7 @@ from app.core.events import publish_job_event
 from app.db.models import _parse_json_field as _parse_meta
 from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
+from app.ml.hiring_visual import hiring_background_prompt, render_hiring_copy
 from app.schemas import GenerationRequest, HiringBrief, JobStatus
 from app.services.cache import GenerationCache
 from app.services.storage import ImageStorage
@@ -50,6 +51,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
         try:
             effective_prompt = job.prompt
             meta = _parse_meta(job.campaign_metadata)
+            hiring = HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None
 
             try:
                 from app.services.langgraph_prompt_engine import run_langgraph_prompt_pipeline
@@ -68,10 +70,13 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     cta=meta.get("cta"),
                     creative_strategy=meta.get("creative_strategy"),
                     brand_knowledge=meta.get("brand_context"),
-                    hiring=HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None,
+                    hiring=hiring,
                     brand_visual_format=meta.get("brand_visual_format"),
                 )
-                effective_prompt = graph_res.get("flux_visual_prompt") or job.prompt
+                effective_prompt = (
+                    hiring_background_prompt(hiring, meta.get("brand_colors") or [])
+                    if hiring else graph_res.get("flux_visual_prompt") or job.prompt
+                )
                 await repo.record_enhanced_prompt(job_uuid, effective_prompt)
 
                 campaign_data = {
@@ -114,6 +119,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 num_images=job.num_images,
                 enhance_prompt=job.enhance_prompt,
                 brand_visual_format=meta.get("brand_visual_format"),
+                hiring=hiring,
             )
 
             # Offload heavy synchronous ML inference to worker thread pool
@@ -122,6 +128,8 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             # Persist generated images to storage
             image_urls: list[str] = []
             for img in images:
+                if hiring:
+                    img = await asyncio.to_thread(render_hiring_copy, img, hiring)
                 url = storage.save(img)
                 image_urls.append(url)
 

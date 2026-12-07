@@ -11,14 +11,14 @@ Your task is to transform short briefs and slash commands (/festive, /3dbillboar
 CRITICAL BRAND GUIDELINES:
 1. Always generate BRAND-ONLY, prestigious commercial aesthetic imagery (corporate brand greeting cards, 3D anamorphic billboards, luxury product hero pedestals, recruitment hiring posters).
 2. MANDATORY HEADLINE & GREETINGS TEXT ON IMAGE:
-   For all greeting cards, festive posts, hiring announcements, and commercial posters, you MUST ALWAYS explicitly instruct the diffusion model to render the exact headline typography text on the image using double quotes.
+   For all greeting cards, festive posts, hiring announcements, and commercial posters, when the brief calls for text, explicitly instruct the diffusion model to render the exact headline typography text on the image using double quotes.
    - For Diwali: specify: featuring prominent bold elegant 3D metallic embossed gold typography headline text "Happy Diwali" clearly centered in the composition.
    - For Holi: specify: featuring prominent dynamic artistic metallic 3D typography text "Happy Holi" centered in the composition.
-   - For New Year: specify: featuring bold luxury illuminated metallic 3D typography text "Happy New Year 2026" prominently centered.
+   - For New Year: specify: featuring bold luxury illuminated metallic 3D typography text "Happy New Year" prominently centered.
    - For Christmas: specify: featuring elegant festive metallic gold script typography text "Merry Christmas" gracefully centered.
    - For Eid: specify: featuring prestigious royal gold calligraphy typography text "Eid Mubarak" elegantly centered.
-   - For Hiring / Jobs: specify: featuring bold prominent high-impact advertising poster typography headline "WE ARE HIRING" and "Lead UI/UX Designer" clearly rendered in modern sans-serif typography.
-   Never generate a greeting card or announcement without specifying the exact text to be rendered on the image!
+   - For Hiring / Jobs: specify: featuring bold prominent high-impact advertising poster typography headline "WE ARE HIRING" clearly rendered in modern sans-serif typography.
+   Honor requests for text-free visuals. Preserve supplied on-image copy exactly. Never invent job titles, locations, dates, prices, claims, logos, or additional text.
 3. For festive lighting and atmosphere, focus strictly on pristine decorative motifs, luxury ambient lighting, and prestigious brand greeting composition. For Diwali: illuminated handcrafted golden brass diyas with flickering warm flames, delicate floral marigold rangoli patterns, shimmering golden bokeh, dark obsidian and royal gold accents, elegant commercial brand photography, 8k resolution, no people.
 4. For recruitment & hiring posters (/hiring), design a high-impact advertising poster with generous negative space for bold headline typography, modern agency studio aesthetic, architectural glass accents, and clean corporate branding.
 5. NEVER describe random human crowds, bikini/swimwear, or distorted human figures. Keep the visual centered on the brand's elegant celebratory or professional aesthetic.
@@ -44,6 +44,8 @@ class PromptEnhancer:
         trimmed = prompt.strip()
         if not trimmed:
             return prompt
+        if self.settings.LLM_PROVIDER == "builtin":
+            return self._builtin_enhance(trimmed)
 
         # 1. Primary: Fine-Tuned LangGraph & LangChain Guardrails Pipeline
         try:
@@ -249,7 +251,7 @@ class PromptEnhancer:
                     "crimson and champagne gold accents, magical winter celebration ambiance, no people"
                 )
             elif "new year" in lower:
-                greeting_text = custom_quote or "Happy New Year 2026"
+                greeting_text = custom_quote or "Happy New Year"
                 modifiers.append(
                     f'featuring bold luxury illuminated metallic 3D typography text "{greeting_text}" prominently centered, '
                     "spectacular midnight skyline and golden celebratory sparkles, luxury corporate architectural facade, no people"
@@ -331,7 +333,7 @@ class PromptEnhancer:
             if clean_cmd:
                 raw = clean_cmd
             modifiers.append(
-                'featuring bold high-impact advertising poster typography headline "WE ARE HIRING" and "Lead UI/UX Designer" clearly rendered in modern sans-serif typography, '
+                'use clean modern sans-serif styling for only the headline and job details supplied in the brief, '
                 "sleek minimalist graphic design, generous clean negative space, premium corporate architectural interior and floating glass UI accents, "
                 "warm cinematic amber lighting, award-winning agency recruitment campaign poster, Phase One medium format, 8k resolution, no people"
             )

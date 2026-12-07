@@ -2,6 +2,7 @@ from typing import Any
 from unittest.mock import MagicMock
 from uuid import uuid4
 import pytest
+from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.db.repository import JobRepository
@@ -160,7 +161,14 @@ async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
     assert "Remote in India" in draft["caption"]
     assert "https://example.com/jobs/customer-success" in draft["platform_captions"]["linkedin"]
     assert "Bangalore" not in draft["caption"]
-    assert "Relay Cloud" in draft["enhanced_prompt"]
+    assert "text-free recruitment campaign background" in draft["enhanced_prompt"]
+    assert "Relay Cloud" not in draft["enhanced_prompt"]
+    assert "Customer Success Manager" not in draft["enhanced_prompt"]
+    assert "Bangalore" not in draft["enhanced_prompt"]
+    filename = draft["image_urls"][0].rsplit("/", 1)[-1]
+    with Image.open(worker_ctx["storage"].output_dir / filename) as artwork:
+        assert artwork.getpixel((0, artwork.height - 1)) == (15, 23, 42)
+        assert (255, 255, 255) in artwork.crop((0, artwork.height // 2, artwork.width, artwork.height)).getdata()
     assert draft["request"]["hiring"]["angle"] == "team-spotlight"
     assert (await client.get("/api/v1/schedules")).json()["total"] == 0
 

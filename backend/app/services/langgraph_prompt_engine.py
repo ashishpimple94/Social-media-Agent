@@ -143,7 +143,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
     elif any(k in full_text for k in ["christmas", "xmas", "winter holiday", "holiday season"]):
         category = "Christmas"
         typo_style = "prestigious metallic festive script typography"
-    elif any(k in full_text for k in ["new year", "2026", "nye"]):
+    elif any(k in full_text for k in ["new year", "nye"]):
         category = "New Year"
         typo_style = "bold luxury illuminated metallic 3D typography"
     elif any(k in full_text for k in ["eid", "ramadan", "mubarak"]):
@@ -165,12 +165,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
 
     if not headline:
         if category == "Hiring":
-            if "bangalore" in full_text:
-                headline = "WE ARE HIRING IN BANGALORE"
-                subtext = "Senior AI Engineers • Core Autonomous Systems Lab"
-            else:
-                headline = "BUILD THE FUTURE WITH US"
-                subtext = "Senior Product & Generative AI Roles"
+            headline = "WE ARE HIRING"
         elif category == "Thanksgiving":
             headline = "GRATEFUL FOR OUR JOURNEY TOGETHER"
             subtext = "Honoring Our Valued Community & Visionary Partners"
@@ -187,7 +182,7 @@ def intent_analysis_node(state: PromptGraphState) -> dict[str, Any]:
             headline = "HAPPY HOLI"
             subtext = "Festival of Colors • Innovation & Fresh Energy"
         elif category == "New Year":
-            headline = "HAPPY NEW YEAR 2026"
+            headline = "HAPPY NEW YEAR"
             subtext = "New Horizons & Breakthrough Milestones"
         elif category == "Christmas":
             headline = "MERRY CHRISTMAS"

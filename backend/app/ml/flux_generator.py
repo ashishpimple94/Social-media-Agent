@@ -49,7 +49,7 @@ class FluxImageGenerator(ImageGenerator):
         height = max(512, min(1280, request.height))
 
         # Extract pure visual prompt without slash-command tags or metadata
-        visual_prompt = request.prompt.strip() if request.brand_visual_format else self._extract_clean_prompt(request.prompt)
+        visual_prompt = request.prompt.strip() if request.brand_visual_format or request.hiring else self._extract_clean_prompt(request.prompt)
 
         for i in range(request.num_images):
             seed = (base_seed + i * 37 + random.randint(1, 9999)) % 100000000
@@ -92,14 +92,16 @@ class FluxImageGenerator(ImageGenerator):
 
             # 4. Resilient Studio Brand Aesthetic Canvas (Zero-failure guarantee with 3D typography)
             if generated_img is None:
-                if request.brand_visual_format:
+                if request.hiring:
+                    generated_img = Image.new("RGB", (width, height), "#1e293b")
+                elif request.brand_visual_format:
                     raise RuntimeError("The image provider could not render this brand visual. Please try again.")
-                try:
-                    generated_img = self._render_studio_editorial_card(visual_prompt, width, height, seed)
-                except Exception as canvas_err:
-                    logger.error(f"Canvas rendering fallback error: {canvas_err}")
-                    # Absolute emergency fallback
-                    generated_img = Image.new("RGB", (width, height), (16, 12, 20))
+                else:
+                    try:
+                        generated_img = self._render_studio_editorial_card(visual_prompt, width, height, seed)
+                    except Exception as canvas_err:
+                        logger.error(f"Canvas rendering fallback error: {canvas_err}")
+                        generated_img = Image.new("RGB", (width, height), (16, 12, 20))
 
             requested_size = (request.width, request.height)
             if generated_img.size != requested_size:
@@ -145,7 +147,7 @@ class FluxImageGenerator(ImageGenerator):
                 greeting = user_quote or "Merry Christmas"
                 cleaned += f', featuring elegant festive metallic gold script typography text "{greeting}" gracefully centered, warm fireplace glow, no people'
             elif "new year" in lower:
-                greeting = user_quote or "Happy New Year 2026"
+                greeting = user_quote or "Happy New Year"
                 cleaned += f', featuring bold luxury illuminated metallic 3D typography text "{greeting}" prominently centered, no people'
             elif "thanksgiving" in lower:
                 greeting = user_quote or "Happy Thanksgiving"
@@ -154,10 +156,8 @@ class FluxImageGenerator(ImageGenerator):
                 greeting = user_quote or "Happy Navratri"
                 cleaned += f', featuring prominent royal gold calligraphy typography text "{greeting}" gracefully centered, illuminated festive diya lamps, no people'
             elif is_hiring:
-                role = "Senior AI Engineer" if "ai" in lower or "engineer" in lower else "Lead Product Designer"
-                loc = "IN BANGALORE" if "bangalore" in lower else ""
-                head = f"WE ARE HIRING {loc}".strip()
-                cleaned += f', featuring bold high-impact advertising poster typography headline "{head}" and "{role}" clearly rendered in modern sans-serif typography, sleek glassmorphism UI accents, obsidian backdrop, no people'
+                head = user_quote or "WE ARE HIRING"
+                cleaned += f', featuring bold high-impact advertising poster typography headline "{head}" clearly rendered in modern sans-serif typography, sleek glassmorphism UI accents, obsidian backdrop, no people'
             elif is_festive and "no people" not in cleaned.lower():
                 cleaned += ', featuring prominent luxury metallic gold typography text "Season\'s Greetings" centered, festive decorative illumination, luxury advertising design, no people, no watermark'
             elif is_catalog and "studio" not in cleaned.lower():
