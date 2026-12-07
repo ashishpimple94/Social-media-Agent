@@ -953,6 +953,20 @@ export async function apiGetConnectedPlatforms(): Promise<ConnectedPlatformsResp
   return response.json();
 }
 
+export async function apiLookupLinkedInProfile(accessToken: string, signal: AbortSignal): Promise<{ author_urn: string; account_name: string | null }> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/social/linkedin/profile`, {
+    method: "POST",
+    signal,
+    headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ access_token: accessToken }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(typeof body?.detail === "string" ? body.detail : "Could not check your LinkedIn profile.", response.status);
+  }
+  return response.json();
+}
+
 export async function apiConnectSocialPlatform(payload: SocialConnectPayload): Promise<ConnectedPlatformsResponse> {
   const token = getAuthToken();
   const headers: Record<string, string> = {

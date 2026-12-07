@@ -50,6 +50,16 @@ async def test_social_connect_linkedin_auto_detects_urn(client):
         mock_client.get = AsyncMock(return_value=mock_userinfo)
         mock_client_cls.return_value.__aenter__.return_value = mock_client
 
+        preview = await client.post(
+            "/api/v1/social/linkedin/profile",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"access_token": "AQW_REAL_LINKEDIN_TOKEN"},
+        )
+        assert preview.status_code == 200
+        assert preview.json() == {"author_urn": "urn:li:person:abcXYZ123", "account_name": "Ashish Pimple"}
+        before_connect = await client.get("/api/v1/social/status", headers={"Authorization": f"Bearer {token}"})
+        assert before_connect.json()["platforms"]["linkedin"]["connected"] is False
+
         resp = await client.post(
             "/api/v1/social/connect",
             headers={"Authorization": f"Bearer {token}"},
@@ -64,8 +74,11 @@ async def test_social_connect_linkedin_auto_detects_urn(client):
 
 
 @pytest.mark.asyncio
-async def test_social_connect_linkedin_requires_urn_when_userinfo_denied(client):
-    """Verify clear 400 error if token lacks openid/profile scopes and author_urn is omitted."""
+@pytest.mark.parametrize(
+    ("provider_status", "expected_status", "message"),
+    [(401, 400, "rejected this access token"), (403, 400, "openid"), (429, 503, "temporarily unavailable")],
+)
+async def test_social_connect_linkedin_reports_lookup_failure(client, provider_status, expected_status, message):
     signup = await client.post(
         "/api/v1/auth/signup",
         json={"email": "li_denied@example.com", "password": "password123"},
@@ -74,7 +87,7 @@ async def test_social_connect_linkedin_requires_urn_when_userinfo_denied(client)
     token = signup.json()["access_token"]
 
     mock_denied = MagicMock()
-    mock_denied.status_code = 403
+    mock_denied.status_code = provider_status
 
     with patch("app.api.social_oauth_routes.httpx.AsyncClient") as mock_client_cls:
         mock_client = AsyncMock()
@@ -87,8 +100,8 @@ async def test_social_connect_linkedin_requires_urn_when_userinfo_denied(client)
             json={"platform": "linkedin", "access_token": "AQW_W_MEMBER_SOCIAL_ONLY"},
         )
 
-    assert resp.status_code == 400
-    assert "openid" in resp.json()["detail"]
+    assert resp.status_code == expected_status
+    assert message in resp.json()["detail"]
 
 
 @pytest.mark.asyncio

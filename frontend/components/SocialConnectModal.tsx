@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import { X, Check, ShieldCheck, Zap } from "./Icons";
 import {
   apiGetConnectedPlatforms,
+  apiLookupLinkedInProfile,
   apiConnectSocialPlatform,
   apiDisconnectSocialPlatform,
   ConnectedPlatformsResponse,
@@ -27,6 +28,9 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
   const [pageId, setPageId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkingLinkedIn, setCheckingLinkedIn] = useState(false);
+  const [linkedinFeedback, setLinkedinFeedback] = useState("");
+  const lookup = useRef<AbortController | null>(null);
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const fetchStatus = async () => {
@@ -46,21 +50,54 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
       fetchStatus();
       setMsg(null);
       setActiveFormPlatform(null);
+    } else {
+      setAccessToken("");
+      setAuthorUrn("");
+      setPageId("");
+      setAccountId("");
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    setLinkedinFeedback("");
+    setCheckingLinkedIn(false);
+    return () => lookup.current?.abort();
+  }, [isOpen, activeFormPlatform]);
+
   if (!isOpen) return null;
+
+  async function checkLinkedInToken() {
+    const token = accessToken.trim();
+    if (!token || (lookup.current && !lookup.current.signal.aborted)) return;
+    const controller = new AbortController();
+    lookup.current = controller;
+    setCheckingLinkedIn(true);
+    setLinkedinFeedback("");
+    try {
+      const profile = await apiLookupLinkedInProfile(token, controller.signal);
+      if (controller.signal.aborted) return;
+      setAuthorUrn(profile.author_urn);
+      setLinkedinFeedback(profile.account_name ? `Found ${profile.account_name}. Save credentials to connect.` : "Member ID found. Save credentials to connect.");
+    } catch (error) {
+      if (!controller.signal.aborted) setLinkedinFeedback(error instanceof Error ? error.message : "Could not check your LinkedIn profile.");
+    } finally {
+      if (lookup.current === controller) {
+        lookup.current = null;
+        if (!controller.signal.aborted) setCheckingLinkedIn(false);
+      }
+    }
+  }
 
   const handleConnect = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeFormPlatform) return;
+    if (!activeFormPlatform || checkingLinkedIn || !accessToken.trim()) return;
     setSubmitting(true);
     setMsg(null);
 
     try {
       const res = await apiConnectSocialPlatform({
         platform: activeFormPlatform,
-        access_token: accessToken.trim() || `token_${activeFormPlatform}_live_oauth`,
+        access_token: accessToken.trim(),
         author_urn: authorUrn.trim() || undefined,
         page_id: pageId.trim() || undefined,
         account_id: accountId.trim() || undefined,
@@ -317,7 +354,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                                 fontWeight: 600,
                               }}
                             >
-                              Not Linked
+                              Not connected
                             </span>
                           )}
                         </div>
@@ -410,9 +447,18 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                         </label>
                         <input
                           type="password"
+                          aria-label="OAuth access token"
+                          required
+                          disabled={checkingLinkedIn}
                           placeholder="Paste OAuth Access Token..."
                           value={accessToken}
-                          onChange={(e) => setAccessToken(e.target.value)}
+                          onChange={(e) => {
+                            setAccessToken(e.target.value);
+                            if (p.id === "linkedin") {
+                              setAuthorUrn("");
+                              setLinkedinFeedback("");
+                            }
+                          }}
                           style={{
                             width: "100%",
                             padding: "8px 12px",
@@ -432,10 +478,15 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                             <br />2. Open the <a href="https://www.linkedin.com/developers/tools/oauth" target="_blank" rel="noreferrer" style={{ color: "#0284c7", fontWeight: 700 }}>LinkedIn Developer OAuth Tool</a> and select scopes: <code>openid</code>, <code>profile</code>, and <code>w_member_social</code>.
                             <br />3. Paste the Access Token above — your Author URN is <strong>auto-detected</strong> automatically when <code>openid</code> + <code>profile</code> are enabled (or enter <code>urn:li:person:...</code> manually below).
                           </div>
-                          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                          <button type="button" className="btn-outline-sm" disabled={!accessToken.trim() || checkingLinkedIn || submitting} onClick={checkLinkedInToken}>
+                            {checkingLinkedIn ? "Checking LinkedIn…" : "Check LinkedIn token"}
+                          </button>
+                          <p role="status">{linkedinFeedback}</p>
+                          <label htmlFor="linkedin-author-urn" style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#334155", marginBottom: 4 }}>
                             LinkedIn Author URN (optional if openid + profile scopes enabled):
                           </label>
                           <input
+                            id="linkedin-author-urn"
                             type="text"
                             placeholder="urn:li:person:YOUR_ID or urn:li:organization:YOUR_ORG"
                             value={authorUrn}
@@ -498,7 +549,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
 
                       <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || checkingLinkedIn || !accessToken.trim()}
                         style={{
                           alignSelf: "flex-end",
                           padding: "8px 16px",

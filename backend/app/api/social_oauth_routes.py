@@ -4,6 +4,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import httpx
+from pydantic import BaseModel, SecretStr
 
 from app.api.auth import get_current_user
 from app.db.models import User
@@ -19,6 +20,20 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/social", tags=["Social Media OAuth & Integration"])
 
+LINKEDIN_IDENTITY_MISSING = (
+    "LinkedIn did not return a member ID. Check that your token has openid and profile "
+    "for profile lookup and w_member_social for posting."
+)
+
+
+class LinkedInTokenLookup(BaseModel):
+    access_token: SecretStr
+
+
+class LinkedInProfilePreview(BaseModel):
+    author_urn: str
+    account_name: str | None
+
 
 async def _resolve_linkedin_identity(access_token: str) -> tuple[Optional[str], Optional[str]]:
     """Query LinkedIn OIDC userinfo or /v2/me to auto-discover member URN and display name."""
@@ -26,6 +41,16 @@ async def _resolve_linkedin_identity(access_token: str) -> tuple[Optional[str], 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get("https://api.linkedin.com/v2/userinfo", headers=headers)
+            if resp.status_code == 401:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="LinkedIn rejected this access token. Generate a fresh LinkedIn access token and reconnect.",
+                )
+            if resp.status_code == 429 or resp.status_code >= 500:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="LinkedIn profile lookup is temporarily unavailable. Try connecting again in a few minutes.",
+                )
             if resp.status_code == 200:
                 data = resp.json()
                 sub = data.get("sub")
@@ -44,9 +69,30 @@ async def _resolve_linkedin_identity(access_token: str) -> tuple[Optional[str], 
                 full_name = f"{first} {last}".strip()
                 if member_id:
                     return f"urn:li:person:{member_id}", (full_name or None)
-    except Exception as exc:
-        logger.warning(f"LinkedIn profile lookup error: {exc}")
+    except httpx.RequestError as exc:
+        logger.warning("LinkedIn profile lookup request failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Zorvyn could not reach LinkedIn to look up your profile. Try connecting again in a few minutes.",
+        ) from None
+    except (ValueError, AttributeError, TypeError):
+        logger.warning("LinkedIn returned an unreadable profile response")
     return None, None
+
+
+@router.post("/linkedin/profile", response_model=LinkedInProfilePreview)
+async def lookup_linkedin_profile(
+    payload: LinkedInTokenLookup,
+    _user: User = Depends(get_current_user),
+) -> LinkedInProfilePreview:
+    """Look up a member without saving credentials or publishing a post."""
+    token = payload.access_token.get_secret_value().strip()
+    if not token or len(token) > 4096 or not token.isascii() or any(char.isspace() for char in token) or is_sandbox_token(token):
+        raise HTTPException(status_code=400, detail="Enter a valid LinkedIn access token from the OAuth tool.")
+    urn, name = await _resolve_linkedin_identity(token)
+    if not urn:
+        raise HTTPException(status_code=400, detail=LINKEDIN_IDENTITY_MISSING)
+    return LinkedInProfilePreview(author_urn=urn, account_name=name)
 
 
 @router.get("/status", response_model=ConnectedPlatformsResponse)
@@ -123,8 +169,8 @@ async def connect_social_platform(
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=(
-                        "Could not auto-detect your LinkedIn Author URN because this token does not have "
-                        "'openid' + 'profile' permissions. Regenerate your token with 'openid', 'profile', "
+                        "LinkedIn did not return a member ID for this access token. "
+                        "Confirm that the token was issued with 'openid', 'profile', "
                         "and 'w_member_social' scopes (enable 'Sign In with LinkedIn using OpenID Connect' in Products), "
                         "or enter your Author URN (urn:li:person:YOUR_ID) manually."
                     ),
