@@ -9,19 +9,15 @@ import {
   fetchAdminTelemetryApi,
   AdminTelemetryData,
 } from "../lib/api";
-import { LogoConfig } from "./BrandLogo";
 import { SocialIcon } from "./SocialIcons";
-import { EnterpriseSlider } from "./EnterpriseSlider";
 
 interface EnterpriseAdminSuiteProps {
   user: User | null;
   history: JobResponse[];
-  logoConfig: LogoConfig;
   strictBrandPolicy: boolean;
   setStrictBrandPolicy: (val: boolean) => void;
   watermarkEnabled: boolean;
   setWatermarkEnabled: (val: boolean) => void;
-  onApproveToAutopilot?: (post: any) => void;
   autopilotPosts: any[];
   togglePostApproval: (id: string) => void;
 }
@@ -29,12 +25,10 @@ interface EnterpriseAdminSuiteProps {
 export function EnterpriseAdminSuite({
   user,
   history,
-  logoConfig,
   strictBrandPolicy,
   setStrictBrandPolicy,
   watermarkEnabled,
   setWatermarkEnabled,
-  onApproveToAutopilot,
   autopilotPosts,
   togglePostApproval,
 }: EnterpriseAdminSuiteProps) {
@@ -944,13 +938,6 @@ export function EnterpriseAdminSuite({
         </div>
       )}
 
-      {/* Campaign Showcase Slider */}
-      <div style={{ marginTop: 24 }}>
-        <EnterpriseSlider
-          logoConfig={logoConfig}
-          onApprovePost={onApproveToAutopilot}
-        />
-      </div>
     </section>
   );
 }

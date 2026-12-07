@@ -18,7 +18,7 @@ import { SchedulerCalendarView } from "../../components/SchedulerCalendarView";
 import { SettingsView } from "../../components/SettingsView";
 import { EnterpriseAdminSuite } from "../../components/EnterpriseAdminSuite";
 import { CommandPaletteModal } from "../../components/CommandPaletteModal";
-import { LogoConfig, DEFAULT_LOGO_CONFIG, sanitizeLogoConfig } from "../../components/BrandLogo";
+import { CampaignExamples } from "../../components/EnterpriseSlider";
 import { useAuth } from "../../context/AuthContext";
 import { useGeneration } from "../../hooks/useGeneration";
 import { useHistory } from "../../hooks/useHistory";
@@ -70,8 +70,7 @@ function DashboardContent() {
   // Saved items count badge
   const [savedCount, setSavedCount] = useState<number>(0);
 
-  // Admin and logo state for enterprise admin suite
-  const [logoConfig, setLogoConfig] = useState<LogoConfig>(DEFAULT_LOGO_CONFIG);
+  // Admin policy controls
   const [strictBrandPolicy, setStrictBrandPolicy] = useState(true);
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
 
@@ -83,12 +82,6 @@ function DashboardContent() {
 
   useEffect(() => {
     refreshSavedCount();
-    try {
-      const saved = window.localStorage.getItem("postpulse_logo_config");
-      if (saved) {
-        setLogoConfig(sanitizeLogoConfig(JSON.parse(saved)));
-      }
-    } catch {}
   }, [refreshSavedCount]);
 
   // Auth gate
@@ -397,7 +390,10 @@ function DashboardContent() {
 
           {/* VIEW 2: AI PROMPT LIBRARY */}
           {activeTab === "library" && (
-            <PromptLibraryView onUsePromptInStudio={handleUsePromptInStudio} />
+            <>
+              <CampaignExamples onUsePrompt={handleReusePromptInStudio} />
+              <PromptLibraryView onUsePromptInStudio={handleUsePromptInStudio} />
+            </>
           )}
 
           {/* VIEW 3: MY GENERATIONS */}
@@ -437,7 +433,6 @@ function DashboardContent() {
               <EnterpriseAdminSuite
                 user={user}
                 history={history}
-                logoConfig={logoConfig}
                 strictBrandPolicy={strictBrandPolicy}
                 setStrictBrandPolicy={setStrictBrandPolicy}
                 watermarkEnabled={watermarkEnabled}
