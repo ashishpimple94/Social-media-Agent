@@ -133,7 +133,10 @@ export function ExecutiveDashboardView({
                       aria-pressed={status === stage}
                       onClick={() => {
                         setStatus(stage);
-                        draftFilterRef.current?.focus();
+                    const filter = draftFilterRef.current;
+                    if (!filter) return;
+                    filter.focus({ preventScroll: true });
+                    filter.scrollIntoView({ block: "center", inline: "nearest" });
                       }}
                     >
                       <span className="overview-widget-icon"><Icon size={19} /></span>

@@ -492,7 +492,7 @@ export function ImagePreviewCanvas({
         </>
       ) : (
         /* SOCIAL MEDIA PLATFORM MOCKUP PREVIEW */
-        <div className="social-mockup-scroll-frame" id="review-mockup-section">
+        <div key={activeViewTab} className="social-mockup-scroll-frame" id="review-mockup-section">
           {(() => {
             const brandName = job?.request?.brand_name?.trim() || "Zorvyn AI";
             const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9]/g, ".");

@@ -12388,3 +12388,57 @@ body {
 
 .publishing-guide-content a { color: #9a3412; text-decoration: underline; }
 .publishing-guide-steps { margin-top: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.app-studio-root),
+  .studio-main-viewport,
+  .studio-locked-view .studio-col-left,
+  .studio-locked-view .studio-col-right {
+    scroll-behavior: smooth;
+  }
+
+  .preview-canvas-container :is(.canvas-display-viewport, .social-mockup-scroll-frame) {
+    animation: studioPreviewEnter 180ms ease-out;
+  }
+
+  .publishing-guide-platforms details[open] .publishing-guide-content {
+    animation: dashboardDropdownOpen 160ms ease-out both;
+  }
+}
+
+@keyframes studioPreviewEnter {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .studio-main-viewport details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 180ms ease, opacity 140ms ease, content-visibility 180ms allow-discrete;
+    }
+
+    .studio-main-viewport details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+
+    .overview-widget-settings[open] > :is(fieldset, button),
+    .publishing-guide-platforms details[open] .publishing-guide-content {
+      animation: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-studio-body .app-sidebar {
+    transition: none !important;
+  }
+
+  .sidebar-backdrop-mobile {
+    animation: none !important;
+  }
+}
