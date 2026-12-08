@@ -28,6 +28,7 @@ class UserRepository:
         role: str = "creator",
         tier: str = "small_business",
         tokens_total: int = 2000,
+        google_subject: Optional[str] = None,
     ) -> User:
         """Create a user with the role and tier set by the trusted caller."""
         email_clean = email.strip().lower()
@@ -35,6 +36,7 @@ class UserRepository:
         user = User(
             email=email_clean,
             hashed_password=hashed_password,
+            google_subject=google_subject,
             full_name=full_name.strip() if full_name else None,
             role=role,
             tier=tier,
@@ -87,6 +89,10 @@ class UserRepository:
         """Fetch a single user by email address (case-insensitive)."""
         stmt = select(User).where(func.lower(User.email) == email.strip().lower())
         result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_by_google_subject(self, subject: str) -> Optional[User]:
+        result = await self.session.execute(select(User).where(User.google_subject == subject))
         return result.scalar_one_or_none()
 
     async def delete(self, user_id: UUID) -> bool:

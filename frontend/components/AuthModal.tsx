@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { GoogleSignIn } from "./GoogleSignIn";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
 import { PostPulseMarkSVG } from "./BrandLogo";
@@ -12,13 +13,10 @@ export function AuthModal() {
     closeAuthModal,
     setAuthModalTab,
     login,
-    signup,
   } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const [busy, setBusy] = useState(false);
@@ -32,7 +30,6 @@ export function AuthModal() {
     if (isAuthModalOpen) {
       setErrorMessage(null);
       setPassword("");
-      setConfirmPassword("");
       setTimeout(() => {
         firstInputRef.current?.focus();
       }, 50);
@@ -50,49 +47,15 @@ export function AuthModal() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isAuthModalOpen, closeAuthModal]);
 
-  // Password strength calculation
-  const passwordStrength = useMemo(() => {
-    if (!password) return { score: 0, label: "", color: "#E5E7EB" };
-    let score = 0;
-    if (password.length >= 10) score += 1;
-    if (password.length >= 14) score += 1;
-    if (/[0-9]/.test(password)) score += 1;
-    if (/[^A-Za-z0-9]/.test(password)) score += 1;
-
-    if (score <= 1) return { score: 1, label: "Weak", color: "#dc2626" };
-    if (score <= 3) return { score: 2, label: "Medium", color: "#d97706" };
-    return { score: 3, label: "Strong", color: "#16a34a" };
-  }, [password]);
-
   if (!isAuthModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (authModalTab === "signup") {
-      if (password.length < 10 || password.length > 128) {
-        setErrorMessage("Use a password between 10 and 128 characters.");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setErrorMessage("Passwords do not match.");
-        return;
-      }
-    }
-
     setBusy(true);
     try {
-      if (authModalTab === "login") {
-        await login({ email: email.trim(), password });
-      } else {
-        await signup({
-          email: email.trim(),
-          password,
-          full_name: fullName.trim() || undefined,
-        });
-        window.location.assign("/onboarding");
-      }
+      await login({ email: email.trim(), password });
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -212,133 +175,69 @@ export function AuthModal() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate>
-          {authModalTab === "signup" && (
+        <GoogleSignIn />
+        {authModalTab === "signup" ? (
+          <p>Sign up with Google to get one free image generation.</p>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate>
+
             <div className="auth-form-group">
-              <label className="auth-form-label" htmlFor="modal-fullname">
-                Full Name
+              <label className="auth-form-label" htmlFor="modal-email">
+                Email
               </label>
               <input
-                id="modal-fullname"
-                type="text"
+                id="modal-email"
+                ref={firstInputRef}
+                type="email"
                 className="auth-form-input"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Alex Morgan"
-                disabled={busy}
-              />
-            </div>
-          )}
-
-          <div className="auth-form-group">
-            <label className="auth-form-label" htmlFor="modal-email">
-              Email
-            </label>
-            <input
-              id="modal-email"
-              ref={firstInputRef}
-              type="email"
-              className="auth-form-input"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@email.com"
-              disabled={busy}
-            />
-          </div>
-
-          <div className="auth-form-group">
-            <label className="auth-form-label" htmlFor="modal-password">
-              Password
-            </label>
-            <div className="auth-password-wrap">
-              <input
-                id="modal-password"
-                type={showPassword ? "text" : "password"}
-                className="auth-form-input"
-                autoComplete={authModalTab === "login" ? "current-password" : "new-password"}
+                autoComplete="email"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@email.com"
                 disabled={busy}
               />
-              <button
-                type="button"
-                className="auth-password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? "👁️" : "👁️‍🗨️"}
-              </button>
             </div>
 
-            {authModalTab === "signup" && password && (
-              <div style={{ marginTop: 8 }}>
-                <div className="password-strength" aria-hidden="true">
-                  <div
-                    className="password-strength-bar"
-                    style={{
-                      backgroundColor: passwordStrength.score >= 1 ? passwordStrength.color : "#E5E7EB",
-                    }}
-                  />
-                  <div
-                    className="password-strength-bar"
-                    style={{
-                      backgroundColor: passwordStrength.score >= 2 ? passwordStrength.color : "#E5E7EB",
-                    }}
-                  />
-                  <div
-                    className="password-strength-bar"
-                    style={{
-                      backgroundColor: passwordStrength.score >= 3 ? passwordStrength.color : "#E5E7EB",
-                    }}
-                  />
-                </div>
-                <span
-                  className="password-strength-label"
-                  style={{ color: passwordStrength.color, fontWeight: 600, fontSize: 11, marginTop: 4, display: "block" }}
+            <div className="auth-form-group">
+              <label className="auth-form-label" htmlFor="modal-password">
+                Password
+              </label>
+              <div className="auth-password-wrap">
+                <input
+                  id="modal-password"
+                  type={showPassword ? "text" : "password"}
+                  className="auth-form-input"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  disabled={busy}
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  Strength: {passwordStrength.label}
-                </span>
+                  {showPassword ? "👁️" : "👁️‍🗨️"}
+                </button>
               </div>
-            )}
-          </div>
 
-          {authModalTab === "signup" && (
-            <div className="auth-form-group">
-              <label className="auth-form-label" htmlFor="modal-confirm-password">
-                Confirm Password
-              </label>
-              <input
-                id="modal-confirm-password"
-                type="password"
-                className="auth-form-input"
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                disabled={busy}
-              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            className="btn-primary-blue"
-            disabled={busy || !email || !password || (authModalTab === "signup" && !confirmPassword)}
-            style={{ marginTop: 10 }}
-          >
-            {busy
-              ? "Authenticating..."
-              : authModalTab === "login"
-              ? "Log in"
-              : "Create Account"}
-          </button>
-        </form>
+
+            <button
+              type="submit"
+              className="btn-primary-blue"
+              disabled={busy || !email || !password}
+              style={{ marginTop: 10 }}
+            >
+              {busy ? "Authenticating..." : "Log in"}
+            </button>
+          </form>
+        )}
 
         <div className="auth-footer-links" style={{ marginTop: 18, paddingTop: 14 }}>
           {authModalTab === "login" ? (

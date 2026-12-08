@@ -1,4 +1,5 @@
 import asyncio
+import json
 from collections.abc import AsyncGenerator
 from typing import Any
 import fakeredis.aioredis as fake_aioredis
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.arq_pool import get_arq
+from app.api import auth_routes
 from app.core.config import Settings, get_settings
 from app.core.redis import get_redis
 from app.core.security import create_access_token
@@ -135,3 +137,24 @@ async def generation_client(client, db_session):
     user = await UserRepository(db_session).create(email="generation@example.com", hashed_password="test-hash")
     client.headers["Authorization"] = f"Bearer {create_access_token(subject=user.id)}"
     return client
+
+
+@pytest.fixture
+def google_signup(client, test_settings, monkeypatch):
+    test_settings.GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com"
+    monkeypatch.setattr(auth_routes, "verify_google_credential", lambda credential, _audience: json.loads(credential))
+
+    async def sign_in(email, name=None, *, subject=None, **overrides):
+        config = await client.get("/api/v1/auth/google")
+        assert config.status_code == 200
+        claims = {
+            "sub": subject or email,
+            "email": email,
+            "name": name,
+            "email_verified": True,
+            "nonce": config.json()["nonce"],
+            **overrides,
+        }
+        return await client.post("/api/v1/auth/google", json={"credential": json.dumps(claims)})
+
+    return sign_in

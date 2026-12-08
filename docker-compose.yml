@@ -69,6 +69,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ORIGINS: '["http://localhost:3000"]'
       RATE_LIMIT_PER_MINUTE: 20
       CACHE_TTL_SECONDS: 86400

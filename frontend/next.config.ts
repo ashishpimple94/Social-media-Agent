@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async rewrites() {
-    return [{ source: "/showcase-assets/:asset", destination: "/images/:asset" }];
+    const authApi = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    return [
+      { source: "/showcase-assets/:asset", destination: "/images/:asset" },
+      { source: "/api/v1/auth/google", destination: `${authApi.replace(/\/$/, "")}/api/v1/auth/google` },
+    ];
   },
   images: {
     formats: ["image/avif", "image/webp"],

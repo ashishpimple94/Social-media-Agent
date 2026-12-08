@@ -71,11 +71,9 @@ async def test_history_pagination(client: AsyncClient, db_session):
 
 
 @pytest.mark.asyncio
-async def test_signup_trial_returns_failed_credit_once(client: AsyncClient, db_session):
-    signup = await client.post("/api/v1/auth/signup", json={
-        "email": "trial@example.com", "password": "ValidPassword123!",
-    })
-    assert signup.status_code == 201
+async def test_signup_trial_returns_failed_credit_once(client: AsyncClient, db_session, google_signup):
+    signup = await google_signup("trial@example.com")
+    assert signup.status_code == 200
     token = signup.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     payload = {"prompt": "A trial image of a sunrise", "width": 512, "height": 512}

@@ -113,6 +113,8 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
         await _safe_add_column(conn, "users", "brand_guide", "TEXT")
         await _safe_add_column(conn, "users", "product_faq", "TEXT")
         await _safe_add_column(conn, "users", "brand_profile", json_type)
+        await _safe_add_column(conn, "users", "google_subject", "VARCHAR(255)")
+        await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_subject ON users (google_subject)"))
         await _safe_add_column(conn, "users", "role", "VARCHAR(50) DEFAULT 'creator'")
         await _safe_add_column(conn, "users", "tier", "VARCHAR(50) DEFAULT 'small_business'")
         await _safe_add_column(conn, "users", "tokens_total", "INTEGER DEFAULT 2000")

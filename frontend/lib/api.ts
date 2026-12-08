@@ -27,13 +27,8 @@ export interface CreditBalance {
 export interface TokenResponse {
   access_token: string;
   token_type: string;
+  is_new_user?: boolean;
   user: User;
-}
-
-export interface SignupPayload {
-  email: string;
-  password: string;
-  full_name?: string;
 }
 
 export async function apiSaveBrandProfile(brand: BrandKitData): Promise<User> {
@@ -213,35 +208,29 @@ const getAuthHeaders = (): Record<string, string> => {
 // Authentication APIs
 // ==========================================
 
-export async function apiSignup(data: SignupPayload): Promise<TokenResponse> {
-  const url = `${getBaseUrl()}/api/v1/auth/signup`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
+export async function getGoogleAuthConfig(signal: AbortSignal): Promise<{ client_id: string; nonce: string }> {
+  const response = await fetch("/api/v1/auth/google", {
+    credentials: "include",
+    cache: "no-store",
+    signal,
   });
+  if (!response.ok) throw new ApiError("Google sign-in is currently unavailable.", response.status);
+  return response.json();
+}
 
+export async function apiGoogleSignIn(credential: string): Promise<TokenResponse> {
+  const response = await fetch("/api/v1/auth/google", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ credential }),
+  });
   if (!response.ok) {
-    let errorMessage = `Registration failed (${response.status})`;
-    try {
-      const errorData = await response.json();
-      if (typeof errorData.detail === "string") {
-        errorMessage = errorData.detail;
-      } else if (Array.isArray(errorData.detail)) {
-        errorMessage = errorData.detail.map((d: { msg?: string }) => d.msg || "Invalid input").join(", ");
-      }
-    } catch {
-      // Fallback
-    }
-    throw new ApiError(errorMessage, response.status);
+    const error = await response.json().catch(() => null);
+    throw new ApiError(typeof error?.detail === "string" ? error.detail : "Google sign-in failed.", response.status);
   }
-
   const result: TokenResponse = await response.json();
-  if (result.access_token) {
-    setAuthToken(result.access_token);
-  }
+  setAuthToken(result.access_token);
   return result;
 }
 
@@ -569,34 +558,6 @@ export async function updateUserClassificationApi(
 
   if (!response.ok) {
     let errorMessage = `Failed to update user classification (${response.status})`;
-    try {
-      const errorData = await response.json();
-      if (typeof errorData.detail === "string") errorMessage = errorData.detail;
-    } catch {}
-    throw new ApiError(errorMessage, response.status);
-  }
-  return response.json();
-}
-
-export async function adminCreateUserApi(data: {
-  email: string;
-  password: string;
-  full_name?: string;
-  role?: string;
-  tier?: string;
-}): Promise<User> {
-  const url = `${getBaseUrl()}/api/v1/auth/users`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    let errorMessage = `Failed to create user (${response.status})`;
     try {
       const errorData = await response.json();
       if (typeof errorData.detail === "string") errorMessage = errorData.detail;

@@ -95,6 +95,8 @@ class Settings(BaseSettings):
         default=None,
         description="LinkedIn OAuth2 App Client Secret",
     )
+    GOOGLE_CLIENT_ID: str = ""
+
     JWT_SECRET_KEY: str = Field(
         default="aura-diffusion-super-secret-jwt-key-2026-change-in-production",
         description="Secret key for signing and validating JWT tokens",

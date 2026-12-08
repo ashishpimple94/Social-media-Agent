@@ -10,7 +10,6 @@ import {
   AdminTelemetryData,
   fetchUsersList,
   updateUserClassificationApi,
-  adminCreateUserApi,
   deleteUserApi,
   fetchAdminTelemetryApi,
   listGenerations,
@@ -46,15 +45,6 @@ export default function AdminPortalPage() {
   // Audit
   const [auditJobs, setAuditJobs] = useState<JobResponse[]>([]);
   const [loadingAudit, setLoadingAudit] = useState<boolean>(false);
-
-  // Provision User Modal State
-  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
-  const [newEmail, setNewEmail] = useState<string>("");
-  const [newFullName, setNewFullName] = useState<string>("");
-  const [newPassword, setNewPassword] = useState<string>("");
-  const [newRole, setNewRole] = useState<string>("creator");
-  const [newTier, setNewTier] = useState<string>("small_business");
-  const [creatingUser, setCreatingUser] = useState<boolean>(false);
 
   // Broadcast Email State
   const [broadcastSubject, setBroadcastSubject] = useState<string>("");
@@ -190,33 +180,6 @@ export default function AdminPortalPage() {
       setTimeout(() => setActionError(null), 4000);
     } finally {
       setUpdatingUserId(null);
-    }
-  };
-
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newEmail || !newPassword) return;
-    setCreatingUser(true);
-    setActionError(null);
-    try {
-      const created = await adminCreateUserApi({
-        email: newEmail.trim().toLowerCase(),
-        password: newPassword,
-        full_name: newFullName.trim() || undefined,
-        role: newRole,
-        tier: newTier,
-      });
-      setTeamUsers((prev) => [created, ...prev]);
-      setShowCreateModal(false);
-      setNewEmail("");
-      setNewFullName("");
-      setNewPassword("");
-      setActionNotice(`✓ New account created for ${created.email} (${created.role}/${created.tier})`);
-      setTimeout(() => setActionNotice(null), 5000);
-    } catch (err: any) {
-      setActionError(err.message || "Failed to provision account");
-    } finally {
-      setCreatingUser(false);
     }
   };
 
@@ -710,25 +673,6 @@ export default function AdminPortalPage() {
                   }}
                 >
                   📥 Export Users CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(true)}
-                  style={{
-                    background: "#ea580c",
-                    border: "none",
-                    color: "#fff",
-                    borderRadius: 8,
-                    padding: "8px 16px",
-                    fontSize: "0.82rem",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <span>＋</span> Provision New User
                 </button>
               </div>
             </div>
@@ -1629,201 +1573,6 @@ export default function AdminPortalPage() {
         )}
       </div>
 
-      {/* Manual User Creation Modal */}
-      {showCreateModal && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.75)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 100,
-            padding: 20,
-          }}
-        >
-          <div
-            style={{
-              background: "#131826",
-              border: "1px solid #334155",
-              borderRadius: 16,
-              maxWidth: 480,
-              width: "100%",
-              padding: 26,
-              boxShadow: "0 20px 40px rgba(0,0,0,0.5)",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ fontSize: "1.15rem", fontWeight: 800, margin: 0, color: "#f8fafc" }}>
-                Provision New User Account
-              </h3>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: "1.1rem" }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateUser}>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                  EMAIL ADDRESS *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="user@company.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  style={{
-                    width: "100%",
-                    background: "#0b0f19",
-                    border: "1px solid #334155",
-                    color: "#f8fafc",
-                    borderRadius: 8,
-                    padding: "8px 12px",
-                    fontSize: "0.84rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                  FULL NAME / BRAND CONTACT
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Sarah Jenkins"
-                  value={newFullName}
-                  onChange={(e) => setNewFullName(e.target.value)}
-                  style={{
-                    width: "100%",
-                    background: "#0b0f19",
-                    border: "1px solid #334155",
-                    color: "#f8fafc",
-                    borderRadius: 8,
-                    padding: "8px 12px",
-                    fontSize: "0.84rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                  INITIAL PASSWORD *
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  style={{
-                    width: "100%",
-                    background: "#0b0f19",
-                    border: "1px solid #334155",
-                    color: "#f8fafc",
-                    borderRadius: 8,
-                    padding: "8px 12px",
-                    fontSize: "0.84rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 18 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                    ROLE CLASSIFICATION
-                  </label>
-                  <select
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value)}
-                    style={{
-                      width: "100%",
-                      background: "#0b0f19",
-                      border: "1px solid #334155",
-                      color: "#f8fafc",
-                      borderRadius: 8,
-                      padding: "8px 10px",
-                      fontSize: "0.84rem",
-                    }}
-                  >
-                    <option value="creator">🎨 Creator</option>
-                    <option value="manager">💼 Manager</option>
-                    <option value="viewer">👀 Viewer</option>
-                    <option value="admin">👑 Admin</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#94a3b8", marginBottom: 4 }}>
-                    SUBSCRIPTION TIER
-                  </label>
-                  <select
-                    value={newTier}
-                    onChange={(e) => setNewTier(e.target.value)}
-                    style={{
-                      width: "100%",
-                      background: "#0b0f19",
-                      border: "1px solid #334155",
-                      color: "#f8fafc",
-                      borderRadius: 8,
-                      padding: "8px 10px",
-                      fontSize: "0.84rem",
-                    }}
-                  >
-                    <option value="small_business">💼 Small Business</option>
-                    <option value="medium_business">📈 Medium Business</option>
-                    <option value="enterprise">🏢 Enterprise</option>
-                    <option value="individual">👤 Individual</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  style={{
-                    background: "#1e293b",
-                    border: "1px solid #334155",
-                    color: "#94a3b8",
-                    borderRadius: 8,
-                    padding: "8px 14px",
-                    fontSize: "0.84rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingUser}
-                  style={{
-                    background: "#ea580c",
-                    border: "none",
-                    color: "#fff",
-                    borderRadius: 8,
-                    padding: "8px 18px",
-                    fontWeight: 700,
-                    fontSize: "0.84rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  {creatingUser ? "Provisioning..." : "Provision Account"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

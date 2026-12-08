@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { GoogleSignIn } from "./GoogleSignIn";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
@@ -207,15 +208,12 @@ const CAMPAIGN_PRESETS: CampaignPreset[] = [
 export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, signup } = useAuth();
+  const { login } = useAuth();
 
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -253,20 +251,6 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
     return () => clearTimeout(timeoutId);
   }, [activePresetIndex]);
 
-  // Password strength calculation
-  const passwordStrength = useMemo(() => {
-    if (!password) return { score: 0, label: "", color: "#E5E7EB" };
-    let score = 0;
-    if (password.length >= 10) score += 1;
-    if (password.length >= 14) score += 1;
-    if (/[0-9]/.test(password)) score += 1;
-    if (/[^A-Za-z0-9]/.test(password)) score += 1;
-
-    if (score <= 1) return { score: 1, label: "Weak", color: "#dc2626" };
-    if (score <= 3) return { score: 2, label: "Medium", color: "#d97706" };
-    return { score: 3, label: "Strong", color: "#16a34a" };
-  }, [password]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -277,41 +261,12 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
       return;
     }
 
-    if (mode === "signup") {
-      if (password.length < 10 || password.length > 128) {
-        setErrorMessage("Use a password between 10 and 128 characters.");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setErrorMessage("Passwords do not match.");
-        return;
-      }
-    }
-
     setBusy(true);
     try {
-      if (mode === "login") {
-        await login({ email: trimmedEmail, password });
-      } else {
-        await signup({
-          email: trimmedEmail,
-          password,
-          full_name: fullName.trim() || undefined,
-        });
-      }
-      if (mode === "signup") {
-        router.replace("/onboarding");
-      } else {
-        const redirect = searchParams.get("redirect");
-        let destination = "/dashboard";
-        if (redirect?.startsWith("/")) {
-          try {
-            const url = new URL(redirect, window.location.origin);
-            if (url.origin === window.location.origin) destination = url.pathname + url.search + url.hash;
-          } catch {}
-        }
-        router.replace(destination);
-      }
+      await login({ email: trimmedEmail, password });
+      const redirect = searchParams.get("redirect");
+      const destination = new URL(redirect || "/dashboard", window.location.origin);
+      router.replace(destination.origin === window.location.origin ? destination.pathname + destination.search + destination.hash : "/dashboard");
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -518,19 +473,24 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate>
-            {mode === "signup" && (
+          <GoogleSignIn destination={searchParams.get("redirect") || "/dashboard"} />
+          {mode === "signup" ? (
+            <p style={{ fontSize: "0.82rem", textAlign: "center" }}>Sign up with Google to get one free image generation.</p>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate>
+
               <div style={{ marginBottom: "0.45rem" }}>
                 <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
-                  Full Name
+                  Email Address
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   className="avir-auth-input"
-                  placeholder="e.g. Alex Morgan"
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="name@company.com"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   disabled={busy}
                   style={{
                     width: "100%",
@@ -546,171 +506,83 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
                   }}
                 />
               </div>
-            )}
 
-            <div style={{ marginBottom: "0.45rem" }}>
-              <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
-                Email Address
-              </label>
-              <input
-                type="email"
-                className="avir-auth-input"
-                placeholder="name@company.com"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={busy}
+              <div style={{ marginBottom: "0.45rem" }}>
+                <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
+                  Password
+                </label>
+                <div style={{ position: "relative" }}>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    className="avir-auth-input"
+                    placeholder={"••••••••"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={busy}
+                    style={{
+                      width: "100%",
+                      height: 34,
+                      padding: "0 36px 0 10px",
+                      background: "#faf4ed",
+                      border: "1px solid #f0dfd2",
+                      borderRadius: 8,
+                      fontSize: "0.8rem",
+                      color: "#1d140e",
+                      boxSizing: "border-box",
+                      outline: "none",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: "absolute",
+                      right: 4,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      border: "none",
+                      background: "transparent",
+                      color: "#8c7a6e",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: 6,
+                    }}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+
+              <button
+                type="submit"
+                className="avir-auth-submit-btn"
+                disabled={busy || !email || !password}
                 style={{
                   width: "100%",
-                  height: 34,
-                  padding: "0 10px",
-                  background: "#faf4ed",
-                  border: "1px solid #f0dfd2",
-                  borderRadius: 8,
-                  fontSize: "0.8rem",
-                  color: "#1d140e",
-                  boxSizing: "border-box",
-                  outline: "none",
+                  height: 36,
+                  border: "none",
+                  borderRadius: 9999,
+                  background: "linear-gradient(135deg, #ea580c, #dc2626)",
+                  color: "#ffffff",
+                  fontFamily: "inherit",
+                  fontSize: "0.84rem",
+                  fontWeight: 700,
+                  cursor: busy ? "wait" : "pointer",
+                  boxShadow: "0 4px 14px rgba(234, 88, 12, 0.3)",
+                  marginTop: 4,
+                  transition: "all 0.15s ease",
                 }}
-              />
-            </div>
-
-            <div style={{ marginBottom: "0.45rem" }}>
-              <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
-                Password
-              </label>
-              <div style={{ position: "relative" }}>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  className="avir-auth-input"
-                  placeholder={mode === "login" ? "••••••••" : "At least 10 characters"}
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={busy}
-                  style={{
-                    width: "100%",
-                    height: 34,
-                    padding: "0 36px 0 10px",
-                    background: "#faf4ed",
-                    border: "1px solid #f0dfd2",
-                    borderRadius: 8,
-                    fontSize: "0.8rem",
-                    color: "#1d140e",
-                    boxSizing: "border-box",
-                    outline: "none",
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: "absolute",
-                    right: 4,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    border: "none",
-                    background: "transparent",
-                    color: "#8c7a6e",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: 6,
-                  }}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-            </div>
-
-            {mode === "signup" && (
-              <>
-                <div style={{ marginBottom: "0.45rem" }}>
-                  <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#292524", marginBottom: 2 }}>
-                    Confirm Password
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      className="avir-auth-input"
-                      placeholder="Repeat password"
-                      autoComplete="new-password"
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      disabled={busy}
-                      style={{
-                        width: "100%",
-                        height: 34,
-                        padding: "0 36px 0 10px",
-                        background: "#faf4ed",
-                        border: "1px solid #f0dfd2",
-                        borderRadius: 8,
-                        fontSize: "0.8rem",
-                        color: "#1d140e",
-                        boxSizing: "border-box",
-                        outline: "none",
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      style={{
-                        position: "absolute",
-                        right: 4,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        border: "none",
-                        background: "transparent",
-                        color: "#8c7a6e",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: 6,
-                      }}
-                      aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                    >
-                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
-
-              </>
-            )}
-
-            <button
-              type="submit"
-              className="avir-auth-submit-btn"
-              disabled={busy || !email || !password || (mode === "signup" && !confirmPassword)}
-              style={{
-                width: "100%",
-                height: 36,
-                border: "none",
-                borderRadius: 9999,
-                background: "linear-gradient(135deg, #ea580c, #dc2626)",
-                color: "#ffffff",
-                fontFamily: "inherit",
-                fontSize: "0.84rem",
-                fontWeight: 700,
-                cursor: busy ? "wait" : "pointer",
-                boxShadow: "0 4px 14px rgba(234, 88, 12, 0.3)",
-                marginTop: 4,
-                transition: "all 0.15s ease",
-              }}
-            >
-              {busy ? "Authenticating..." : mode === "login" ? "Log In to Studio" : "Create Free Account"}
-            </button>
-            {mode === "signup" && (
-              <p style={{ fontSize: "0.82rem", textAlign: "center", margin: "8px 0 0" }}>
-                Your account includes one free image generation.
-              </p>
-            )}
-          </form>
+              >
+                {busy ? "Authenticating..." : "Log In to Studio"}
+              </button>
+            </form>
+          )}
 
           {/* Footer links */}
           <div

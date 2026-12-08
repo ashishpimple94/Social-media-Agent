@@ -53,6 +53,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images
       PUBLIC_BASE_URL: https://zorvyn.metrova.in
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ORIGINS: '["https://zorvyn.metrova.in","http://zorvyn.metrova.in","http://localhost:3000","http://13.207.63.70:3000"]'
       RATE_LIMIT_PER_MINUTE: 60
       CACHE_TTL_SECONDS: 86400

@@ -61,6 +61,8 @@ docker compose up --build
 Access the services:
 - **Frontend Studio:** [http://localhost:3000](http://localhost:3000)
 - **FastAPI Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
+
+Signup uses Google Identity Services. Create a Google OAuth web client, add the frontend origin (for example, `http://localhost:3000` for local development) to its authorized JavaScript origins, and set `GOOGLE_CLIENT_ID` in the backend environment. Add the deployed frontend origin to the same client for production. Existing password accounts can still sign in. Admins can assign roles and tiers after a user signs up with Google.
 - **Health Check:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
 
 ---

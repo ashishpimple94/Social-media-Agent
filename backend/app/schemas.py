@@ -37,7 +37,7 @@ class UserTier(str, Enum):
 
 
 class UserSignup(BaseModel):
-    """Public registration accepts identity and credentials only."""
+    """Identity and password fields for local account provisioning."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -144,6 +144,7 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+    is_new_user: bool = False
 
 
 class HiringBrief(BaseModel):

@@ -32,13 +32,10 @@ async def test_dispatch_multi_channel_sandbox_all_platforms():
 
 
 @pytest.mark.asyncio
-async def test_social_connect_linkedin_auto_detects_urn(client):
+async def test_social_connect_linkedin_auto_detects_urn(client, google_signup):
     """Verify POST /api/v1/social/connect auto-resolves LinkedIn URN from /v2/userinfo."""
-    signup = await client.post(
-        "/api/v1/auth/signup",
-        json={"email": "li_auto@example.com", "password": "password123", "full_name": "LI User"},
-    )
-    assert signup.status_code == 201
+    signup = await google_signup("li_auto@example.com", "LI User")
+    assert signup.status_code == 200
     token = signup.json()["access_token"]
 
     mock_userinfo = MagicMock()
@@ -78,12 +75,9 @@ async def test_social_connect_linkedin_auto_detects_urn(client):
     ("provider_status", "expected_status", "message"),
     [(401, 400, "rejected this access token"), (403, 400, "openid"), (429, 503, "temporarily unavailable")],
 )
-async def test_social_connect_linkedin_reports_lookup_failure(client, provider_status, expected_status, message):
-    signup = await client.post(
-        "/api/v1/auth/signup",
-        json={"email": "li_denied@example.com", "password": "password123"},
-    )
-    assert signup.status_code == 201
+async def test_social_connect_linkedin_reports_lookup_failure(client, provider_status, expected_status, message, google_signup):
+    signup = await google_signup("li_denied@example.com")
+    assert signup.status_code == 200
     token = signup.json()["access_token"]
 
     mock_denied = MagicMock()

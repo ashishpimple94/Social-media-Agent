@@ -66,13 +66,10 @@ async def test_job_lifecycle_queued_running_done(test_session_factory, worker_ct
 
 
 @pytest.mark.asyncio
-async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(client, worker_ctx):
+async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(client, worker_ctx, google_signup):
     async def signup(email):
-        response = await client.post("/api/v1/auth/signup", json={
-            "email": email,
-            "password": "securepassword123",
-        })
-        assert response.status_code == 201
+        response = await google_signup(email)
+        assert response.status_code == 200
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     owner = await signup("lantern-owner@example.com")

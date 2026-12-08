@@ -11,11 +11,11 @@ import {
   apiGetCurrentUser,
   apiLogin,
   apiLogout,
-  apiSignup,
+  apiGoogleSignIn,
   apiSaveBrandProfile,
   getAuthToken,
   LoginPayload,
-  SignupPayload,
+  TokenResponse,
   topUpCredits,
   User,
 } from "../lib/api";
@@ -32,7 +32,7 @@ interface AuthContextType {
   closeAuthModal: () => void;
   setAuthModalTab: (tab: "login" | "signup") => void;
   login: (data: LoginPayload) => Promise<void>;
-  signup: (data: SignupPayload) => Promise<void>;
+  signInWithGoogle: (credential: string) => Promise<TokenResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   saveBrandProfile: (brand: BrandKitData) => Promise<void>;
@@ -105,15 +105,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAuthModalOpen(false);
   }, []);
 
-  const signup = useCallback(async (data: SignupPayload) => {
+  const signInWithGoogle = useCallback(async (credential: string) => {
+    const res = await apiGoogleSignIn(credential);
     // Clean start for fresh user: clear any previous browser user's logo/watermark cache
     try {
       localStorage.removeItem("postpulse_logo_config");
       localStorage.removeItem("postpulse_watermark_logo");
     } catch {}
-    const res = await apiSignup(data);
     setUser(res.user);
     setIsAuthModalOpen(false);
+    return res;
   }, []);
 
   const logout = useCallback(async () => {
@@ -162,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         closeAuthModal,
         setAuthModalTab,
         login,
-        signup,
+        signInWithGoogle,
         logout,
         refreshUser,
         saveBrandProfile,
