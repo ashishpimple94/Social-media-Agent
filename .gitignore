@@ -106,3 +106,12 @@ desktop.ini
 .terraform.lock.hcl
 crash.log
 [0-9]*.crash
+
+# UUID auto-generated images & test images
+frontend/public/images/[a-f0-9]*[a-f0-9].png
+frontend/public/images/test_*.png
+frontend/public/images/diwali_*.png
+frontend/public/images/holi_*.png
+
+# Terraform (infrastructure - keep private)
+terraform/
