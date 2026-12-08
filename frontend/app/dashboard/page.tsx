@@ -52,7 +52,7 @@ function DashboardContent() {
     viewport?.scrollTo({ top: 0, behavior: "instant" });
     window.scrollTo({ top: 0, behavior: "instant" });
 
-    if (!viewport || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    if (!viewport || activeTab === "dashboard" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
     const entrance = viewport.animate([{ opacity: 0.55 }, { opacity: 1 }], {
       duration: 180,
       easing: "ease-out",

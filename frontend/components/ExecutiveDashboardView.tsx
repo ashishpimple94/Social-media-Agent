@@ -7,6 +7,7 @@ import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
 import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
 import { HiringCampaign } from "./HiringCampaign";
+import { WorkflowMotion } from "./WorkflowMotion";
 import type { DashboardPrompt } from "../lib/dashboardPrompts";
 import type { ActiveNavTab } from "./Sidebar";
 
@@ -45,6 +46,45 @@ const WIDGETS = [
 ] as const;
 
 type WidgetId = (typeof WIDGETS)[number]["id"];
+
+function DraftCount({ count }: { count: number }) {
+  const [displayed, setDisplayed] = useState(count);
+  const previous = useRef(0);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    let frame = 0;
+
+    function showCount() {
+      cancelAnimationFrame(frame);
+      previous.current = count;
+      setDisplayed(count);
+    }
+
+    if (!motion.matches || previous.current === count) {
+      showCount();
+      return;
+    }
+
+    const from = previous.current;
+    const started = performance.now();
+    function tick(now: number) {
+      const progress = Math.min(Math.max((now - started) / 460, 0), 1);
+      previous.current = Math.round(from + (count - from) * (1 - (1 - progress) ** 3));
+      setDisplayed(previous.current);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    }
+
+    frame = requestAnimationFrame(tick);
+    motion.addEventListener("change", showCount);
+    return () => {
+      cancelAnimationFrame(frame);
+      motion.removeEventListener("change", showCount);
+    };
+  }, [count]);
+
+  return <strong aria-hidden="true">{displayed}</strong>;
+}
 
 export function ExecutiveDashboardView({
   accountId,
@@ -85,6 +125,7 @@ export function ExecutiveDashboardView({
   return (
     <div className="overview-dashboard">
       <header className="overview-hero">
+        <WorkflowMotion />
         <div>
           <h1>Social workspace</h1>
           <p>Create on-brand posts, review drafts, and manage your publishing schedule.</p>
@@ -133,14 +174,14 @@ export function ExecutiveDashboardView({
                       aria-pressed={status === stage}
                       onClick={() => {
                         setStatus(stage);
-                    const filter = draftFilterRef.current;
-                    if (!filter) return;
-                    filter.focus({ preventScroll: true });
-                    filter.scrollIntoView({ block: "center", inline: "nearest" });
+                        const filter = draftFilterRef.current;
+                        if (!filter) return;
+                        filter.focus({ preventScroll: true });
+                        filter.scrollIntoView({ block: "center", inline: "nearest" });
                       }}
                     >
                       <span className="overview-widget-icon"><Icon size={19} /></span>
-                      <span><strong>{draftCounts[stage]}</strong><small>{label}</small></span>
+                      <span><DraftCount count={draftCounts[stage]} /><small>{label}</small></span>
                       <ArrowRight className="overview-widget-arrow" size={16} />
                     </button>
                   ))}

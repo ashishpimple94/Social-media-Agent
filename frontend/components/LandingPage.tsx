@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { isUserAdmin } from "../lib/api";
 import { ZorvynMarkSVG } from "./BrandLogo";
 import { LinkedInIcon, InstagramIcon, FacebookIcon } from "./SocialIcons";
+import { WorkflowMotion } from "./WorkflowMotion";
 import {
   ChevronDown,
   LayoutDashboard,
@@ -80,6 +81,26 @@ export function LandingPage() {
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-revealed");
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -32px" }
+    );
+    mainRef.current?.querySelectorAll(":scope > section > .wrap, .three-step-card").forEach((section) => {
+      if (section.getBoundingClientRect().top >= window.innerHeight) observer.observe(section);
+    });
+    return () => observer.disconnect();
   }, []);
 
   // Close profile dropdown when clicking outside or pressing Escape
@@ -843,11 +864,15 @@ export function LandingPage() {
       </header>
 
       {/* Main Hero & Studio Demo */}
-      <main id="top">
-        <div className="wrap">
+      <main id="top" ref={mainRef}>
+        <div className="wrap landing-hero-wrap">
+          <WorkflowMotion />
           <div className="hero">
             <div className="hero-intro">
-              <h1>Create on-brand posts. Publish on your schedule.</h1>
+              <h1>
+                <span className="hero-phrase">Create on-brand posts.</span>{" "}
+                <span className="hero-phrase"><span className="gradient-text">Publish</span> on your schedule.</span>
+              </h1>
               <p className="l">
                 Start with a post idea, generate a caption and visual, then approve it
                 for LinkedIn, Instagram, or Facebook in your dashboard.
