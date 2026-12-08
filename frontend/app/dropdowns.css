@@ -1,0 +1,99 @@
+/* Keep form dropdowns usable even where the browser supplies the picker. */
+select:not([multiple]):not([size]) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+select:not([multiple]):not([size]):focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  select:not([multiple]):not([size]) {
+    min-block-size: 44px;
+    font-size: 16px !important;
+  }
+
+  .overview-dashboard :is(.dashboard-prompt-controls, .hiring-idea-controls, .overview-actions) {
+    min-inline-size: 0;
+  }
+
+  .overview-dashboard :is(.dashboard-prompt-controls, .hiring-idea-controls, .overview-actions) > select {
+    flex: 1 1 10rem;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .enterprise-navbar .navbar-right-cluster { position: static; }
+  .enterprise-navbar :is(.notification-bell-relative, .user-nav-relative) { position: static; }
+
+  .enterprise-navbar :is(.navbar-activity-menu, .profile-dropdown-panel),
+  .landing-body .nav-landing-dropdown {
+    position: fixed;
+    inset-inline-start: auto !important;
+    inset-inline-end: max(12px, env(safe-area-inset-right)) !important;
+    inset-block-start: calc(64px + env(safe-area-inset-top));
+    width: min(340px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .enterprise-navbar .profile-dropdown-scroll-list { max-height: none !important; }
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    box-sizing: border-box;
+    max-inline-size: min(28rem, calc(100vw - 24px));
+    max-block-size: min(22rem, 65dvh);
+    margin-block: 5px;
+    padding: 4px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 12px 30px #0f172a26;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  select:not([multiple]):not([size]) option {
+    padding: 8px 10px;
+    border-radius: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  select:not([multiple]):not([size]) option:checked { background: #ffedd5; color: #7c2d12; }
+  select:not([multiple]):not([size]) option:focus-visible { outline: 2px solid #c2410c; outline-offset: -2px; }
+  select:not([multiple]):not([size])::picker-icon { color: currentColor; }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+
+  @media (max-width: 768px) {
+    select:not([multiple]):not([size]) option { min-block-size: 44px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    select:not([multiple]):not([size]):open::picker(select) {
+      animation: selectPickerEnter 150ms ease-out;
+    }
+    select:not([multiple]):not([size])::picker-icon { transition: rotate 150ms ease-out; }
+  }
+}
+
+@keyframes selectPickerEnter {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0; }
+}

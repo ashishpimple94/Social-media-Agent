@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./landing.css";
+import "./dropdowns.css";
 import { AuthProvider } from "../context/AuthContext";
 
 export const viewport: Viewport = {
