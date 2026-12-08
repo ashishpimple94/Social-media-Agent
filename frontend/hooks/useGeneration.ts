@@ -132,6 +132,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
             setBusy(false);
             setError(payload.error || "Generation failed.");
             stopWatching();
+            onCompleted?.();
           } else if (payload.status === "running") {
             setJob((prev) => prev ? { ...prev, status: "running" } : prev);
           }
@@ -181,6 +182,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
             clearPolling();
             setBusy(false);
             setError(updated.error || "Generation failed.");
+            onCompleted?.();
           }
         } catch (pollErr) {
           console.warn("Poll retry error:", pollErr);
@@ -209,6 +211,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         if (initialJob.status === "failed") {
           setBusy(false);
           setError(initialJob.error || "Generation job failed.");
+          onCompleted?.();
           return;
         }
 
@@ -221,6 +224,7 @@ export function useGeneration(onCompleted?: () => void): UseGenerationResult {
         if (!isMountedRef.current) return;
         setBusy(false);
         setError(err instanceof Error ? err.message : "Unexpected error submitting generation.");
+        onCompleted?.();
       }
     },
     [stopWatching, watchJobViaSSE, startPolling, onCompleted]

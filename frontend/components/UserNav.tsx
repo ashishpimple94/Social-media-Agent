@@ -231,7 +231,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
                 <span className="status-dot-pulse" style={{ width: 6, height: 6 }} />
                 10 tokens / visual
               </span>
-              <button
+              {isAdmin && <button
                 type="button"
                 onClick={handleQuickTopUp}
                 disabled={toppingUp}
@@ -251,7 +251,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
               >
                 <Zap size={10} color="#ea580c" />
                 <span>{toppingUp ? "Adding..." : "+ 500 Credits"}</span>
-              </button>
+              </button>}
             </div>
           </div>
 

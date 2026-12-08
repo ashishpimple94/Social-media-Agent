@@ -18,10 +18,11 @@ _shared_generator = None
 async def run_local_generation(job_id: UUID) -> None:
     """Execute image generation in-process using background task if ARQ worker is not active."""
     global _shared_generator
+    from app.db.session import get_session_factory
+
     try:
         from app.core.config import get_settings
         from app.core.redis import get_redis_client
-        from app.db.session import get_session_factory
         from app.ml.factory import build_generator
         from app.services.cache import GenerationCache
         from app.services.prompt_enhancer import get_prompt_enhancer
@@ -30,8 +31,9 @@ async def run_local_generation(job_id: UUID) -> None:
 
         settings = get_settings()
         if _shared_generator is None:
-            _shared_generator = build_generator(settings)
-            _shared_generator.load()
+            generator = build_generator(settings)
+            generator.load()
+            _shared_generator = generator
 
         ctx = {
             "session_factory": get_session_factory(),
@@ -44,6 +46,9 @@ async def run_local_generation(job_id: UUID) -> None:
         await generate_image(ctx, job_id)
     except Exception as exc:
         logger.exception(f"In-process autonomous generation failed for job {job_id}: {exc}")
+        session_factory = get_session_factory()
+        async with session_factory() as session:
+            await JobRepository(session).mark_failed(job_id, "Image generation could not start. Please try again.")
 
 
 class JobService:
@@ -62,7 +67,7 @@ class JobService:
     async def submit(
         self,
         request: GenerationRequest,
-        user_id: Optional[UUID] = None,
+        user_id: UUID,
     ) -> JobResponse:
         """Submit a generation request.
         
@@ -92,13 +97,14 @@ class JobService:
         cached_urls = None if brand_context or request.hiring or request.brand_visual_format else await self.cache.get(request)
         if cached_urls:
             logger.info(f"Cache hit for prompt hash {prompt_hash}. Skipping queue.")
-            job = await self.repo.create(request, prompt_hash, user_id=user_id)
-            updated_job = await self.repo.mark_done(job.id, cached_urls)
-            return (updated_job or job).to_response()
+            job = await self.repo.create(
+                request, prompt_hash, user_id=user_id, reserve_credits=True, cached_urls=cached_urls
+            )
+            return job.to_response()
 
         # 2. Insert queued job record in database
         job = await self.repo.create(
-            request, prompt_hash, user_id=user_id, brand_context=brand_context
+            request, prompt_hash, user_id=user_id, brand_context=brand_context, reserve_credits=True
         )
         logger.info(f"Created social post job {job.id} (user={user_id}) in state QUEUED.")
 

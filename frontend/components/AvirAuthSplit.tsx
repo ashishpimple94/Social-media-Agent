@@ -705,6 +705,11 @@ export function AvirAuthSplit({ initialMode = "login" }: AvirAuthSplitProps) {
             >
               {busy ? "Authenticating..." : mode === "login" ? "Log In to Studio" : "Create Free Account"}
             </button>
+            {mode === "signup" && (
+              <p style={{ fontSize: "0.82rem", textAlign: "center", margin: "8px 0 0" }}>
+                Your account includes one free image generation.
+              </p>
+            )}
           </form>
 
           {/* Footer links */}

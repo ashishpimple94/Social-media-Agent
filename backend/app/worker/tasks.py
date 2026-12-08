@@ -8,7 +8,7 @@ from app.db.models import _parse_json_field as _parse_meta
 from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
 from app.ml.hiring_visual import hiring_background_prompt, render_hiring_copy
-from app.schemas import GenerationRequest, HiringBrief, JobStatus
+from app.schemas import GenerationRequest, HiringBrief
 from app.services.cache import GenerationCache
 from app.services.storage import ImageStorage
 
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
     """ARQ background task to execute image generation.
     
-    Idempotent: if the job has already reached DONE status, returns immediately.
+    Idempotent: only a queued job can be claimed for execution.
     Guaranteed: errors are trapped, logged, and written to the database (never crashes worker).
     """
     job_uuid = UUID(str(job_id))
@@ -29,26 +29,18 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
     async with session_factory() as session:
         repo = JobRepository(session)
-        job = await repo.get(job_uuid)
-
+        job = await repo.mark_running(job_uuid)
         if not job:
-            logger.error(f"Generation task failed: job {job_uuid} not found in database.")
-            return
-
-        # Idempotency check: do not regenerate completed jobs
-        if job.status == JobStatus.DONE:
-            logger.info(f"Job {job_uuid} is already marked as DONE. Skipping generation.")
+            logger.info("Generation job %s is no longer queued", job_uuid)
             return
 
         logger.info(f"Starting execution of job {job_uuid}")
-        await repo.mark_running(job_uuid)
-        await publish_job_event(
-            job_id=str(job_uuid),
-            status="running",
-            user_id=str(job.user_id) if job.user_id else None,
-        )
-
         try:
+            await publish_job_event(
+                job_id=str(job_uuid),
+                status="running",
+                user_id=str(job.user_id) if job.user_id else None,
+            )
             effective_prompt = job.prompt
             meta = _parse_meta(job.campaign_metadata)
             hiring = HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None
@@ -124,6 +116,8 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
 
             # Offload heavy synchronous ML inference to worker thread pool
             images = await asyncio.to_thread(generator.generate, req)
+            if len(images) != req.num_images:
+                raise RuntimeError("The generator did not return the requested number of images")
 
             # Persist generated images to storage
             image_urls: list[str] = []
@@ -137,14 +131,19 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             await repo.mark_done(job_uuid, image_urls)
             logger.info(f"Job {job_uuid} successfully generated {len(image_urls)} image(s).")
 
+        except asyncio.CancelledError:
+            await session.rollback()
+            await repo.mark_failed(job_uuid, "Image generation was interrupted. Please try again.")
+            raise
         except Exception as exc:
             error_msg = f"{type(exc).__name__}: {str(exc)}"
             logger.exception(f"Inference error during job {job_uuid}: {error_msg}")
-            await repo.mark_failed(job_uuid, error_msg)
+            await session.rollback()
+            failed_job = await repo.mark_failed(job_uuid, error_msg)
             await publish_job_event(
                 job_id=str(job_uuid),
                 status="failed",
-                user_id=str(job.user_id) if job.user_id else None,
+                user_id=str(failed_job.user_id) if failed_job and failed_job.user_id else None,
                 error=error_msg,
             )
             return  # stop here — don't run post-generation steps

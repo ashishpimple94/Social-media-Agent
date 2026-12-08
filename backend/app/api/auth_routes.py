@@ -13,7 +13,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.models import User
-from app.db.repository import UserRepository
+from app.db.repository import TOKENS_PER_IMAGE, UserRepository
 from app.db.session import get_session
 from app.schemas import (
     BrandProfile,
@@ -53,7 +53,12 @@ async def signup(
 
     hashed_pw = await run_in_threadpool(get_password_hash, payload.password)
     try:
-        user = await user_repo.create(email=payload.email, hashed_password=hashed_pw, full_name=payload.full_name)
+        user = await user_repo.create(
+            email=payload.email,
+            hashed_password=hashed_pw,
+            full_name=payload.full_name,
+            tokens_total=TOKENS_PER_IMAGE,
+        )
     except IntegrityError:
         await session.rollback()
         if await user_repo.get_by_email(payload.email):
@@ -153,7 +158,7 @@ async def get_credits(
         tokens_total=total,
         tokens_used=used,
         tokens_remaining=remaining,
-        cost_per_generation=10,
+        cost_per_generation=TOKENS_PER_IMAGE,
         tier=current_user.tier or "enterprise",
     )
 
@@ -165,18 +170,18 @@ async def get_credits(
 )
 async def topup_credits(
     payload: CreditTopUpRequest,
-    current_user: User = Depends(get_current_user),
+    admin: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> UserResponse:
-    """Add additional diffusion tokens to the user's available quota."""
+    """Grant image credits to an account after payment has been confirmed."""
     user_repo = UserRepository(session)
-    updated = await user_repo.topup_tokens(current_user.id, payload.amount)
+    updated = await user_repo.topup_tokens(payload.user_id or admin.id, payload.amount)
     if not updated:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    logger.info(f"User {current_user.email} topped up {payload.amount} tokens. New total: {updated.tokens_total}")
+    logger.info("Admin %s granted %s credits to account %s", admin.id, payload.amount, updated.id)
     return updated.to_response()
 
 

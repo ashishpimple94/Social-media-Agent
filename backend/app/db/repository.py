@@ -7,6 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Job, User, ScheduledPost
 from app.schemas import GenerationRequest, JobStatus
 
+TOKENS_PER_IMAGE = 10
+
+
+class InsufficientGenerationCredits(Exception):
+    """The account cannot reserve credits for the requested images."""
+
 
 class UserRepository:
     """Repository encapsulating all database interactions for User entities."""
@@ -21,6 +27,7 @@ class UserRepository:
         full_name: Optional[str] = None,
         role: str = "creator",
         tier: str = "small_business",
+        tokens_total: int = 2000,
     ) -> User:
         """Create a user with the role and tier set by the trusted caller."""
         email_clean = email.strip().lower()
@@ -31,7 +38,7 @@ class UserRepository:
             full_name=full_name.strip() if full_name else None,
             role=role,
             tier=tier,
-            tokens_total=2000,
+            tokens_total=tokens_total,
             tokens_used=0,
             is_active=True,
             created_at=datetime.now(timezone.utc),
@@ -91,31 +98,16 @@ class UserRepository:
         await self.session.commit()
         return True
 
-    async def deduct_tokens(self, user_id: UUID, amount: int = 10) -> Optional[User]:
-        """Atomically deduct tokens for generation. Returns None if insufficient balance."""
-        user = await self.get_by_id(user_id)
-        if not user:
-            return None
-        total = getattr(user, "tokens_total", 2000) or 2000
-        used = getattr(user, "tokens_used", 0) or 0
-        if (total - used) < amount:
-            return None
-        user.tokens_used = used + amount
-        user.updated_at = datetime.now(timezone.utc)
-        await self.session.commit()
-        await self.session.refresh(user)
-        return user
-
     async def topup_tokens(self, user_id: UUID, amount: int) -> Optional[User]:
         """Top up total tokens for user."""
-        user = await self.get_by_id(user_id)
-        if not user:
-            return None
-        current_total = getattr(user, "tokens_total", 2000) or 2000
-        user.tokens_total = current_total + amount
-        user.updated_at = datetime.now(timezone.utc)
+        result = await self.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(tokens_total=User.tokens_total + amount, updated_at=datetime.now(timezone.utc))
+            .returning(User)
+        )
+        user = result.scalar_one_or_none()
         await self.session.commit()
-        await self.session.refresh(user)
         return user
 
     async def reset_tokens(self, user_id: UUID, total: int = 2000) -> Optional[User]:
@@ -143,6 +135,8 @@ class JobRepository:
         prompt_hash: str,
         user_id: Optional[UUID] = None,
         brand_context: Optional[dict] = None,
+        reserve_credits: bool = False,
+        cached_urls: Optional[list[str]] = None,
     ) -> Job:
         """Create and persist a new generation job in queued status."""
         meta = {
@@ -163,9 +157,20 @@ class JobRepository:
             meta["hiring"] = request.hiring.model_dump(mode="json")
         if request.brand_visual_format:
             meta["brand_visual_format"] = request.brand_visual_format
+        if reserve_credits:
+            amount = TOKENS_PER_IMAGE * request.num_images
+            reservation = await self.session.execute(
+                update(User)
+                .where(User.id == user_id, User.is_active.is_(True), User.tokens_total - User.tokens_used >= amount)
+                .values(tokens_used=User.tokens_used + amount, updated_at=datetime.now(timezone.utc))
+                .returning(User.id)
+            )
+            if reservation.scalar_one_or_none() is None:
+                raise InsufficientGenerationCredits
+            meta["reserved_generation_tokens"] = amount
         job = Job(
             user_id=user_id,
-            status=JobStatus.QUEUED,
+            status=JobStatus.DONE if cached_urls else JobStatus.QUEUED,
             prompt=request.prompt,
             negative_prompt=request.negative_prompt,
             width=request.width,
@@ -181,10 +186,11 @@ class JobRepository:
             hashtags=request.hashtags,
             scheduled_at=request.scheduled_at,
             social_format=request.social_format or "square",
-            image_urls=[],
+            image_urls=cached_urls or [],
             campaign_metadata=meta,
             prompt_hash=prompt_hash,
             created_at=datetime.now(timezone.utc),
+            finished_at=datetime.now(timezone.utc) if cached_urls else None,
         )
         self.session.add(job)
         await self.session.commit()
@@ -214,13 +220,14 @@ class JobRepository:
 
     async def mark_running(self, job_id: UUID) -> Optional[Job]:
         """Transition job status to running and record start time."""
-        job = await self.get(job_id)
-        if not job:
-            return None
-        job.status = JobStatus.RUNNING
-        job.started_at = datetime.now(timezone.utc)
+        result = await self.session.execute(
+            update(Job)
+            .where(Job.id == job_id, Job.status == JobStatus.QUEUED)
+            .values(status=JobStatus.RUNNING, started_at=datetime.now(timezone.utc))
+            .returning(Job)
+        )
+        job = result.scalar_one_or_none()
         await self.session.commit()
-        await self.session.refresh(job)
         return job
 
     async def mark_done(self, job_id: UUID, image_urls: list[str]) -> Optional[Job]:
@@ -259,9 +266,21 @@ class JobRepository:
             await self.session.commit()
             await self.session.refresh(job)
             return job
-        job.status = JobStatus.FAILED
-        job.error = error
-        job.finished_at = datetime.now(timezone.utc)
+        failed = await self.session.execute(
+            update(Job)
+            .where(Job.id == job_id, Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING]))
+            .values(status=JobStatus.FAILED, error=error, finished_at=datetime.now(timezone.utc))
+            .returning(Job.id)
+        )
+        from app.db.models import _parse_json_field
+
+        reserved = _parse_json_field(job.campaign_metadata).get("reserved_generation_tokens", 0)
+        if failed.scalar_one_or_none() is not None and job.user_id is not None and reserved:
+            await self.session.execute(
+                update(User)
+                .where(User.id == job.user_id, User.tokens_used >= reserved)
+                .values(tokens_used=User.tokens_used - reserved, updated_at=datetime.now(timezone.utc))
+            )
         await self.session.commit()
         await self.session.refresh(job)
         return job

@@ -18,7 +18,7 @@ def test_cache_key_computation():
 
 @pytest.mark.asyncio
 async def test_cache_hit_with_seed_skips_queue(
-    client: AsyncClient,
+    generation_client: AsyncClient,
     fake_redis,
     mock_arq,
 ):
@@ -34,7 +34,7 @@ async def test_cache_hit_with_seed_skips_queue(
     }
 
     # First request: cache miss, enqueued
-    res1 = await client.post("/api/v1/generations", json=payload)
+    res1 = await generation_client.post("/api/v1/generations", json=payload)
     assert res1.status_code == 202
     job1 = res1.json()
     assert job1["status"] == "queued"
@@ -48,7 +48,7 @@ async def test_cache_hit_with_seed_skips_queue(
     await cache.set(req_obj, cached_urls)
 
     # Second identical request with same seed: cache HIT
-    res2 = await client.post("/api/v1/generations", json=payload)
+    res2 = await generation_client.post("/api/v1/generations", json=payload)
     assert res2.status_code == 202
     job2 = res2.json()
     assert job2["status"] == "done"
@@ -59,7 +59,7 @@ async def test_cache_hit_with_seed_skips_queue(
 
 @pytest.mark.asyncio
 async def test_unseeded_request_never_cached(
-    client: AsyncClient,
+    generation_client: AsyncClient,
     fake_redis,
     mock_arq,
 ):
@@ -72,12 +72,12 @@ async def test_unseeded_request_never_cached(
     }
 
     # Request 1
-    res1 = await client.post("/api/v1/generations", json=payload)
+    res1 = await generation_client.post("/api/v1/generations", json=payload)
     assert res1.status_code == 202
     assert len(mock_arq.enqueued) == 1
 
     # Request 2 with same prompt
-    res2 = await client.post("/api/v1/generations", json=payload)
+    res2 = await generation_client.post("/api/v1/generations", json=payload)
     assert res2.status_code == 202
     assert res2.json()["status"] == "queued"
     # Queue count increases because unseeded request is non-deterministic

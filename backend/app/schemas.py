@@ -125,6 +125,7 @@ class CreditTopUpRequest(BaseModel):
     """Payload for purchasing / allocating additional generation tokens."""
 
     amount: int = Field(gt=0, le=100000, default=500, description="Number of tokens to add")
+    user_id: UUID | None = None
 
 
 class CreditBalanceResponse(BaseModel):

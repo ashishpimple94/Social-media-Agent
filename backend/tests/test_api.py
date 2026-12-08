@@ -1,11 +1,13 @@
 from unittest.mock import AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from app.api.auth import get_optional_current_user
+from app.api.auth import get_current_user, get_optional_current_user
 from app.core.redis import get_redis
+from app.core.security import create_access_token
 from app.db.models import User
+from app.db.repository import JobRepository, UserRepository
 from app.main import app
 
 
@@ -19,7 +21,7 @@ async def test_get_unknown_job_returns_404(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_history_pagination(client: AsyncClient):
+async def test_history_pagination(client: AsyncClient, db_session):
     """Ensure history endpoint supports limit and offset pagination."""
     test_user = User(
         id=uuid4(),
@@ -28,15 +30,19 @@ async def test_history_pagination(client: AsyncClient):
         hashed_password="hash",
         is_active=True,
     )
+    db_session.add(test_user)
+    await db_session.commit()
+    app.dependency_overrides[get_current_user] = lambda: test_user
     app.dependency_overrides[get_optional_current_user] = lambda: test_user
 
     try:
         # Create 5 distinct jobs
         for i in range(5):
-            await client.post(
+            created = await client.post(
                 "/api/v1/generations",
                 json={"prompt": f"History pagination prompt #{i}", "width": 512, "height": 512},
             )
+            assert created.status_code == 202
 
         # Page 1: limit 2, offset 0
         page1 = await client.get("/api/v1/generations?limit=2&offset=0")
@@ -60,7 +66,63 @@ async def test_history_pagination(client: AsyncClient):
         data3 = page3.json()
         assert len(data3["items"]) == 1
     finally:
+        del app.dependency_overrides[get_current_user]
         del app.dependency_overrides[get_optional_current_user]
+
+
+@pytest.mark.asyncio
+async def test_signup_trial_returns_failed_credit_once(client: AsyncClient, db_session):
+    signup = await client.post("/api/v1/auth/signup", json={
+        "email": "trial@example.com", "password": "ValidPassword123!",
+    })
+    assert signup.status_code == 201
+    token = signup.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = {"prompt": "A trial image of a sunrise", "width": 512, "height": 512}
+    endpoint = "/api/v1/generations"
+
+    assert signup.json()["user"]["tokens_remaining"] == 10
+    assert (await client.post(endpoint, json=payload)).status_code in (401, 403)
+    assert (await client.post(endpoint, headers=headers, json={**payload, "num_images": 2})).status_code == 402
+    assert (await client.post("/api/v1/auth/credits/topup", headers=headers, json={"amount": 500})).status_code == 403
+    first = await client.post(endpoint, headers=headers, json=payload)
+    assert first.status_code == 202
+    assert (await client.post(endpoint, headers=headers, json=payload)).status_code == 402
+
+    repo = JobRepository(db_session)
+    job_id = UUID(first.json()["id"])
+    await repo.mark_failed(job_id, "Test failure")
+    await repo.mark_failed(job_id, "Repeated failure")
+    balance = await client.get("/api/v1/auth/credits", headers=headers)
+    assert balance.json()["tokens_remaining"] == 10
+
+    retry = await client.post(endpoint, headers=headers, json=payload)
+    assert retry.status_code == 202
+    await repo.mark_done(UUID(retry.json()["id"]), ["/images/trial.png"])
+    balance = await client.get("/api/v1/auth/credits", headers=headers)
+    assert balance.json()["tokens_remaining"] == 0
+
+
+@pytest.mark.asyncio
+async def test_admin_can_grant_paid_image_credits(client: AsyncClient, db_session):
+    repo = UserRepository(db_session)
+    admin = await repo.create(email="admin@example.com", hashed_password="test-hash", role="admin")
+    user = await repo.create(email="paid@example.com", hashed_password="test-hash", tokens_total=10)
+    user.tokens_used = 10
+    await db_session.commit()
+    headers = {"Authorization": f"Bearer {create_access_token(subject=user.id)}"}
+    request = {"prompt": "Two skyline variations", "width": 512, "height": 512, "num_images": 2}
+    assert (await client.post("/api/v1/generations", headers=headers, json=request)).status_code == 402
+
+    grant = await client.post(
+        "/api/v1/auth/credits/topup",
+        headers={"Authorization": f"Bearer {create_access_token(subject=admin.id)}"},
+        json={"amount": 20, "user_id": str(user.id)},
+    )
+    assert grant.status_code == 200
+    assert grant.json()["tokens_remaining"] == 20
+    assert (await client.post("/api/v1/generations", headers=headers, json=request)).status_code == 202
+    assert (await client.post("/api/v1/generations", headers=headers, json=request)).status_code == 402
 
 
 @pytest.mark.asyncio

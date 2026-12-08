@@ -52,7 +52,8 @@ export function PromptStudio({
   initialHiring,
 }: PromptStudioProps) {
   const { user } = useAuth();
-  const tokensRemaining = user?.tokens_remaining ?? (user?.tokens_total ? user.tokens_total - (user.tokens_used || 0) : 2000);
+  const tokensRemaining = user?.tokens_remaining ?? Math.max(0, (user?.tokens_total ?? 0) - (user?.tokens_used ?? 0));
+  const needsUpgrade = tokensRemaining < 10;
 
   // Brand Kit State
   const brandKit = brandKitFromProfile(user?.brand_profile);
@@ -95,6 +96,7 @@ export function PromptStudio({
   const [selectedStyle, setSelectedStyle] = useState<string>("Luxury Commercial");
   const [selectedObjective, setSelectedObjective] = useState<string>("Brand Awareness");
   const [numVariations, setNumVariations] = useState<number>(1);
+  const generationCost = 10 * numVariations;
 
   // Prompt Fields
   const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
@@ -214,7 +216,7 @@ export function PromptStudio({
   // Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim() || busy || invalidSize) return;
+    if (!prompt.trim() || busy || invalidSize || tokensRemaining < generationCost) return;
 
     const width = selectedPreset.id === "custom" ? customWidth : selectedPreset.width;
     const height = selectedPreset.id === "custom" ? customHeight : selectedPreset.height;
@@ -490,6 +492,7 @@ export function PromptStudio({
                   key={v}
                   type="button"
                   className={`btn-variation-opt ${numVariations === v ? "active" : ""}`}
+                  disabled={10 * v > tokensRemaining}
                   onClick={() => setNumVariations(v)}
                 >
                   <span className="var-opt-num">{v}</span>
@@ -772,17 +775,22 @@ export function PromptStudio({
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#ea580c", fontWeight: 600 }}>
             <Zap size={13} color="#ea580c" />
-            <span>Cost: 10 Tokens / Campaign</span>
+            <span>Cost: {generationCost} credits</span>
           </div>
           <div style={{ color: tokensRemaining < 10 ? "#ef4444" : "rgba(255, 255, 255, 0.8)", fontWeight: 600 }}>
             Available: <span style={{ color: tokensRemaining < 10 ? "#ef4444" : "#f97316", fontWeight: 700 }}>{tokensRemaining.toLocaleString()}</span> Credits
           </div>
         </div>
 
+        {needsUpgrade && (
+          <p role="status">
+            You’re out of image credits. <a href="mailto:hello@metrova.com?subject=Zorvyn%20AI%20upgrade">Upgrade to generate more</a>.
+          </p>
+        )}
         <button
           type="submit"
           className="btn-primary-generate"
-          disabled={busy || !prompt.trim() || invalidSize || tokensRemaining < 10}
+          disabled={busy || !prompt.trim() || invalidSize || tokensRemaining < generationCost}
         >
           {busy ? (
             <span className="btn-loading-flex">

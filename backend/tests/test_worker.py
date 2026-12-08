@@ -137,8 +137,8 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
 
 
 @pytest.mark.asyncio
-async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
-    response = await client.post("/api/v1/generations", json={
+async def test_hiring_draft_uses_confirmed_opening_details(generation_client, worker_ctx):
+    response = await generation_client.post("/api/v1/generations", json={
         "prompt": "Recruitment visual with a simple headline",
         "channels": ["linkedin"],
         "width": 256,
@@ -155,7 +155,7 @@ async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
     assert response.status_code == 202
     job_id = response.json()["id"]
     await generate_image(worker_ctx, job_id)
-    draft = (await client.get(f"/api/v1/generations/{job_id}")).json()
+    draft = (await generation_client.get(f"/api/v1/generations/{job_id}")).json()
     assert draft["status"] == "done"
     assert "Customer Success Manager" in draft["caption"]
     assert "Remote in India" in draft["caption"]
@@ -170,12 +170,12 @@ async def test_hiring_draft_uses_confirmed_opening_details(client, worker_ctx):
         assert artwork.getpixel((0, artwork.height - 1)) == (15, 23, 42)
         assert (255, 255, 255) in artwork.crop((0, artwork.height // 2, artwork.width, artwork.height)).getdata()
     assert draft["request"]["hiring"]["angle"] == "team-spotlight"
-    assert (await client.get("/api/v1/schedules")).json()["total"] == 0
+    assert (await generation_client.get("/api/v1/schedules")).json()["total"] == 0
 
 
 @pytest.mark.asyncio
-async def test_brand_billboard_preserves_custom_size_and_art_direction(client, worker_ctx):
-    response = await client.post("/api/v1/generations", json={
+async def test_brand_billboard_preserves_custom_size_and_art_direction(generation_client, worker_ctx):
+    response = await generation_client.post("/api/v1/generations", json={
         "prompt": "Flat billboard artwork for a travel mug. Build a text-free visual with no added lettering.",
         "channels": ["facebook"],
         "brand_name": "Trail Works",
@@ -187,7 +187,7 @@ async def test_brand_billboard_preserves_custom_size_and_art_direction(client, w
     assert response.status_code == 202
     job_id = response.json()["id"]
     await generate_image(worker_ctx, job_id)
-    draft = (await client.get(f"/api/v1/generations/{job_id}")).json()
+    draft = (await generation_client.get(f"/api/v1/generations/{job_id}")).json()
     assert draft["status"] == "done"
     assert draft["request"]["brand_visual_format"] == "billboard"
     assert draft["request"]["width"] == 896

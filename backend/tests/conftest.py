@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import (
 from app.core.arq_pool import get_arq
 from app.core.config import Settings, get_settings
 from app.core.redis import get_redis
+from app.core.security import create_access_token
 from app.db.models import Base
+from app.db.repository import UserRepository
 from app.db.session import get_session
 from app.main import app
 from app.ml.mock_generator import MockImageGenerator
@@ -126,3 +128,10 @@ async def client(
         yield ac
 
     app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def generation_client(client, db_session):
+    user = await UserRepository(db_session).create(email="generation@example.com", hashed_password="test-hash")
+    client.headers["Authorization"] = f"Bearer {create_access_token(subject=user.id)}"
+    return client
