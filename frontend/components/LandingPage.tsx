@@ -280,7 +280,7 @@ export function LandingPage() {
   const briefContent = {
     hiring: {
       title: "Hiring Senior AI Engineer for Bangalore R&D center",
-      image: "/Hiring_AI_Engineer_in_Bengaluru_.png",
+      image: "/product/sample-bangalore-hiring.webp",
       headline: "AI ENGINEER · BANGALORE",
       subheadline: "Bangalore R&D Center · Hybrid & Remote Friendly",
       linkedin: {
@@ -302,7 +302,7 @@ export function LandingPage() {
     },
     thanksgiving: {
       title: "Thanksgiving customer appreciation & gratitude",
-      image: "/images/thanksgiving_thankyou_card.png",
+      image: "/product/sample-thanksgiving.webp",
       headline: "GRATEFUL FOR YOU",
       subheadline: "Happy Thanksgiving from Zorvyn AI",
       linkedin: {
@@ -324,7 +324,7 @@ export function LandingPage() {
     },
     billboard: {
       title: "3D Anamorphic Curved Billboard in Times Square",
-      image: "/images/billboard_times_square.png",
+      image: "/product/sample-times-square-billboard.webp",
       headline: "3D ANAMORPHIC BILLBOARD",
       subheadline: "Live in Times Square & Shibuya",
       linkedin: {
