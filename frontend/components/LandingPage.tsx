@@ -1943,6 +1943,7 @@ export function LandingPage() {
               <span className="footer-status-pill">
                 <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 6px #10b981", marginRight: 6, verticalAlign: "middle" }} /> Social workspace
               </span>
+              <BrowserStorageNotice />
               <button
                 type="button"
                 className="footer-back-to-top"
@@ -1954,7 +1955,6 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
-      <BrowserStorageNotice />
     </div>
   );
 }

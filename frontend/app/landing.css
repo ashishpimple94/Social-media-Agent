@@ -3310,6 +3310,10 @@
 .landing-body .browser-storage-notice > div { flex: 1 1 230px; }
 .landing-body .browser-storage-notice h2 { font-size: 1rem; margin: 0 0 5px; }
 .landing-body .browser-storage-notice p { font-size: .875rem; line-height: 1.45; margin: 0 0 5px; }
+.landing-body .browser-storage-notice p + p { margin-top: 10px; }
+.landing-body .browser-storage-notice details { margin-top: 12px; font-size: .875rem; }
+.landing-body .browser-storage-notice summary { font-weight: 700; cursor: pointer; }
+.landing-body .browser-storage-notice summary + p { margin-top: 6px; }
 .landing-body .browser-storage-notice a { color: #9a3412; text-decoration: underline; }
 .landing-body .browser-storage-notice button { min-height: 44px; cursor: pointer; }
 
