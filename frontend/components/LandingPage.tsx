@@ -44,6 +44,7 @@ export function LandingPage() {
 
   // Studio Simulation State
   const heroDemoRef = useRef<HTMLDivElement>(null);
+  const demoHasPlayed = useRef(false);
   const platformPreviewRef = useRef<HTMLDivElement>(null);
   const [demoRunning, setDemoRunning] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -113,6 +114,32 @@ export function LandingPage() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [profileDropdownOpen]);
+
+  useEffect(() => {
+    const panel = heroDemoRef.current;
+    if (!panel || !("IntersectionObserver" in window)) return;
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let inView = false;
+    const maybePlay = () => {
+      if (!inView || document.hidden || motion.matches || demoHasPlayed.current) return;
+      demoHasPlayed.current = true;
+      setDemoRunning(true);
+      observer.disconnect();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      maybePlay();
+    }, { threshold: 0.2 });
+    observer.observe(panel);
+    document.addEventListener("visibilitychange", maybePlay);
+    motion.addEventListener("change", maybePlay);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", maybePlay);
+      motion.removeEventListener("change", maybePlay);
+    };
+  }, []);
 
   useEffect(() => {
     const campaign = HERO_CAMPAIGN;
@@ -986,7 +1013,10 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-              <button type="button" className="btn o hero-demo-control" onClick={() => setDemoRunning(!demoRunning)}>
+              <button type="button" className="btn o hero-demo-control" onClick={() => {
+                demoHasPlayed.current = true;
+                setDemoRunning((running) => !running);
+              }}>
                 {demoRunning ? "Stop demo" : "Replay demo"}
               </button>
             </div>
