@@ -12,11 +12,23 @@ export default function OnboardingPage() {
   const { user, loading, saveBrandProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [destination, setDestination] = useState("/dashboard");
 
   useEffect(() => {
     if (loading) return;
+    const redirect = new URLSearchParams(window.location.search).get("redirect");
+    let next = "/dashboard";
+    if (redirect) {
+      try {
+        const target = new URL(redirect, window.location.origin);
+        if (target.origin === window.location.origin && target.pathname === "/dashboard") {
+          next = target.pathname + target.search + target.hash;
+        }
+      } catch {}
+    }
+    setDestination(next);
     if (!user) router.replace("/login");
-    else if (user.brand_profile) router.replace("/dashboard");
+    else if (user.brand_profile) router.replace(next);
   }, [loading, router, user]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -40,7 +52,7 @@ export default function OnboardingPage() {
         targetAudience,
         brandTone: read("brandTone"),
       });
-      router.replace("/dashboard");
+      router.replace(destination);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Could not save your brand profile.");
     } finally {
@@ -66,8 +78,8 @@ export default function OnboardingPage() {
           </label>
           {error && <p role="alert" className="card-desc">{error}</p>}
           <div className="overview-actions">
-            <button type="submit" className="action-btn primary" disabled={saving}>{saving ? "Saving…" : "Save and open dashboard"}</button>
-            <Link href="/dashboard" className="btn-outline-sm">Set up later</Link>
+            <button type="submit" className="action-btn primary" disabled={saving}>{saving ? "Saving…" : "Save and continue"}</button>
+            <Link href={destination} className="btn-outline-sm">Set up later</Link>
           </div>
         </form>
       </section>

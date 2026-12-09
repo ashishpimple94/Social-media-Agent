@@ -48,11 +48,11 @@ export function GoogleSignIn({ destination = "/dashboard" }: { destination?: str
             let next = "/dashboard";
             try {
               const target = new URL(destination, window.location.origin);
-              if (target.origin === window.location.origin) next = target.href;
+              if (target.origin === window.location.origin) next = target.pathname + target.search + target.hash;
             } catch {
               // Keep the dashboard as the fallback for malformed redirect parameters.
             }
-            window.location.assign(result.is_new_user ? "/onboarding" : next);
+            window.location.assign(result.is_new_user ? `/onboarding?redirect=${encodeURIComponent(next)}` : next);
           } catch (err) {
             if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Google sign-in failed.");
           } finally {

@@ -7,6 +7,7 @@ import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
 import { PromptStudio } from "../../components/PromptStudio";
 import { DashboardPrompt, PROMPT_PLATFORMS } from "../../lib/dashboardPrompts";
+import { LANDING_BRIEF_PROMPTS } from "../../lib/landingBriefs";
 import type { HiringBrief } from "../../lib/api";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
 import { PostSchedulePanel } from "../../components/PostSchedulePanel";
@@ -34,6 +35,14 @@ function DashboardContent() {
 
   // Active view state (supports ?tab=create or ?tab=dashboard, defaults to dashboard)
   const initialTab = (searchParams?.get("tab") as ExtendedTab) || "dashboard";
+  const sampleBrief = initialTab === "create" ? searchParams.get("brief") : null;
+  const samplePlatform = searchParams.get("platform");
+  const samplePrompt = sampleBrief && Object.hasOwn(LANDING_BRIEF_PROMPTS, sampleBrief)
+    ? LANDING_BRIEF_PROMPTS[sampleBrief as keyof typeof LANDING_BRIEF_PROMPTS]
+    : undefined;
+  const samplePreset = samplePrompt && samplePlatform && Object.hasOwn(PROMPT_PLATFORMS, samplePlatform)
+    ? PROMPT_PLATFORMS[samplePlatform as keyof typeof PROMPT_PLATFORMS].presetId
+    : undefined;
   const [activeTab, setActiveTab] = useState<ExtendedTab>(
     ["dashboard", "create", "schedule", "library", "history", "saved", "templates", "brandkit", "settings", "admin"].includes(initialTab)
       ? initialTab
@@ -63,8 +72,8 @@ function DashboardContent() {
   // Studio initial selection overrides from other views
   const [studioTopicId, setStudioTopicId] = useState<string | undefined>(undefined);
   const [studioSubId, setStudioSubId] = useState<string | undefined>(undefined);
-  const [studioPromptText, setStudioPromptText] = useState<string | undefined>(undefined);
-  const [studioPresetId, setStudioPresetId] = useState<string | undefined>(undefined);
+  const [studioPromptText, setStudioPromptText] = useState<string | undefined>(samplePrompt);
+  const [studioPresetId, setStudioPresetId] = useState<string | undefined>(samplePreset);
   const [studioHiring, setStudioHiring] = useState<HiringBrief | undefined>(undefined);
 
   // Saved items count badge
@@ -87,7 +96,7 @@ function DashboardContent() {
   // Auth gate
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push("/login?redirect=/dashboard");
+      router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [user, authLoading, router]);
 

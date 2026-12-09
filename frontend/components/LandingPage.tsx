@@ -32,31 +32,20 @@ interface CampaignDemo {
   w: string; // Scheduled window
 }
 
-const CAMPAIGNS: CampaignDemo[] = [
-  {
-    p: "Flat-lay of recycled kraft packaging, soft morning light, orange accents, minimal, 4:5",
-    c: "Plastic-free packaging is going mainstream. Brands that switched this year saw customers notice first. What would you change in your product?",
-    s: ["#ff8a3d", "#ffd8a8", "#ffb347"],
-    w: "Tue 9:30 AM",
-  },
-  {
-    p: "Creator filming a reel at a desk, warm studio lamp, bold hook text overlay, shallow depth of field",
-    c: "Your first three seconds decide everything. Lead with the payoff, not the intro, and let the story catch up. Save this for your next reel.",
-    s: ["#dc5309", "#ffb066", "#ffe2bf"],
-    w: "Thu 6:15 PM",
-  },
-  {
-    p: "Small team around a laptop, automation dashboard glowing, clean office, golden hour",
-    c: "Small teams are quietly outpacing bigger ones by automating the boring parts. Where could an hour a day come back to you?",
-    s: ["#b8430a", "#f7a35c", "#ffd29a"],
-    w: "Wed 8:00 AM",
-  },
-];
+const HERO_CAMPAIGN: CampaignDemo = {
+  p: "Flat-lay of recycled kraft packaging, soft morning light, orange accents, minimal, 4:5",
+  c: "Plastic-free packaging is going mainstream. Brands that switched this year saw customers notice first. What would you change in your product?",
+  s: ["#ff8a3d", "#ffd8a8", "#ffb347"],
+  w: "Tue 9:30 AM",
+};
 
 export function LandingPage() {
   const { user, isAuthenticated, logout } = useAuth();
 
   // Studio Simulation State
+  const heroDemoRef = useRef<HTMLDivElement>(null);
+  const platformPreviewRef = useRef<HTMLDivElement>(null);
+  const [demoRunning, setDemoRunning] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const cellsRef = useRef<HTMLDivElement>(null);
   const promptRef = useRef<HTMLDivElement>(null);
@@ -125,10 +114,12 @@ export function LandingPage() {
     };
   }, [profileDropdownOpen]);
 
-  // Auto-running Studio loop
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const campaign = CAMPAIGNS[0];
+    const campaign = HERO_CAMPAIGN;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!demoRunning || motion.matches) {
+      canvasRef.current?.classList.remove("gen");
+      cellsRef.current?.querySelectorAll("i").forEach((cell) => cell.classList.add("h"));
       if (promptRef.current) promptRef.current.textContent = campaign.p;
       if (captionRef.current) captionRef.current.textContent = campaign.c;
       if (tmRef.current) tmRef.current.textContent = campaign.w;
@@ -143,7 +134,16 @@ export function LandingPage() {
       return;
     }
     let isCancelled = false;
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => new Promise<void>((resolve) => { timer = setTimeout(resolve, ms); });
+    const stop = () => setDemoRunning(false);
+    const stopWhenHidden = () => { if (document.hidden) stop(); };
+    const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+      if (entry && !entry.isIntersecting) stop();
+    }) : null;
+    if (heroDemoRef.current) observer?.observe(heroDemoRef.current);
+    document.addEventListener("visibilitychange", stopWhenHidden);
+    motion.addEventListener("change", stop);
 
     const cellsContainer = cellsRef.current;
     if (cellsContainer && cellsContainer.children.length === 0) {
@@ -191,83 +191,90 @@ export function LandingPage() {
       }
     };
 
-    let campaignIndex = 0;
+    const replay = async () => {
+      // Reset elements
+      const trkBars = trkRef.current?.querySelectorAll("b");
+      const chipSpans = chipsRef.current?.querySelectorAll("span");
+      const cs = cellsRef.current?.children;
 
-    const runLoop = async () => {
-      while (!isCancelled) {
-        const campaign = CAMPAIGNS[campaignIndex % CAMPAIGNS.length];
-        campaignIndex++;
-
-        // Reset elements
-        const trkBars = trkRef.current?.querySelectorAll("b");
-        const chipSpans = chipsRef.current?.querySelectorAll("span");
-        const cs = cellsRef.current?.children;
-
-        trkBars?.forEach((b) => b.classList.remove("on"));
-        chipSpans?.forEach((c) => c.classList.remove("on"));
-        if (cs) {
-          for (let i = 0; i < cs.length; i++) cs[i]?.classList.remove("h");
-        }
-
-        if (promptRef.current) promptRef.current.textContent = "";
-        if (captionRef.current) captionRef.current.textContent = "";
-        if (tmRef.current) tmRef.current.textContent = "";
-        if (pcRef.current) pcRef.current.textContent = "0%";
-        if (canvasRef.current) {
-          canvasRef.current.style.setProperty("--bl", "16");
-          canvasRef.current.style.setProperty("--s1", campaign.s[0]);
-          canvasRef.current.style.setProperty("--s2", campaign.s[1]);
-          canvasRef.current.style.setProperty("--s3", campaign.s[2]);
-        }
-
-        // 1. Selecting a sample topic
-        setStatus("Picking an idea");
-        await wait(900);
-        if (isCancelled) return;
-        trkBars?.[0]?.classList.add("on");
-
-        // 2. Writing prompt
-        setStatus("Writing prompt");
-        await typeWriter(promptRef.current, campaign.p, 16);
-        if (isCancelled) return;
-        trkBars?.[1]?.classList.add("on");
-
-        // 3. Generating image
-        setStatus("Generating image");
-        canvasRef.current?.classList.add("gen");
-        await generateSimulation();
-        canvasRef.current?.classList.remove("gen");
-        if (isCancelled) return;
-        trkBars?.[2]?.classList.add("on");
-
-        // 4. Writing caption
-        setStatus("Writing caption");
-        await typeWriter(captionRef.current, campaign.c, 16);
-        if (isCancelled) return;
-
-        // 5. Preparing the example draft for review
-        setStatus("Preparing draft");
-        if (chipSpans) {
-          for (let j = 0; j < chipSpans.length; j++) {
-            await wait(350);
-            if (isCancelled) return;
-            chipSpans[j]?.classList.add("on");
-          }
-        }
-        trkBars?.[3]?.classList.add("on");
-        setStatus("Ready to review", true);
-        if (tmRef.current) tmRef.current.textContent = campaign.w;
-
-        await wait(3600);
+      trkBars?.forEach((b) => b.classList.remove("on"));
+      chipSpans?.forEach((c) => c.classList.remove("on"));
+      if (cs) {
+        for (let i = 0; i < cs.length; i++) cs[i]?.classList.remove("h");
       }
+
+      if (promptRef.current) promptRef.current.textContent = "";
+      if (captionRef.current) captionRef.current.textContent = "";
+      if (tmRef.current) tmRef.current.textContent = "";
+      if (pcRef.current) pcRef.current.textContent = "0%";
+      if (canvasRef.current) {
+        canvasRef.current.style.setProperty("--bl", "16");
+        canvasRef.current.style.setProperty("--s1", campaign.s[0]);
+        canvasRef.current.style.setProperty("--s2", campaign.s[1]);
+        canvasRef.current.style.setProperty("--s3", campaign.s[2]);
+      }
+
+      // 1. Selecting a sample topic
+      setStatus("Picking an idea");
+      await wait(900);
+      if (isCancelled) return;
+      trkBars?.[0]?.classList.add("on");
+
+      // 2. Writing prompt
+      setStatus("Writing prompt");
+      await typeWriter(promptRef.current, campaign.p, 16);
+      if (isCancelled) return;
+      trkBars?.[1]?.classList.add("on");
+
+      // 3. Generating image
+      setStatus("Generating image");
+      canvasRef.current?.classList.add("gen");
+      await generateSimulation();
+      canvasRef.current?.classList.remove("gen");
+      if (isCancelled) return;
+      trkBars?.[2]?.classList.add("on");
+
+      // 4. Writing caption
+      setStatus("Writing caption");
+      await typeWriter(captionRef.current, campaign.c, 16);
+      if (isCancelled) return;
+
+      // 5. Preparing the example draft for review
+      setStatus("Preparing draft");
+      if (chipSpans) {
+        for (let j = 0; j < chipSpans.length; j++) {
+          await wait(350);
+          if (isCancelled) return;
+          chipSpans[j]?.classList.add("on");
+        }
+      }
+      trkBars?.[3]?.classList.add("on");
+      setStatus("Ready to review", true);
+      if (tmRef.current) tmRef.current.textContent = campaign.w;
+      stop();
     };
 
-    runLoop();
-
+    void replay();
     return () => {
       isCancelled = true;
+      clearTimeout(timer);
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", stopWhenHidden);
+      motion.removeEventListener("change", stop);
     };
-  }, []);
+  }, [demoRunning]);
+
+  function selectBrief(brief: typeof selectedBrief) {
+    setSelectedBrief(brief);
+    if (window.matchMedia("(max-width: 960px)").matches) {
+      platformPreviewRef.current?.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
+  }
+
+  const studioSampleUrl = `/dashboard?tab=create&brief=${selectedBrief}&platform=${selectedChannel}`;
 
   const displayName = user?.full_name || user?.email?.split("@")[0] || "Account";
   const userInitial = displayName.charAt(0).toUpperCase();
@@ -896,7 +903,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="panel hero-preview">
+            <div className="panel hero-preview" ref={heroDemoRef}>
               <div className="glow">
                 <div
                   className="studio"
@@ -910,22 +917,22 @@ export function LandingPage() {
                       <i />
                     </span>
                     <span className="sn">Zorvyn Studio · Demo</span>
-                    <span className="sp" ref={statusRef}>
-                      Picking an idea
+                    <span className="sp ok" ref={statusRef}>
+                      Ready to review
                     </span>
                   </div>
 
                   <div className="trk" ref={trkRef}>
-                    <b />
-                    <b />
-                    <b />
-                    <b />
+                    <b className="on" />
+                    <b className="on" />
+                    <b className="on" />
+                    <b className="on" />
                   </div>
 
                   <div className="lbl">Image prompt</div>
-                  <div className="pt" ref={promptRef} />
+                  <div className="pt" ref={promptRef}>{HERO_CAMPAIGN.p}</div>
 
-                  <div className="canvas" ref={canvasRef} id="cv">
+                  <div className="canvas" ref={canvasRef} id="cv" style={{ "--bl": 0 } as React.CSSProperties}>
                     <svg
                       viewBox="0 0 320 160"
                       preserveAspectRatio="xMidYMid slice"
@@ -964,21 +971,24 @@ export function LandingPage() {
                     <div className="cells" ref={cellsRef} id="cells" />
                     <div className="scan2" />
                     <span className="pc" ref={pcRef}>
-                      0%
+                      100%
                     </span>
                   </div>
 
                   <div className="lbl">Caption</div>
-                  <div className="ct" ref={captionRef} />
+                  <div className="ct" ref={captionRef}>{HERO_CAMPAIGN.c}</div>
 
                   <div className="chips" ref={chipsRef}>
-                    <span data-p>Instagram</span>
-                    <span data-p>Facebook</span>
-                    <span data-p>LinkedIn</span>
-                    <time ref={tmRef} />
+                    <span data-p className="on">Instagram</span>
+                    <span data-p className="on">Facebook</span>
+                    <span data-p className="on">LinkedIn</span>
+                    <time ref={tmRef}>{HERO_CAMPAIGN.w}</time>
                   </div>
                 </div>
               </div>
+              <button type="button" className="btn o hero-demo-control" onClick={() => setDemoRunning(!demoRunning)}>
+                {demoRunning ? "Stop demo" : "Replay demo"}
+              </button>
             </div>
           </div>
 
@@ -1037,7 +1047,8 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`brief-pill-btn ${selectedBrief === "hiring" ? "active" : ""}`}
-                    onClick={() => setSelectedBrief("hiring")}
+                    aria-pressed={selectedBrief === "hiring"}
+                    onClick={() => selectBrief("hiring")}
                   >
                     <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <Briefcase size={14} style={{ color: "#38bdf8", flexShrink: 0 }} />
@@ -1048,7 +1059,8 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`brief-pill-btn ${selectedBrief === "thanksgiving" ? "active" : ""}`}
-                    onClick={() => setSelectedBrief("thanksgiving")}
+                    aria-pressed={selectedBrief === "thanksgiving"}
+                    onClick={() => selectBrief("thanksgiving")}
                   >
                     <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <Sparkles size={14} style={{ color: "#f59e0b", flexShrink: 0 }} />
@@ -1059,7 +1071,8 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`brief-pill-btn ${selectedBrief === "billboard" ? "active" : ""}`}
-                    onClick={() => setSelectedBrief("billboard")}
+                    aria-pressed={selectedBrief === "billboard"}
+                    onClick={() => selectBrief("billboard")}
                   >
                     <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <Building2 size={14} style={{ color: "#a855f7", flexShrink: 0 }} />
@@ -1070,7 +1083,8 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`brief-pill-btn ${selectedBrief === "scheduling" ? "active" : ""}`}
-                    onClick={() => setSelectedBrief("scheduling")}
+                    aria-pressed={selectedBrief === "scheduling"}
+                    onClick={() => selectBrief("scheduling")}
                   >
                     <span className="brief-pill-label" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <Clock size={14} style={{ color: "#10b981", flexShrink: 0 }} />
@@ -1082,11 +1096,12 @@ export function LandingPage() {
               </div>
 
               {/* Interactive Mockup Display */}
-              <div>
+              <div className="platform-preview" ref={platformPreviewRef}>
                 <div className="channel-tab-row">
                   <button
                     type="button"
                     className={`channel-tab-btn ${selectedChannel === "linkedin" ? "active" : ""}`}
+                    aria-pressed={selectedChannel === "linkedin"}
                     onClick={() => setSelectedChannel("linkedin")}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                   >
@@ -1096,6 +1111,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`channel-tab-btn ${selectedChannel === "instagram" ? "active" : ""}`}
+                    aria-pressed={selectedChannel === "instagram"}
                     onClick={() => setSelectedChannel("instagram")}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                   >
@@ -1105,6 +1121,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     className={`channel-tab-btn ${selectedChannel === "facebook" ? "active" : ""}`}
+                    aria-pressed={selectedChannel === "facebook"}
                     onClick={() => setSelectedChannel("facebook")}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                   >
@@ -1134,7 +1151,7 @@ export function LandingPage() {
                   </div>
 
                   {/* Image with Brand Logo and Real Visual Artwork */}
-                  <div className={selectedBrief === "scheduling" ? "mockup-image-box scheduling-sample-image" : "mockup-image-box"} key={`${selectedBrief}-${selectedChannel}`} style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
+                  <div className={selectedBrief === "scheduling" ? "mockup-image-box scheduling-sample-image" : "mockup-image-box"} key={selectedBrief} style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
                     <img
                       src={briefContent[selectedBrief].image}
                       alt={briefContent[selectedBrief].title}
@@ -1169,6 +1186,9 @@ export function LandingPage() {
                     </div>
                   )}
                 </div>
+                <Link className="btn p sample-brief-action" href={mounted && isAuthenticated ? studioSampleUrl : `/login?redirect=${encodeURIComponent(studioSampleUrl)}`}>
+                  Use this brief
+                </Link>
               </div>
             </div>
           </div>
@@ -1291,11 +1311,11 @@ export function LandingPage() {
                     <img
                       src={
                         selectedCmd === "/festive"
-                          ? "/images/thanksgiving_thankyou_card.png"
+                          ? "/product/sample-thanksgiving.webp"
                           : selectedCmd === "/3dbillboard"
-                            ? "/images/billboard_times_square.png"
+                            ? "/product/sample-times-square-billboard.webp"
                             : selectedCmd === "/catalog"
-                              ? "/images/smart_scheduling_preview.png"
+                              ? "/product/smart-scheduling.webp"
                               : selectedCmd === "/premiumshowcase"
                                 ? "/images/tech_showcase_preview.png"
                                 : selectedCmd === "/metaad"

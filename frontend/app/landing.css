@@ -3282,3 +3282,11 @@
 .landing-body .mockup-image-box.scheduling-sample-image {
   aspect-ratio: 3 / 2;
 }
+
+.landing-body .platform-preview { scroll-margin-top: 84px; }
+.landing-body .sample-brief-action { margin-top: 14px; }
+.landing-body .hero-demo-control { margin: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-body .hero-demo-control { display: none; }
+}
