@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
 import { isUserAdmin } from "../lib/api";
@@ -347,7 +346,7 @@ export function LandingPage() {
     },
     scheduling: {
       title: "Announce our new smart scheduling feature",
-      image: "/images/smart_scheduling_preview.png",
+      image: "/product/smart-scheduling.webp",
       headline: "SCHEDULE APPROVED POSTS",
       subheadline: "Post scheduler · Example",
       linkedin: {
@@ -1004,28 +1003,6 @@ export function LandingPage() {
           </div>
         </div>
 
-        <section id="smart-scheduling" aria-labelledby="smart-scheduling-title">
-          <div className="wrap">
-            <div className="scheduling-announcement">
-              <div className="scheduling-announcement-copy">
-                <h2 id="smart-scheduling-title" className="t">Introducing Smart Scheduling</h2>
-                <p>Plan your week in one calendar. Review your drafts and schedule them for LinkedIn, Instagram, and Facebook.</p>
-                <Link className="btn p" href={mounted && isAuthenticated ? "/dashboard?tab=schedule" : "/login?redirect=%2Fdashboard%3Ftab%3Dschedule"}>
-                  Open the scheduler
-                </Link>
-              </div>
-              <Image
-                className="scheduling-announcement-art"
-                src="/product/smart-scheduling.webp"
-                alt=""
-                width={1536}
-                height={1024}
-                sizes="(max-width: 720px) 95vw, (max-width: 1200px) 55vw, 600px"
-              />
-            </div>
-          </div>
-        </section>
-
         {/* Section 1: One Brief, Every Channel */}
         <section id="channels" className="band">
           <div className="wrap">
@@ -1157,7 +1134,7 @@ export function LandingPage() {
                   </div>
 
                   {/* Image with Brand Logo and Real Visual Artwork */}
-                  <div className="mockup-image-box" key={`${selectedBrief}-${selectedChannel}`} style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
+                  <div className={selectedBrief === "scheduling" ? "mockup-image-box scheduling-sample-image" : "mockup-image-box"} key={`${selectedBrief}-${selectedChannel}`} style={{ position: "relative", overflow: "hidden", minHeight: 200, background: "#0f172a" }}>
                     <img
                       src={briefContent[selectedBrief].image}
                       alt={briefContent[selectedBrief].title}
