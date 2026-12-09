@@ -3287,6 +3287,32 @@
 .landing-body .sample-brief-action { margin-top: 14px; }
 .landing-body .hero-demo-control { margin: 12px; }
 
+.landing-body .browser-storage-notice {
+  position: fixed;
+  z-index: 90;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  width: min(460px, calc(100% - 24px));
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: #fffaf5;
+  color: #24170f;
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  box-shadow: 0 12px 36px #43140729;
+}
+
+.landing-body .browser-storage-notice > div { flex: 1 1 230px; }
+.landing-body .browser-storage-notice h2 { font-size: 1rem; margin: 0 0 5px; }
+.landing-body .browser-storage-notice p { font-size: .875rem; line-height: 1.45; margin: 0 0 5px; }
+.landing-body .browser-storage-notice a { color: #9a3412; text-decoration: underline; }
+.landing-body .browser-storage-notice button { min-height: 44px; cursor: pointer; }
+
 @media (prefers-reduced-motion: reduce) {
   .landing-body .hero-demo-control { display: none; }
 }

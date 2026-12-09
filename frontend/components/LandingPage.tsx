@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BrowserStorageNotice } from "./BrowserStorageNotice";
 import { useAuth } from "../context/AuthContext";
 import { isUserAdmin } from "../lib/api";
 import { ZorvynMarkSVG } from "./BrandLogo";
@@ -1953,6 +1954,7 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+      <BrowserStorageNotice />
     </div>
   );
 }
