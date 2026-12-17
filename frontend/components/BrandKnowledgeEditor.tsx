@@ -6,7 +6,7 @@ import { BookOpen, ShieldCheck } from "./Icons";
 
 const MAX_LENGTH = 20_000;
 const SOURCES = [
-  { key: "brand_guide", label: "Brand guide", hint: "Tone: friendly and concise\nVisual: soft daylight, warm neutrals\nHashtags: #YourBrand" },
+  { key: "brand_guide", label: "Brand guide", hint: "Tone: friendly and concise\nVisual: soft daylight, warm neutrals\nHashtags: #YourBrand\nPrompt[Diwali]: Gold diyas on navy silk" },
   { key: "product_faq", label: "Product FAQ", hint: "Paste approved public facts, one per line, or Q: / A: pairs separated by blank lines." },
 ] as const;
 
@@ -48,7 +48,7 @@ export function BrandKnowledgeEditor() {
         <span className="brand-knowledge-icon" aria-hidden="true"><BookOpen size={20} /></span>
         <div>
           <h3 id="brand-knowledge-title" className="card-title">Brand knowledge</h3>
-          <p className="card-desc">Use Tone, Visual, and Hashtags fields in the brand guide.</p>
+          <p className="card-desc">Use Tone, Visual, and Hashtags in the brand guide. Add a line like <code>Prompt[Diwali]: Gold diyas on navy silk</code> for each topic. The most specific matching line guides the image.</p>
         </div>
       </header>
       <p className="brand-knowledge-note" id="brand-knowledge-faq-note">

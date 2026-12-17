@@ -430,7 +430,7 @@ def social_copywriter_node(state: PromptGraphState) -> dict[str, Any]:
             "platform_hashtags": dict.fromkeys(state["channels"], tags),
             "content_variations": [{"angle": "Hiring", "headline": hiring.role, "caption": caption, "cta": ""}],
         }
-    if knowledge:
+    if knowledge and (knowledge["facts"] or knowledge["tone"] or knowledge["tags"]):
         brand = state.get("brand_name") or ""
         subject = state.get("product_service") or brand
         cta = state.get("cta") or "Learn more."

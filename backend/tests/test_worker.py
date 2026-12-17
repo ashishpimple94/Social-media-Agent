@@ -75,7 +75,7 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
     owner = await signup("lantern-owner@example.com")
     other = await signup("lantern-other@example.com")
     source = {
-        "brand_guide": "Tone: friendly\nVisual: warm amber backdrop\nHashtags: #NightTrail",
+        "brand_guide": "Tone: friendly\nVisual: warm amber backdrop\nHashtags: #NightTrail\nPrompt[Trail Lantern]: pine forest at dusk\nPrompt[Kettle]: kitchen counter",
         "product_faq": (
             "Q: How long does the Trail Lantern last?\n"
             "A: The Trail Lantern runs for eight hours.\n\n"
@@ -92,6 +92,8 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
     assert "eight hours" in draft["caption"]
     assert "$39" not in draft["caption"]
     assert "warm amber backdrop" in draft["enhanced_prompt"]
+    assert "pine forest at dusk" in draft["enhanced_prompt"]
+    assert "kitchen counter" not in draft["enhanced_prompt"]
     assert draft["hashtags"] == "#NightTrail"
     assert (await client.post(draft_url, json=brief, headers=other)).json()["knowledge_sources"] == []
     unmatched = (await client.post(
@@ -111,6 +113,7 @@ async def test_brand_knowledge_grounding_is_private_and_saved_for_publishing(cli
     result = (await client.get(result_url, headers=owner)).json()
     assert result["status"] == "done"
     assert result["knowledge_sources"] == ["Brand guide", "Product FAQ"]
+    assert "pine forest at dusk" in result["enhanced_prompt"]
     assert "eight hours" in result["caption"]
     schedules = (await client.get("/api/v1/schedules", headers=owner)).json()["items"]
     assert schedules == []
