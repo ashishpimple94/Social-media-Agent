@@ -398,3 +398,18 @@ class ScheduledPost(Base):
             created_at=self.created_at,
         )
 
+
+
+class CreditEntry(Base):
+    """Signed balance changes. Only posted rows affect the account balance."""
+
+    __tablename__ = "credit_entries"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    credits: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="posted")
+    rupees: Mapped[Optional[int]] = mapped_column(Integer)
+    reference: Mapped[Optional[str]] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

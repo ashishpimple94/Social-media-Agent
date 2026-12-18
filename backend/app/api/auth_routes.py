@@ -235,7 +235,7 @@ async def topup_credits(
 ) -> UserResponse:
     """Grant image credits to an account after payment has been confirmed."""
     user_repo = UserRepository(session)
-    updated = await user_repo.topup_tokens(payload.user_id or admin.id, payload.amount)
+    updated = await user_repo.topup_tokens(payload.user_id or admin.id, payload.amount, admin.id)
     if not updated:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

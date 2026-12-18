@@ -9,6 +9,7 @@ import {
   JobResponse,
   AdminTelemetryData,
   fetchUsersList,
+  topUpCredits,
   updateUserClassificationApi,
   deleteUserApi,
   fetchAdminTelemetryApi,
@@ -113,6 +114,29 @@ export default function AdminPortalPage() {
       loadAudit();
     }
   }, [isSuperAdmin, loadUsers, loadTelemetry, loadAudit]);
+
+  async function grantCredits(target: User) {
+    const raw = window.prompt("Credits to add for " + target.email + " (1–100,000)", "500");
+    if (raw === null) return;
+    const amount = Number(raw);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 100000) {
+      setActionError("Enter a whole number between 1 and 100,000.");
+      return;
+    }
+    if (!window.confirm("Grant " + amount + " credits to " + target.email + "?")) return;
+    setUpdatingUserId(target.id);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const updated = await topUpCredits(amount, target.id);
+      setTeamUsers(prev => prev.map(u => u.id === target.id ? updated : u));
+      setActionNotice("Added " + amount + " credits to " + updated.email + ". Balance: " + updated.tokens_remaining);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not grant credits.");
+    } finally {
+      setUpdatingUserId(null);
+    }
+  }
 
   // User Actions
   const handleRoleChange = async (userId: string, newRole: string) => {
@@ -893,6 +917,9 @@ export default function AdminPortalPage() {
 
                           <td style={{ padding: "12px 14px", textAlign: "right" }}>
                             <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                              <button type="button" disabled={isUpdating || !u.is_active}
+                                style={{ color: "#fdba74", background: "#1e293b", borderRadius: 6, padding: "4px 8px" }}
+                                onClick={() => grantCredits(u)}>+ Credits</button>
                               <button
                                 type="button"
                                 disabled={isUpdating || isCurrentUser}

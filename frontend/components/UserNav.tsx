@@ -255,6 +255,10 @@ export function UserNav({ onSelectTab }: UserNavProps) {
             </div>
           </div>
 
+          <a href="/credits" style={{ display: "block", padding: "8px 16px", color: "#ea580c", fontWeight: 700 }}>
+            Buy credits &amp; view history
+          </a>
+          {isAdmin && <a className="profile-menu-item" href="/admin">Grant credits to users</a>}
           <div className="profile-drop-section-label">WORKSPACE SHORTCUTS</div>
 
           {/* Scrollable Navigation List */}

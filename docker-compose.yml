@@ -65,6 +65,8 @@ services:
     ports:
       - "8000:8000"
     environment:
+      CASHFREE_SANDBOX_APP_ID: ${CASHFREE_SANDBOX_APP_ID:-}
+      CASHFREE_SANDBOX_SECRET: ${CASHFREE_SANDBOX_SECRET:-}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-imagegen}
       REDIS_URL: redis://redis:6379/0
       OUTPUT_DIR: /app/static/images

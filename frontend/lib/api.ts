@@ -710,7 +710,7 @@ export async function getCreditBalance(): Promise<CreditBalance> {
   return response.json();
 }
 
-export async function topUpCredits(amount: number = 500): Promise<User> {
+export async function topUpCredits(amount: number = 500, user_id?: string): Promise<User> {
   const url = `${getBaseUrl()}/api/v1/auth/credits/topup`;
   const response = await fetch(url, {
     method: "POST",
@@ -718,7 +718,7 @@ export async function topUpCredits(amount: number = 500): Promise<User> {
       "Content-Type": "application/json",
       ...getAuthHeaders(),
     },
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify({ amount, user_id }),
   });
 
   if (!response.ok) {
@@ -1021,6 +1021,20 @@ export async function apiGetDashboardMetrics(): Promise<DashboardMetrics> {
   });
   if (!response.ok) {
     throw new ApiError(`Failed to fetch metrics (${response.status})`, response.status);
+  }
+  return response.json();
+}
+
+export async function billingRequest<T>(path = "", payload?: object): Promise<T> {
+  const response = await fetch(getBaseUrl() + "/api/v1/billing" + path, {
+    method: payload ? "POST" : "GET",
+    headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail : "Could not load billing details.");
   }
   return response.json();
 }

@@ -53,7 +53,6 @@ export function PromptStudio({
 }: PromptStudioProps) {
   const { user } = useAuth();
   const tokensRemaining = user?.tokens_remaining ?? Math.max(0, (user?.tokens_total ?? 0) - (user?.tokens_used ?? 0));
-  const needsUpgrade = tokensRemaining < 10;
 
   // Brand Kit State
   const brandKit = brandKitFromProfile(user?.brand_profile);
@@ -782,9 +781,10 @@ export function PromptStudio({
           </div>
         </div>
 
-        {needsUpgrade && (
+        {tokensRemaining < Math.max(50, generationCost) && (
           <p role="status">
-            You’re out of image credits. <a href="mailto:hello@metrova.com?subject=Zorvyn%20AI%20upgrade">Upgrade to generate more</a>.
+            {tokensRemaining < generationCost ? "You need more credits for this selection." : "Your balance is running low."}{" "}
+            <a href="/credits">Buy credits</a>.
           </p>
         )}
         <button

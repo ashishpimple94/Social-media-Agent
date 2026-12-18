@@ -19,6 +19,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    CASHFREE_SANDBOX_APP_ID: str = ""
+    CASHFREE_SANDBOX_SECRET: str = Field(default="", repr=False)
+
     GENERATOR_BACKEND: Literal["diffusers", "mock", "flux"] = Field(
         default="flux",
         description="Machine learning generator backend: flux, diffusers, or mock",

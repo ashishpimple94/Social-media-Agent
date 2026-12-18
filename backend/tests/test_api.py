@@ -94,6 +94,8 @@ async def test_signup_trial_returns_failed_credit_once(client: AsyncClient, db_s
     balance = await client.get("/api/v1/auth/credits", headers=headers)
     assert balance.json()["tokens_remaining"] == 10
 
+    activity = (await client.get("/api/v1/billing", headers=headers)).json()["entries"]
+    assert sorted((e["kind"], e["credits"]) for e in activity) == [("generation", -10), ("refund", 10)]
     retry = await client.post(endpoint, headers=headers, json=payload)
     assert retry.status_code == 202
     await repo.mark_done(UUID(retry.json()["id"]), ["/images/trial.png"])
@@ -119,6 +121,8 @@ async def test_admin_can_grant_paid_image_credits(client: AsyncClient, db_sessio
     )
     assert grant.status_code == 200
     assert grant.json()["tokens_remaining"] == 20
+    entry = (await client.get("/api/v1/billing", headers=headers)).json()["entries"][0]
+    assert entry["kind"] == "grant" and entry["credits"] == 20
     assert (await client.post("/api/v1/generations", headers=headers, json=request)).status_code == 202
     assert (await client.post("/api/v1/generations", headers=headers, json=request)).status_code == 402
 

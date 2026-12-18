@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Job, User, ScheduledPost
+from app.db.models import CreditEntry, Job, User, ScheduledPost
 from app.schemas import GenerationRequest, JobStatus
 
 TOKENS_PER_IMAGE = 10
@@ -104,7 +104,7 @@ class UserRepository:
         await self.session.commit()
         return True
 
-    async def topup_tokens(self, user_id: UUID, amount: int) -> Optional[User]:
+    async def topup_tokens(self, user_id: UUID, amount: int, admin_id: UUID) -> Optional[User]:
         """Top up total tokens for user."""
         result = await self.session.execute(
             update(User)
@@ -113,6 +113,8 @@ class UserRepository:
             .returning(User)
         )
         user = result.scalar_one_or_none()
+        if user:
+            self.session.add(CreditEntry(user_id=user_id, kind="grant", credits=amount, reference=str(admin_id)))
         await self.session.commit()
         return user
 
@@ -199,6 +201,9 @@ class JobRepository:
             finished_at=datetime.now(timezone.utc) if cached_urls else None,
         )
         self.session.add(job)
+        if reserve_credits:
+            await self.session.flush()
+            self.session.add(CreditEntry(user_id=user_id, kind="generation", credits=-amount, reference=str(job.id)))
         await self.session.commit()
         await self.session.refresh(job)
         return job
@@ -282,11 +287,14 @@ class JobRepository:
 
         reserved = _parse_json_field(job.campaign_metadata).get("reserved_generation_tokens", 0)
         if failed.scalar_one_or_none() is not None and job.user_id is not None and reserved:
-            await self.session.execute(
+            refund = await self.session.execute(
                 update(User)
                 .where(User.id == job.user_id, User.tokens_used >= reserved)
                 .values(tokens_used=User.tokens_used - reserved, updated_at=datetime.now(timezone.utc))
+                .returning(User.id)
             )
+            if refund.scalar_one_or_none():
+                self.session.add(CreditEntry(user_id=job.user_id, kind="refund", credits=reserved, reference=str(job.id)))
         await self.session.commit()
         await self.session.refresh(job)
         return job
