@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, LayoutTemplate, Plus, Star, Tag, Wand2, X } from "./Icons";
+import Link from "next/link";
+import { Activity, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, LayoutTemplate, Plus, Star, Tag, Wand2, X, Zap, Settings, Image as ImageIcon } from "./Icons";
 import type { JobResponse, JobStatus } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
@@ -13,6 +14,8 @@ import type { ActiveNavTab } from "./Sidebar";
 
 interface ExecutiveDashboardViewProps {
   accountId: string;
+  firstName?: string;
+  credits?: number;
   historyJobs: JobResponse[];
   historyLoading: boolean;
   historyError: string | null;
@@ -88,6 +91,8 @@ function DraftCount({ count }: { count: number }) {
 
 export function ExecutiveDashboardView({
   accountId,
+  firstName,
+  credits,
   historyJobs,
   historyLoading,
   historyError,
@@ -123,21 +128,41 @@ export function ExecutiveDashboardView({
   const recent = historyJobs.filter((job) => status === "all" || job.status === status).slice(0, 6);
 
   return (
-    <div className="overview-dashboard">
-      <header className="overview-hero">
-        <WorkflowMotion />
+    <div className="overview-dashboard pro-overview">
+      <div className="pro-overview-top">
         <div>
-          <h1>Social workspace</h1>
-          <p>Create on-brand posts, review drafts, and manage your publishing schedule.</p>
+          <h1>{firstName ? `Welcome, ${firstName}` : "Your creative workspace"}</h1>
+          <p>Create, review and publish — all from one place.</p>
         </div>
-        <div className="overview-actions">
-          <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create a post</button>
-          <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> View schedule</button>
+        <Link href="/credits" className="pro-credit-link">
+          <span className="pro-credit-icon"><Zap size={18} /></span>
+          <span><small>Available credits</small><strong>{typeof credits === "number" ? credits.toLocaleString("en-IN") : "—"}</strong></span>
+          <ArrowRight size={17} />
+        </Link>
+      </div>
+      <section className="overview-hero pro-hero" aria-labelledby="pro-hero-title">
+        <WorkflowMotion />
+        <div className="pro-hero-copy">
+          <span className="pro-hero-kicker"><Wand2 size={16} /> Image Studio</span>
+          <h2 id="pro-hero-title">Your next great post<br />starts <em>with an idea.</em></h2>
+          <p>Turn a simple brief into brand-ready visuals and captions, then schedule across your channels.</p>
+          <div className="overview-actions">
+            <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create a post <ArrowRight size={16} /></button>
+            <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> View schedule</button>
+          </div>
         </div>
-      </header>
+        <div className="pro-hero-art" aria-hidden="true">
+          <div className="pro-art-orbit" />
+          <div className="pro-art-card pro-art-back"><img src="/zorvyn-landing/assets/gallery-billboard.webp" alt="" decoding="async" /></div>
+          <div className="pro-art-card pro-art-front"><img src="/zorvyn-landing/assets/gallery-green-perfume.webp" alt="" decoding="async" /></div>
+          <div className="pro-art-tag"><ImageIcon size={15} /> Creative examples</div>
+        </div>
+      </section>
 
-      <details className="studio-card overview-widget-settings">
-        <summary>Customize widgets</summary>
+      <div className="pro-overview-toolbar">
+        <h2>Workspace overview</h2>
+        <details className="studio-card overview-widget-settings">
+          <summary><Settings size={16} /> Customize widgets</summary>
         <fieldset>
           <legend>Visible widgets</legend>
           {WIDGETS.map(({ id, label }) => (
@@ -154,13 +179,12 @@ export function ExecutiveDashboardView({
         <button type="button" className="btn-outline-sm" onClick={() => updateWidgets([])} disabled={!hidden.length}>
           Reset to default
         </button>
-      </details>
+        </details>
+      </div>
 
-      <div className="overview-widget-layout">
-        {!hidden.includes("drafts") && (
-          <div className="overview-widget-stack">
+      {!hidden.includes("drafts") && (
             <section className="overview-widget" aria-labelledby="draft-pipeline-title">
-              <h2 id="draft-pipeline-title" className="card-title">Recent draft pipeline</h2>
+              <h2 id="draft-pipeline-title" className="pro-metric-title">Draft pipeline</h2>
               {historyLoading ? <p role="status">Loading draft counts…</p> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
                 <div className="overview-widget-grid">
                   {DRAFT_STAGES.map(({ status: stage, label, icon: Icon }) => (
@@ -181,13 +205,17 @@ export function ExecutiveDashboardView({
                       }}
                     >
                       <span className="overview-widget-icon"><Icon size={19} /></span>
-                      <span><DraftCount count={draftCounts[stage]} /><small>{label}</small></span>
+                      <span className="pro-metric-value"><small>{label}</small><DraftCount count={draftCounts[stage]} /></span>
                       <ArrowRight className="overview-widget-arrow" size={16} />
                     </button>
                   ))}
                 </div>
               )}
             </section>
+      )}
+      <div className="overview-widget-layout">
+        {!hidden.includes("drafts") && (
+          <div className="overview-widget-stack">
             <section id="recent-drafts" className="studio-card overview-panel" aria-labelledby="recent-drafts-title">
               <header className="overview-section-heading">
                 <h2 id="recent-drafts-title" className="card-title"><Activity size={18} /> Recent drafts</h2>
@@ -219,10 +247,14 @@ export function ExecutiveDashboardView({
                 </ul>
               ) : (
                 <div className="overview-empty">
-                  <p>{status === "all" ? "Your generated posts will appear here." : "No drafts match this status."}</p>
-                  <button type="button" className="btn-outline-sm" onClick={() => status === "all" ? onNavigateTab("create") : setStatus("all")}>
-                    {status === "all" ? "Create your first post" : "Clear filter"}
-                  </button>
+                  <span className="pro-empty-icon"><ImageIcon size={25} /></span>
+                  <strong>{historyLoading ? "Loading drafts…" : historyError ? "Unable to load drafts" : status === "all" ? "Start your next creative" : "No matching drafts"}</strong>
+                  <p>{historyLoading ? "Your recent activity is loading." : historyError ? "Open generation history to try again." : status === "all" ? "Your generated posts will appear here." : "Choose another status to see your work."}</p>
+                  {!historyLoading && (
+                    <button type="button" className="btn-outline-sm" onClick={() => historyError ? onNavigateTab("history") : status === "all" ? onNavigateTab("create") : setStatus("all")}>
+                      {historyError ? "Open history" : status === "all" ? "Create your first post" : "Clear filter"}
+                    </button>
+                  )}
                 </div>
               )}
             </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import "./dashboard-pro.css";
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
@@ -287,20 +289,20 @@ function DashboardContent() {
 
   // Titles for top navbar
   const VIEW_TITLES: Record<ExtendedTab, { title: string; badge: string }> = {
-    dashboard: { title: "Command Dashboard", badge: "Live Metrics" },
-    create: { title: "AI Creative Studio", badge: "" },
-    schedule: { title: "Autonomous Post Scheduler", badge: "Auto-Dispatch" },
-    library: { title: "AI Prompt Library", badge: "70+ Curated Prompts" },
+    dashboard: { title: "Overview", badge: "" },
+    create: { title: "Image Studio", badge: "" },
+    schedule: { title: "Post Scheduler", badge: "" },
+    library: { title: "Prompt Library", badge: "" },
     history: { title: "My Generations", badge: `${history.length} Assets` },
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
     templates: { title: "Campaign Templates", badge: "Instant Blueprints" },
-    brandkit: { title: "Brand Kit & Identity Studio", badge: "Brand Alignment" },
+    brandkit: { title: "Brand Kit", badge: "" },
     settings: { title: "Studio Settings & API Health", badge: "Engine Active" },
     admin: { title: "Enterprise Admin Console", badge: "Live Monitoring" },
   };
 
   return (
-    <div className={`app-studio-root ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+    <div className={`app-studio-root zorvyn-pro-shell ${activeTab === "create" ? "studio-locked-view" : ""}`}>
       {/* 1. Full-Width Unified Enterprise Top Navbar */}
       <EnterpriseNavbar
         activeTabTitle={VIEW_TITLES[activeTab].title}
@@ -350,6 +352,8 @@ function DashboardContent() {
             <ExecutiveDashboardView
               key={user.id}
               accountId={user.id}
+              firstName={user.full_name?.trim().split(/\s+/)[0]}
+              credits={user.tokens_remaining}
               historyJobs={history}
               historyLoading={historyLoading}
               historyError={historyError}

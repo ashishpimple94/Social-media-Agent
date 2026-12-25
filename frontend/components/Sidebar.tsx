@@ -61,7 +61,7 @@ export function Sidebar({
       },
       {
         id: "create",
-        label: "Create Visual",
+        label: "Image Studio",
         icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
       },
       {
@@ -82,7 +82,7 @@ export function Sidebar({
       },
       {
         id: "saved",
-        label: "Saved Favorites",
+        label: "Saved visuals",
         icon: (active) => <Star size={18} color={active ? "#ea580c" : "#64748b"} />,
         badge: savedCount > 0 ? String(savedCount) : undefined,
       },
@@ -98,7 +98,7 @@ export function Sidebar({
       },
       {
         id: "settings",
-        label: "Settings & API",
+        label: "Settings",
         icon: (active) => <Settings size={18} color={active ? "#ea580c" : "#64748b"} />,
       },
       ...(isUserAdmin(user)
@@ -130,12 +130,14 @@ export function Sidebar({
 
       {/* Primary Navigation List */}
       <nav className="sidebar-nav-list">
-        <div className="nav-section-label">NAVIGATION</div>
+        <div className="nav-section-label">WORKSPACE</div>
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (
+            <React.Fragment key={item.id}>
+              {item.id === "library" && <div className="nav-section-label sidebar-group-label">CREATIVE ASSETS</div>}
+              {item.id === "brandkit" && <div className="nav-section-label sidebar-group-label">MANAGE</div>}
             <button
-              key={item.id}
               type="button"
               className={`sidebar-nav-btn ${isActive ? "active" : ""}`}
               onClick={() => onSelectTab(item.id)}
@@ -150,6 +152,7 @@ export function Sidebar({
                 </span>
               )}
             </button>
+            </React.Fragment>
           );
         })}
       </nav>
