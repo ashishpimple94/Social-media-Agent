@@ -4,10 +4,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async rewrites() {
     const authApi = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    return [
+    return {
+      beforeFiles: [{ source: "/", destination: "/zorvyn-landing/index.html" }],
+      afterFiles: [
       { source: "/showcase-assets/:asset", destination: "/images/:asset" },
       { source: "/api/v1/auth/google", destination: `${authApi.replace(/\/$/, "")}/api/v1/auth/google` },
-    ];
+      ],
+      fallback: [],
+    };
   },
   images: {
     formats: ["image/avif", "image/webp"],
