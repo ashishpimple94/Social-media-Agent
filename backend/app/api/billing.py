@@ -19,9 +19,9 @@ from app.db.session import get_session
 
 billing_router = APIRouter(prefix="/api/v1/billing", tags=["billing"])
 PACKS = {
-    "starter": {"credits": 500, "rupees": 99},
-    "creator": {"credits": 1500, "rupees": 249},
-    "professional": {"credits": 5000, "rupees": 699},
+    "starter": {"credits": 100, "rupees": 99},
+    "creator": {"credits": 350, "rupees": 299},
+    "professional": {"credits": 850, "rupees": 699},
 }
 ORDERS = "https://sandbox.cashfree.com/pg/orders"
 

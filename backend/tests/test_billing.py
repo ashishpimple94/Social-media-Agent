@@ -18,6 +18,14 @@ async def login(signup, email):
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_credit_pack_prices():
+    assert billing.PACKS == {
+        "starter": {"credits": 100, "rupees": 99},
+        "creator": {"credits": 350, "rupees": 299},
+        "professional": {"credits": 850, "rupees": 699},
+    }
+
+
 async def test_disabled_checkout(client, google_signup, test_settings):
     test_settings.CASHFREE_SANDBOX_SECRET = ""
     headers = await login(google_signup, "disabled@example.com")
@@ -73,5 +81,5 @@ async def test_sandbox(client, google_signup, test_settings, monkeypatch, webhoo
         assert (await client.post(ROOT + "/webhook", content=raw, headers=headers)).json()["status"] == "posted"
     assert (await client.post(verify, headers=owner)).json()["status"] == "posted"
     result = (await client.get(ROOT, headers=owner)).json()
-    assert result["balance"] == 510 and len(result["entries"]) == 1
+    assert result["balance"] == 110 and len(result["entries"]) == 1
     assert (await client.get(ROOT, headers=other)).json()["balance"] == 10
