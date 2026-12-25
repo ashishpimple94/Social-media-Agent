@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { billingRequest } from "../../lib/api";
 import styles from "./credits.module.css";
+import { PricingSection, FadeUp, imageCount, money, type Pack } from "./PricingSection";
 
-type Pack = { credits: number; rupees: number };
 type Entry = { id: string; credits: number; rupees: number | null; kind: string; status: string; created_at: string };
 type Summary = { balance: number; enabled: boolean; packs: Record<string, Pack>; entries: Entry[] };
 type Gateway = (options: { mode: "sandbox" }) => {
@@ -45,7 +45,8 @@ export default function CreditsPage() {
         const gateway = (window as Window & { Cashfree?: Gateway }).Cashfree;
         if (!gateway) throw new Error("Checkout unavailable. Refresh and try again.");
         setNotice("Opening sandbox checkout…");
-        const order = await billingRequest<{ id: string; session_id: string }>("/orders", { pack, phone });
+        if (!selectedPack) throw new Error("Choose an available credit pack.");
+        const order = await billingRequest<{ id: string; session_id: string }>("/orders", { pack: selectedPackName, phone });
         id = order.id;
         await gateway({ mode: "sandbox" }).checkout({ paymentSessionId: order.session_id, redirectTarget: "_modal" });
       }
@@ -65,10 +66,8 @@ export default function CreditsPage() {
     }
   }
 
-  const imageCount = (credits: number) => Math.max(0, Math.floor(credits / 10));
-  const money = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
-  const selectedPack = summary?.packs[pack];
-  const baseRate = summary?.packs.starter ? summary.packs.starter.rupees / imageCount(summary.packs.starter.credits) : 0;
+  const selectedPackName = summary?.packs[pack] ? pack : Object.keys(summary?.packs ?? {})[0] ?? "";
+  const selectedPack = summary?.packs[selectedPackName];
 
   return <main className={styles.page}>
     <div className={styles.wrap}>
@@ -76,11 +75,11 @@ export default function CreditsPage() {
         <Link className={styles.back} href="/dashboard"><span aria-hidden="true">←</span> Dashboard</Link>
         <span className={styles.brand}><img src="/zorvyn-logo.svg" width="24" height="24" alt="" /> Zorvyn AI</span>
       </header>
-      <div className={styles.heading}>
-        <h1>Image credits<span>.</span></h1>
+      <FadeUp className={styles.heading}>
+        <h1>Image credits</h1>
         <p>Manage your balance and choose how much you want to create.</p>
-      </div>
-      {!loading && !user && <Link className={styles.primary} href="/login">Sign in to manage credits</Link>}
+      </FadeUp>
+      {!loading && !user && <Link className={styles.primary} href="/login?redirect=%2Fcredits">Sign in to manage credits</Link>}
       {loading || (user && !summary && !notice) ? <div className={styles.loading} role="status">Loading your credits…</div> : null}
       {summary && user && <>
         <section className={styles.balance} aria-label="Available image credits">
@@ -89,32 +88,14 @@ export default function CreditsPage() {
             <strong className={styles.balanceNumber}>{summary.balance.toLocaleString("en-IN")}</strong>
             <span className={styles.balanceNote}>{imageCount(summary.balance).toLocaleString("en-IN")} images remaining · 10 credits per image</span>
           </div>
-          <div className={styles.orbit} aria-hidden="true"><span>✳</span><i/><i/><i/></div>
-          <div className={styles.balanceAction}><Link href="/dashboard" className={styles.lightButton}>Create a visual <span aria-hidden="true">↗</span></Link></div>
+          
+          <div className={styles.balanceAction}><Link href="/dashboard?tab=create" className={styles.lightButton}>Create a visual <span aria-hidden="true">↗</span></Link></div>
         </section>
-        <section className={styles.purchase} aria-labelledby="pack-heading">
-          <div className={styles.sectionHead}><div><h2 id="pack-heading">Choose a credit pack</h2><p>One-time credit top-ups for your next campaign.</p></div><span className={styles.sandbox}><span/> Sandbox · test only</span></div>
-          <form onSubmit={event => { event.preventDefault(); void transact(); }}>
-            <fieldset className={styles.packs} aria-labelledby="pack-heading">
-              {Object.entries(summary.packs).map(([name, item], index) => {
-                const images = imageCount(item.credits);
-                const rate = images ? item.rupees / images : 0;
-                const savings = baseRate && rate ? Math.round((1 - rate / baseRate) * 100) : 0;
-                return <label key={name} className={`${styles.pack} ${pack === name ? styles.selected : ""}`} style={{ animationDelay: `${index * 90}ms` }}>
-                  <input className={styles.radio} type="radio" name="pack" value={name} checked={pack === name} disabled={busy} onChange={() => setPack(name)} />
-                  <span className={styles.packTop}><span className={styles.packName}>{name}</span><span className={styles.check} aria-hidden="true"/></span>
-                  <strong className={styles.price}>{money(item.rupees)}</strong>
-                  <span className={styles.packRate}>₹{rate.toFixed(2)} / image</span>
-                  <span className={styles.rule}/>
-                  <span className={styles.packMetric}><b>{item.credits.toLocaleString("en-IN")}</b> credits</span>
-                  <span className={styles.packMetric}><b>{images.toLocaleString("en-IN")}</b> images</span>
-                  {savings > 0 && <span className={styles.savings}>{savings}% less per image vs. Starter</span>}
-                  <span className={styles.selectText}>{pack === name ? "Selected" : "Select pack"} <span aria-hidden="true">↗</span></span>
-                </label>;
-              })}
-            </fieldset>
+        <form onSubmit={event => { event.preventDefault(); if (summary.enabled && ready && selectedPack) void transact(); }}>
+            <PricingSection packs={summary.packs} selected={selectedPackName} onSelect={setPack} busy={busy} />
+            <div className={styles.checkoutMode}><span className={styles.sandbox}><span /> Cashfree sandbox · Test payments only</span></div>
             {selectedPack && <div className={styles.checkout}>
-              <div className={styles.checkoutCopy}><span className={styles.checkoutLabel}>Your selection</span><strong>{pack} · {money(selectedPack.rupees)}</strong><p>{selectedPack.credits.toLocaleString("en-IN")} credits for {imageCount(selectedPack.credits).toLocaleString("en-IN")} images. Test payments only — no real money is charged.</p></div>
+              <div className={styles.checkoutCopy}><span className={styles.checkoutLabel}>Your selection</span><strong>{selectedPackName} · {money(selectedPack.rupees)}</strong><p>{selectedPack.credits.toLocaleString("en-IN")} credits for {imageCount(selectedPack.credits).toLocaleString("en-IN")} images. Test payments only — no real money is charged.</p></div>
               {summary.enabled ? <>
                 <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" onReady={() => setReady(true)} onError={() => setNotice("Cashfree could not load. Refresh this page to retry.")} />
                 <div className={styles.actions}>
@@ -124,7 +105,6 @@ export default function CreditsPage() {
               </> : <div className={styles.actions}><p>Sandbox checkout isn’t configured.</p><a className={styles.primary} href="mailto:hello@metrova.com?subject=Credit%20request">Request credits <span aria-hidden="true">↗</span></a></div>}
             </div>}
           </form>
-        </section>
       </>}
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {summary && user && <section className={styles.activity} aria-labelledby="activity-heading">
