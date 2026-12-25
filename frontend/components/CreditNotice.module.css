@@ -1,0 +1,50 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  margin: 12px 0;
+  border: 1px solid #efc59d;
+  border-radius: 12px;
+  background: #fff4e8;
+  color: #322318;
+  animation: slideIn .38s cubic-bezier(.2,.8,.2,1) both;
+}
+.icon {
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #b6440e;
+  background: #ffe1c5;
+}
+.copy { flex: 1; min-width: 0; }
+.copy strong { display: block; font-size: 14px; line-height: 1.35; font-weight: 700; color: #61351d; }
+.copy p { font-size: 12px; line-height: 1.5; margin: 4px 0 0; color: #745843; }
+.copy b { color: #a73c0a; font-weight: 700; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #fff;
+  background: #b84914;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background .2s, transform .2s;
+}
+.cta:hover { background: #94380d; transform: translateY(-1px); color: #fff; }
+.cta:focus-visible { outline: 2px solid #b84914; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .notice { flex-wrap: wrap; align-items: flex-start; }
+  .copy { flex-basis: calc(100% - 48px); }
+  .cta { margin-left: 48px; }
+}
+@keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .notice, .cta { animation: none; transition: none; } }

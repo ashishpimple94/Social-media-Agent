@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import creditStyles from "./CreditNotice.module.css";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
 import { brandKitFromProfile } from "../lib/brandKitStorage";
@@ -782,10 +783,16 @@ export function PromptStudio({
         </div>
 
         {tokensRemaining < Math.max(50, generationCost) && (
-          <p role="status">
-            {tokensRemaining < generationCost ? "You need more credits for this selection." : "Your balance is running low."}{" "}
-            <a href="/credits">Buy credits</a>.
-          </p>
+          <aside className={creditStyles.notice}>
+            <span className={creditStyles.icon} aria-hidden="true"><Zap size={18} /></span>
+            <div className={creditStyles.copy} role="status">
+              <strong>{tokensRemaining < generationCost ? "A few more credits to create" : "Your credits are running low"}</strong>
+              <p>{tokensRemaining < generationCost
+                ? <>You need <b>{(generationCost - tokensRemaining).toLocaleString("en-IN")} more credits</b> for this selection. Top up to bring your idea to life.</>
+                : <>You have <b>{tokensRemaining.toLocaleString("en-IN")} credits</b> left. Top up whenever you need more.</>}</p>
+            </div>
+            <a className={creditStyles.cta} href="/credits">View credit packs <span aria-hidden="true">↗</span></a>
+          </aside>
         )}
         <button
           type="submit"
