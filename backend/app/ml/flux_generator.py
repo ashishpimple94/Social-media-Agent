@@ -84,24 +84,15 @@ class FluxImageGenerator(ImageGenerator):
                 if generated_img is None and getattr(self.settings, "HF_TOKEN", None):
                     generated_img = self._try_huggingface_flux(visual_prompt, width, height)
 
-                # 7. Authentic Neural Cloud Diffusion (Serverless Sana / FLUX with auto-upscale)
-                if generated_img is None:
-                    generated_img = self._try_neural_cloud_diffusion(visual_prompt, width, height, seed)
             except Exception as net_err:
-                logger.warning(f"External API synthesis skipped due to error: {net_err}")
+                logger.warning("External image synthesis failed: %s", type(net_err).__name__)
 
-            # 4. Resilient Studio Brand Aesthetic Canvas (Zero-failure guarantee with 3D typography)
             if generated_img is None:
                 if request.hiring:
+                    # Hiring posters intentionally have a deterministic text layout.
                     generated_img = Image.new("RGB", (width, height), "#1e293b")
-                elif request.brand_visual_format:
-                    raise RuntimeError("The image provider could not render this brand visual. Please try again.")
                 else:
-                    try:
-                        generated_img = self._render_studio_editorial_card(visual_prompt, width, height, seed)
-                    except Exception as canvas_err:
-                        logger.error(f"Canvas rendering fallback error: {canvas_err}")
-                        generated_img = Image.new("RGB", (width, height), (16, 12, 20))
+                    raise RuntimeError("The image provider could not render this visual. Please try again.")
 
             requested_size = (request.width, request.height)
             if generated_img.size != requested_size:
@@ -111,72 +102,8 @@ class FluxImageGenerator(ImageGenerator):
         return images
 
     def _extract_clean_prompt(self, raw_prompt: str) -> str:
-        """Strip slash command prefixes and language markers, keeping the user's full creative intent without redundant duplicates."""
-        lower = raw_prompt.lower()
-        is_festive = any(f in lower for f in ["diwali", "deepavali", "holi", "eid", "ramadan", "christmas", "xmas", "halloween", "thanksgiving", "new year", "navratri", "dussehra", "/festive", "festive"])
-        is_hiring = "hiring" in lower or "/hiring" in lower or "recruitment" in lower
-        is_catalog = "catalog" in lower or "/catalog" in lower
-
-        # Strip leading slash commands like /festive: or /3dbillboard
-        cleaned = re.sub(r"^/[a-zA-Z0-9_\-]+\s*:?\s*", "", raw_prompt.strip())
-        # Strip [Language: ...] markers
-        cleaned = re.sub(r"\[Language:[^\]]+\]", "", cleaned).strip()
-        cleaned = re.sub(r"\s+", " ", cleaned).strip()
-
-        # Check if the prompt already has quoted headline typography
-        quotes = re.findall(r'["\']([^"\']{2,80})["\']', cleaned)
-        has_headline_instruction = bool(quotes and any(w in lower for w in ["typography", "headline", "embossed", "calligraphy"]))
-
-        # Check if visual details are already explicitly described in prompt to prevent repetition
-        already_has_details = any(
-            d in lower for d in ["diya", "diyas", "rangoli", "gulal", "fanous", "fireplace", "pedestal", "billboard screen", "we are hiring"]
-        )
-
-        if not has_headline_instruction and not already_has_details:
-            user_quote = quotes[0] if quotes else None
-            if "diwali" in lower or "deepavali" in lower:
-                greeting = user_quote or ("Shubh Deepavali" if "deepavali" in lower and "diwali" not in lower else "Happy Diwali")
-                cleaned += f', featuring prominent bold elegant 3D metallic embossed gold typography headline text "{greeting}" clearly centered in the composition, illuminated handcrafted golden brass diyas with flickering warm flames, delicate floral marigold rangoli patterns, shimmering golden bokeh, dark obsidian and royal gold accents, 8k commercial photography, no people'
-            elif "holi" in lower:
-                greeting = user_quote or "Happy Holi"
-                cleaned += f', featuring prominent dynamic artistic metallic 3D typography text "{greeting}" and subtitle "Festival of Colors" centered in the composition, organic vibrant gulal powder splash, no people'
-            elif "eid" in lower or "ramadan" in lower:
-                greeting = user_quote or "Eid Mubarak"
-                cleaned += f', featuring prestigious royal gold calligraphy typography text "{greeting}" elegantly centered, glowing ornate brass lantern, no people'
-            elif "christmas" in lower or "xmas" in lower:
-                greeting = user_quote or "Merry Christmas"
-                cleaned += f', featuring elegant festive metallic gold script typography text "{greeting}" gracefully centered, warm fireplace glow, no people'
-            elif "new year" in lower:
-                greeting = user_quote or "Happy New Year"
-                cleaned += f', featuring bold luxury illuminated metallic 3D typography text "{greeting}" prominently centered, no people'
-            elif "thanksgiving" in lower:
-                greeting = user_quote or "Happy Thanksgiving"
-                cleaned += f', featuring warm rustic gold typography text "{greeting}" elegantly centered, rich autumn harvest aesthetic, no people'
-            elif "navratri" in lower or "dussehra" in lower:
-                greeting = user_quote or "Happy Navratri"
-                cleaned += f', featuring prominent royal gold calligraphy typography text "{greeting}" gracefully centered, illuminated festive diya lamps, no people'
-            elif is_hiring:
-                head = user_quote or "WE ARE HIRING"
-                cleaned += f', featuring bold high-impact advertising poster typography headline "{head}" clearly rendered in modern sans-serif typography, sleek glassmorphism UI accents, obsidian backdrop, no people'
-            elif is_festive and "no people" not in cleaned.lower():
-                cleaned += ', featuring prominent luxury metallic gold typography text "Season\'s Greetings" centered, festive decorative illumination, luxury advertising design, no people, no watermark'
-            elif is_catalog and "studio" not in cleaned.lower():
-                cleaned += ", clean commercial product hero catalog studio shoot on soft neutral gradient backdrop, front 45-degree angle, sharp commercial detail, no watermark"
-        else:
-            if is_festive and "no people" not in cleaned.lower():
-                cleaned += ", luxury advertising design, 8k commercial photography, no people, zero watermark"
-
-        # Deduplicate repeating comma-separated clauses
-        parts = [p.strip() for p in cleaned.split(",") if p.strip()]
-        seen_clauses = set()
-        unique_parts = []
-        for p in parts:
-            p_norm = re.sub(r'["\']', '', p.lower()).strip()
-            if p_norm not in seen_clauses:
-                seen_clauses.add(p_norm)
-                unique_parts.append(p)
-
-        return ", ".join(unique_parts) or "high-end commercial product photoshoot, 8k resolution, award-winning studio lighting, no watermark"
+        """Keep the established creative direction; do not inject stock scenes."""
+        return raw_prompt.strip()
 
     def _try_google_nano_banana(self, prompt: str, width: int, height: int) -> Optional[Image.Image]:
         """Generate high-fidelity imagery via Google Labs Nano Banana / Gemini Omni / Gemini Image models."""

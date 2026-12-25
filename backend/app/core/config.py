@@ -66,6 +66,8 @@ class Settings(BaseSettings):
         default="openrouter",
         description="Provider for prompt enhancement: openrouter, gemini, openai, builtin, or auto",
     )
+    CREATIVE_PLANNER_ENABLED: bool = True
+    CREATIVE_PLANNER_MODEL: str = "openai/gpt-4o-mini"
     GEMINI_API_KEY: str | None = Field(
         default=None,
         description="Google Gemini / Imagen API key",

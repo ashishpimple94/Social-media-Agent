@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/v1", tags=["generations"])
 
 
 class EnhancePromptRequest(BaseModel):
-    prompt: str
+    prompt: str = Field(min_length=1, max_length=2000)
     channels: Optional[list[str]] = None
     campaign_name: Optional[str] = None
     brand_name: Optional[str] = None
@@ -185,6 +185,7 @@ async def list_generations(
 @router.post(
     "/generations/enhance-prompt",
     response_model=EnhancePromptResponse,
+    dependencies=[Depends(rate_limit_dependency)],
     summary="Enhance raw brief into an 8K diffusion directive and on-brand copy using LangGraph & Guardrails",
 )
 async def enhance_prompt_endpoint(
@@ -212,6 +213,7 @@ async def enhance_prompt_endpoint(
             cta=req.cta,
             creative_strategy=req.creative_strategy,
             brand_knowledge=knowledge,
+            allow_llm=user is not None,
         )
         return EnhancePromptResponse(
             original_prompt=req.prompt,
@@ -239,42 +241,16 @@ async def enhance_prompt_endpoint(
         if knowledge:
             logger.exception("Brand-grounded draft failed")
             raise HTTPException(status_code=503, detail="Brand-grounded drafting failed. Please try again.") from e
-        logger.warning(f"LangGraph execution encountered an error, falling back to legacy enhancer: {e}")
-        from app.services.prompt_enhancer import get_prompt_enhancer
-        enhancer = get_prompt_enhancer()
-        enhanced = await enhancer.enhance(req.prompt, brand_name=req.brand_name, channels=req.channels)
-        caption, hashtags = enhancer.synthesize_caption_and_hashtags(req.prompt, req.channels)
-
-        lower = req.prompt.lower()
-        if any(k in lower for k in ["diwali", "holi", "eid", "christmas", "festive"]):
-            cat = "Festive"
-        elif any(k in lower for k in ["hiring", "job", "designer", "sales"]):
-            cat = "Hiring"
-        elif "catalog" in lower:
-            cat = "Catalog"
-        elif "billboard" in lower:
-            cat = "3D Billboard"
-        else:
-            cat = "Commercial"
-
-        if req.brand_name:
-            brand_clean = req.brand_name.strip()
-            caption = f"✨ [{brand_clean}] {caption}"
-            brand_tag = f"#{brand_clean.replace(' ', '')}"
-            if brand_tag.lower() not in hashtags.lower():
-                hashtags = f"{brand_tag} {hashtags}".strip()
-
+        logger.warning("Creative planning unavailable: %s", type(e).__name__)
         return EnhancePromptResponse(
             original_prompt=req.prompt,
-            enhanced_prompt=enhanced,
-            caption=caption,
-            hashtags=hashtags,
-            category=cat,
-            guardrail_status="legacy_fallback",
-            brand_safety_score=1.0,
-            critique_score=0.9,
-            typography_headline=None,
-            typography_style=None,
+            enhanced_prompt=req.prompt,
+            caption=req.prompt,
+            hashtags="",
+            category="Campaign",
+            guardrail_status="unverified_fallback",
+            brand_safety_score=None,
+            critique_score=None,
         )
 
 

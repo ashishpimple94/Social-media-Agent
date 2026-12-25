@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import creditStyles from "./CreditNotice.module.css";
 import { TOPIC_CATEGORIES, TopicCategory, TopicSubcategory } from "../lib/promptCategories";
 import { PLATFORM_PRESETS, PlatformPreset, VISUAL_STYLES, CAMPAIGN_OBJECTIVES } from "../lib/platformPresets";
@@ -100,7 +100,6 @@ export function PromptStudio({
 
   // Prompt Fields
   const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
-  const [usesSuggestedPrompt, setUsesSuggestedPrompt] = useState(Boolean(initialPresetId));
   const [hiring, setHiring] = useState(initialHiring);
   const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
   const [steps, setSteps] = useState<number>(20);
@@ -140,7 +139,7 @@ export function PromptStudio({
     setUseVisualPalette(true);
     setTopicSearch("");
     setHiring(undefined);
-    setUsesSuggestedPrompt(false);
+
     setSelectedCategory(cat);
     const sub = cat.subcategories[0];
     setSelectedSubcategory(sub);
@@ -155,7 +154,7 @@ export function PromptStudio({
     setBrandVisual(undefined);
     setUseVisualPalette(true);
     setHiring(undefined);
-    setUsesSuggestedPrompt(false);
+
     setSelectedSubcategory(sub);
     setPrompt(sub.defaultPrompt);
     const preset = PLATFORM_PRESETS.find((item) => item.id === sub.recommendedPlatform);
@@ -167,7 +166,7 @@ export function PromptStudio({
 
   const applyBrandVisual = (selection: BrandVisualSelection) => {
     setHiring(undefined);
-    setUsesSuggestedPrompt(true);
+
     setUseVisualPalette(selection.usePalette);
     setBrandVisual(selection);
     setPrompt(selection.prompt);
@@ -176,6 +175,12 @@ export function PromptStudio({
     const preset = PLATFORM_PRESETS.find((item) => item.id === selection.presetId);
     if (preset) setSelectedPreset(preset);
   };
+
+  const planned = useRef<{ prompt: string; context: string; caption: string; hashtags: string } | undefined>(undefined);
+  const planningContext = JSON.stringify({
+    user: user?.id, platform: isCustomSize ? customPlatform : selectedPreset.platform,
+    brand: user?.brand_profile, objective: selectedObjective, style: selectedStyle, useVisualPalette,
+  });
 
   // Prompt Transform Action Handler
   const handleTransformPrompt = async (action: PromptTransformAction) => {
@@ -193,15 +198,17 @@ export function PromptStudio({
               brand_name: brandKit.brandName,
               objective: selectedObjective,
               creative_style: selectedStyle,
-              brand_colors: [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor],
+              brand_colors: useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
             });
             if (res.enhanced_prompt) {
+              planned.current = { prompt: res.enhanced_prompt.trim(), context: planningContext, caption: res.caption, hashtags: res.hashtags };
               setPrompt(res.enhanced_prompt);
               setTransforming(false);
               return;
             }
           } catch {
-            // fallback client-side
+            // Keep the original brief when the remote planner is unavailable.
+            return;
           }
         }
         // Client-side intelligent rule transform
@@ -223,6 +230,8 @@ export function PromptStudio({
     const parsedSeed = seed.trim() !== "" ? parseInt(seed.trim(), 10) : undefined;
     const useBrandKit = !hiring || hiring.company.trim().toLowerCase() === brandKit.brandName.trim().toLowerCase();
 
+    const previous = planned.current;
+    const alreadyPlanned = !hiring && !brandVisual && previous?.prompt === prompt.trim() && previous.context === planningContext;
     const requestPayload: GenerationRequest = {
       prompt: prompt.trim(),
       negative_prompt: negativePrompt.trim() ? negativePrompt.trim() : undefined,
@@ -232,17 +241,17 @@ export function PromptStudio({
       guidance_scale: guidanceScale,
       seed: parsedSeed !== undefined && !isNaN(parsedSeed) ? parsedSeed : undefined,
       num_images: numVariations,
-      enhance_prompt: true,
+      enhance_prompt: !alreadyPlanned,
       channels: [isCustomSize ? customPlatform : selectedPreset.platform],
-      caption: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.engaging,
-      hashtags: usesSuggestedPrompt ? undefined : selectedSubcategory.hashtags,
+      caption: alreadyPlanned ? previous?.caption : undefined,
+      hashtags: alreadyPlanned ? previous?.hashtags : undefined,
       social_format: isCustomSize ? (width === height ? "square" : width > height ? "landscape" : "portrait") : selectedPreset.formatKey,
       campaign_name: hiring ? `Hiring: ${hiring.role}` : brandVisual?.title ?? `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
       brand_name: hiring?.company ?? (brandKit.brandName || "Your brand"),
       objective: selectedObjective,
       creative_style: selectedStyle,
       brand_colors: useBrandKit && useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
-      cta: usesSuggestedPrompt ? undefined : selectedSubcategory.captions.cta,
+      cta: undefined,
       hiring: hiring ? { ...hiring, use_brand_kit: useBrandKit } : undefined,
       brand_visual_format: brandVisual?.format,
       product_service: brandVisual?.subject,
@@ -668,7 +677,7 @@ export function PromptStudio({
                 onClick={() => {
                   const sub = selectedCategory.subcategories.find((item) => item.id === idea.subId);
                   if (sub) handleSelectSubcategory(sub);
-                  setUsesSuggestedPrompt(true);
+
                   setPrompt(idea.prompt);
                   const matched = PLATFORM_PRESETS.find((p) => p.id === PROMPT_PLATFORMS[idea.platform].presetId);
                   if (matched) setSelectedPreset(matched);

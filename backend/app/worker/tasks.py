@@ -64,27 +64,29 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     brand_knowledge=meta.get("brand_context"),
                     hiring=hiring,
                     brand_visual_format=meta.get("brand_visual_format"),
+                    allow_llm=bool(job.enhance_prompt and job.user_id),
                 )
                 effective_prompt = (
                     hiring_background_prompt(hiring, meta.get("brand_colors") or [])
-                    if hiring else graph_res.get("flux_visual_prompt") or job.prompt
+                    if hiring else (graph_res.get("flux_visual_prompt") or job.prompt) if job.enhance_prompt else job.prompt
                 )
                 await repo.record_enhanced_prompt(job_uuid, effective_prompt)
 
                 campaign_data = {
                     **meta,
+                    "creative_plan_source": graph_res.get("creative_plan_source", "local"),
                     "creative_strategy": graph_res.get("creative_strategy"),
                     "visual_concept": graph_res.get("visual_concept"),
                     "cta": graph_res.get("cta") or meta.get("cta"),
                     "recommended_time": graph_res.get("recommended_time"),
-                    "platform_captions": graph_res.get("platform_captions") or {},
-                    "platform_hashtags": graph_res.get("platform_hashtags") or {},
+                    "platform_captions": dict.fromkeys(job.channels, job.caption) if not job.enhance_prompt and job.caption and not hiring and not meta.get("brand_context") else graph_res.get("platform_captions") or {},
+                    "platform_hashtags": dict.fromkeys(job.channels, job.hashtags or "") if not job.enhance_prompt and not hiring and not meta.get("brand_context") else graph_res.get("platform_hashtags") or {},
                     "content_variations": graph_res.get("content_variations") or [],
                     "knowledge_sources": (meta.get("brand_context") or {}).get("sources", []),
                 }
-                if (meta.get("hiring") or meta.get("brand_context") or not job.caption) and graph_res.get("social_caption"):
+                if (job.enhance_prompt or meta.get("hiring") or meta.get("brand_context") or not job.caption) and graph_res.get("social_caption"):
                     job.caption = graph_res.get("social_caption")
-                if meta.get("hiring") or meta.get("brand_context") or (not job.hashtags and graph_res.get("hashtags")):
+                if job.enhance_prompt or meta.get("hiring") or meta.get("brand_context") or (not job.hashtags and graph_res.get("hashtags")):
                     job.hashtags = graph_res.get("hashtags")
                 await repo.record_campaign_metadata(job_uuid, campaign_data)
 
@@ -93,12 +95,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 if meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format"):
                     raise RuntimeError("Brand-grounded drafting failed") from e
                 logger.warning(f"LangGraph campaign pipeline fallback for {job_uuid}: {e}")
-                if getattr(job, "enhance_prompt", False):
-                    from app.services.prompt_enhancer import get_prompt_enhancer
-                    enhancer = ctx.get("enhancer") or get_prompt_enhancer()
-                    effective_prompt = await enhancer.enhance(job.prompt)
-                    await repo.record_enhanced_prompt(job_uuid, effective_prompt)
-                    logger.info(f"AI enhanced prompt applied for job {job_uuid}: {effective_prompt}")
+                effective_prompt = job.prompt
 
             req = GenerationRequest(
                 prompt=effective_prompt,
