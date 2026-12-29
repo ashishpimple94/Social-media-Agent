@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { type BrandKitData, brandKitFromProfile } from "../lib/brandKitStorage";
 import { useAuth } from "../context/AuthContext";
 import { LogoUploadSection } from "./LogoUploadSection";
+import { WebsiteBrandImport } from "./WebsiteBrandImport";
 import { BrandKnowledgeEditor } from "./BrandKnowledgeEditor";
 
 interface BrandKitViewProps {
@@ -28,7 +29,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
     setSaving(true);
     setMessage("");
     try {
-      await saveBrandProfile(brandKit);
+      await saveBrandProfile({ ...brandKit, products: (brandKit.products || []).map(p => p.trim().slice(0, 120)).filter(Boolean) });
       setMessage("Brand Kit saved to your account.");
       return true;
     } catch (error) {
@@ -72,6 +73,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
       {message && <p role="status" className="card-desc">{message}</p>}
 
+      <WebsiteBrandImport brand={brandKit} onImport={setBrandKit} disabled={saving} />
       <form onSubmit={handleSave} className="brand-kit-form-grid">
         {/* Left Column: Brand Attributes */}
         <div className="brand-kit-left-col">
@@ -116,21 +118,15 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
                 </div>
                 <div>
                   <label className="input-label-sm">Brand Voice / Tone:</label>
-                  <select
-                    className="select-custom"
-                    value={brandKit.brandTone}
-                    onChange={(e) => handleChange("brandTone", e.target.value)}
-                  >
-                    <option value="Bold & Visionary">Bold & Visionary</option>
-                    <option value="Luxury & Prestigious">Luxury & Prestigious</option>
-                    <option value="Warm & Empathetic">Warm & Empathetic</option>
-                    <option value="Authoritative & Technical">Authoritative & Technical</option>
-                    <option value="Playful & High-Energy">Playful & High-Energy</option>
-                    <option value="Minimalist & Clean">Minimalist & Clean</option>
-                  </select>
+                  <input className="input-text-sm" value={brandKit.brandTone} maxLength={120} onChange={e => handleChange("brandTone", e.target.value)} />
                 </div>
               </div>
 
+              <div>
+                <label className="input-label-sm" htmlFor="brand-products">Products and services (one per line)</label>
+                <textarea id="brand-products" className="form-input" rows={4} value={(brandKit.products || []).join("\n")}
+                  onChange={e => setBrandKit(prev => ({ ...prev, products: e.target.value.split("\n").slice(0, 20) }))} />
+              </div>
               <div>
                 <label className="input-label-sm">Primary Target Audience:</label>
                 <input
@@ -215,6 +211,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
           <div className="studio-card">
             <h3 className="card-title">Brand Logo & Watermark</h3>
             <p className="card-desc">Upload PNG or SVG assets for automatic watermarking on generated social images.</p>
+            {brandKit.logoUrl && <button type="button" className="btn-outline-sm" onClick={() => setBrandKit(prev => ({ ...prev, logoUrl: null }))}>Remove saved logo</button>}
             <LogoUploadSection
               onConfigChange={(cfg) => {
                 if (cfg.customUrl) {
@@ -235,7 +232,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
               }}
             >
               {brandKit.logoUrl ? (
-                <img src={brandKit.logoUrl} alt="Brand Logo" className="live-box-logo" />
+                <img src={brandKit.logoUrl} referrerPolicy="no-referrer" alt="Brand Logo" className="live-box-logo" />
               ) : (
                 <div className="live-box-placeholder-logo" style={{ color: brandKit.secondaryColor }}>
                   ⚡ {brandKit.brandName}

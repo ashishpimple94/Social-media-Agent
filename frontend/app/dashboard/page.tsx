@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Sidebar, ActiveNavTab } from "../../components/Sidebar";
 import { EnterpriseNavbar } from "../../components/EnterpriseNavbar";
 import { ExecutiveDashboardView } from "../../components/ExecutiveDashboardView";
+import { QuickCampaign } from "../../components/QuickCampaign";
 import { PromptStudio } from "../../components/PromptStudio";
 import { DashboardPrompt, PROMPT_PLATFORMS } from "../../lib/dashboardPrompts";
 import { LANDING_BRIEF_PROMPTS } from "../../lib/landingBriefs";
@@ -369,6 +370,7 @@ function DashboardContent() {
             <div className="studio-workspace-split">
               {/* Left Panel: Prompt and Generation Controls */}
               <div className="studio-col-left">
+                <QuickCampaign key={user.id} busy={busy} onReview={handleOpenDraft} onJobsChanged={handleJobCompleted} />
                 <PromptStudio
                   onSubmit={generate}
                   busy={busy}

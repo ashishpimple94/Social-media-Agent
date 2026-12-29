@@ -158,6 +158,7 @@ class JobRepository:
             "creative_style": getattr(request, "creative_style", None),
             "brand_colors": getattr(request, "brand_colors", None) or [],
             "cta": getattr(request, "cta", None),
+            "language": request.language,
         }
         if brand_context:
             meta["brand_context"] = brand_context

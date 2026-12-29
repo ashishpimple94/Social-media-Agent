@@ -256,14 +256,19 @@ async def enhance_prompt_endpoint(
 
 @router.post(
     "/brand/scan",
+    dependencies=[Depends(rate_limit_dependency)],
     response_model=BrandProfileResponse,
     summary="Scan brand website and extract brand identity",
 )
 async def scan_brand_website_endpoint(
     payload: BrandScanRequest,
+    user: User = Depends(get_current_user),
 ) -> BrandProfileResponse:
     """Analyze a brand website URL to extract brand name, products, colors, logo, and tone."""
-    profile = await brand_scanner_service.scan_website(payload.url)
+    try:
+        profile = await brand_scanner_service.scan_website(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return BrandProfileResponse(**profile)
 
 

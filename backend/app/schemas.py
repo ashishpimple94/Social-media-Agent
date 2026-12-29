@@ -74,6 +74,8 @@ class BrandProfile(BaseModel):
     accentColor: str = Field(default="#ea580c", pattern=r"^#[0-9a-fA-F]{6}$")
     brandFont: str = Field(default="Plus Jakarta Sans", max_length=80)
     logoUrl: Optional[str] = Field(default=None, max_length=500)
+    website: str = Field(default="", max_length=2048)
+    products: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("logoUrl")
     @classmethod
@@ -258,6 +260,7 @@ class GenerationRequest(BaseModel):
     cta: Optional[str] = Field(default=None, description="Primary Call to Action")
     hiring: Optional[HiringBrief] = None
     brand_visual_format: Literal["catalog", "billboard", "billboard3d", "lifestyle"] | None = None
+    language: str = Field(default="en", max_length=80)
 
     @field_validator("width", "height")
     @classmethod
