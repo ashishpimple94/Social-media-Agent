@@ -10,6 +10,43 @@ import {
   AdminTelemetryData,
 } from "../lib/api";
 import { SocialIcon } from "./SocialIcons";
+import {
+  Activity, BarChart3, BookOpen, Check, CheckCircle2, Clock, Download,
+  Globe, Image, Layers, RefreshCw, ShieldCheck, Sparkles, X, Zap,
+  type IconProps,
+} from "./Icons";
+
+const iconRow: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6 };
+const iconProps = { "aria-hidden": true, focusable: false, style: { flexShrink: 0 } } as const;
+
+function UsersIcon({ size = 18, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M17 4.6a3.5 3.5 0 0 1 0 6.8M18 14a5 5 0 0 1 4 5v2" />
+    </svg>
+  );
+}
+
+function BriefcaseIcon({ size = 18, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <rect x="3" y="7" width="18" height="14" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
+    </svg>
+  );
+}
+
+// Keep the native select options text-only and use SVG icons around them.
+function AdminSocialIcon({ channel, size }: { channel: string; size: number }) {
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", flexShrink: 0 }}>
+      {/insta|link|tele|whats|face/i.test(channel) ? <SocialIcon channel={channel} size={size} /> : <Globe size={size} {...iconProps} />}
+    </span>
+  );
+}
 
 interface EnterpriseAdminSuiteProps {
   user: User | null;
@@ -39,7 +76,7 @@ export function EnterpriseAdminSuite({
   const [teamUsers, setTeamUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(false);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
-  const [userUpdateNotice, setUserUpdateNotice] = useState<string | null>(null);
+  const [userUpdateNotice, setUserUpdateNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [userSearchQuery, setUserSearchQuery] = useState<string>("");
 
   const [telemetry, setTelemetry] = useState<AdminTelemetryData | null>(null);
@@ -98,7 +135,7 @@ export function EnterpriseAdminSuite({
     try {
       await loadTelemetry();
       await new Promise((r) => setTimeout(r, 600));
-      setHealthPingSuccess("✓ Real-time audit complete: All 5 core subsystems & 4 API gateways 100% OPERATIONAL!");
+      setHealthPingSuccess("Real-time audit complete: All 5 core subsystems & 4 API gateways 100% OPERATIONAL!");
       setTimeout(() => setHealthPingSuccess(null), 4000);
     } finally {
       setPingingHealth(false);
@@ -113,10 +150,10 @@ export function EnterpriseAdminSuite({
       setTeamUsers((prev) =>
         prev.map((u) => (u.id === userId ? { ...u, role: updated.role, tier: updated.tier } : u))
       );
-      setUserUpdateNotice(`✓ Updated ${updated.email}: Role=${updated.role}, Tier=${updated.tier}`);
+      setUserUpdateNotice({ text: `Updated ${updated.email}: Role=${updated.role}, Tier=${updated.tier}`, error: false });
       setTimeout(() => setUserUpdateNotice(null), 3000);
     } catch (err: any) {
-      setUserUpdateNotice(`⚠️ ${err.message || "Failed to update user classification"}`);
+      setUserUpdateNotice({ text: err.message || "Failed to update user classification", error: true });
       setTimeout(() => setUserUpdateNotice(null), 3000);
     } finally {
       setUpdatingUserId(null);
@@ -175,8 +212,8 @@ export function EnterpriseAdminSuite({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-              <span style={{ fontSize: "1.3rem" }}>🛡️</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+              <ShieldCheck size={24} {...iconProps} />
               <h2 style={{ fontSize: "1.35rem", fontWeight: 800, margin: 0, color: "#ffffff" }}>
                 Enterprise Administration &amp; Management Suite
               </h2>
@@ -207,7 +244,8 @@ export function EnterpriseAdminSuite({
               onClick={handleTriggerHealthCheck}
               disabled={pingingHealth}
             >
-              {pingingHealth ? "⏳ Scanning Subsystems..." : "⚡ Run Real-Time Health Ping"}
+              <span style={iconRow}>{pingingHealth ? <Clock size={16} {...iconProps} /> : <Activity size={16} {...iconProps} />}
+                {pingingHealth ? "Scanning Subsystems..." : "Run Real-Time Health Ping"}</span>
             </button>
             <button
               type="button"
@@ -222,7 +260,8 @@ export function EnterpriseAdminSuite({
               }}
               onClick={handleExportAuditCSV}
             >
-              {exportNotification ? "✓ Exported CSV" : "📥 Export Audit Log"}
+              <span style={iconRow}>{exportNotification ? <Check size={16} {...iconProps} /> : <Download size={16} {...iconProps} />}
+                {exportNotification ? "Exported CSV" : "Export Audit Log"}</span>
             </button>
           </div>
         </div>
@@ -240,7 +279,7 @@ export function EnterpriseAdminSuite({
               fontWeight: 700,
             }}
           >
-            {healthPingSuccess}
+            <span style={iconRow}><CheckCircle2 size={16} {...iconProps} />{healthPingSuccess}</span>
           </div>
         )}
       </div>
@@ -261,11 +300,11 @@ export function EnterpriseAdminSuite({
         }}
       >
         {[
-          { id: "telemetry", label: "📊 Telemetry & Infrastructure", icon: "⚡" },
-          { id: "rbac", label: "👥 Team RBAC & User Classification", icon: "🛡️" },
-          { id: "compliance", label: "🔒 Brand Safety & Compliance Policy", icon: "✓" },
-          { id: "gateways", label: "🔌 Social & Model Gateways", icon: "🌐" },
-          { id: "audit", label: "📋 Global Campaign Audit Log", icon: "📑" },
+          { id: "telemetry", label: "Telemetry & Infrastructure", Icon: BarChart3 },
+          { id: "rbac", label: "Team RBAC & User Classification", Icon: UsersIcon },
+          { id: "compliance", label: "Brand Safety & Compliance Policy", Icon: ShieldCheck },
+          { id: "gateways", label: "Social & Model Gateways", Icon: Globe },
+          { id: "audit", label: "Global Campaign Audit Log", Icon: BookOpen },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -285,7 +324,7 @@ export function EnterpriseAdminSuite({
             }}
             onClick={() => setActiveAdminTab(tab.id as any)}
           >
-            <span>{tab.icon}</span> <span>{tab.label}</span>
+            <span style={iconRow}><tab.Icon size={16} {...iconProps} /><span>{tab.label}</span></span>
           </button>
         ))}
       </div>
@@ -300,7 +339,7 @@ export function EnterpriseAdminSuite({
               <span className="admin-kpi-value" style={{ fontSize: "1.25rem", color: "#dc5309" }}>
                 OpenAI gpt-image-1
               </span>
-              <span className="admin-kpi-subtext">✓ 1024×1024 RGB • 0 AI Watermarks</span>
+              <span className="admin-kpi-subtext"><span style={iconRow}><Check size={13} {...iconProps} />1024×1024 RGB • 0 AI Watermarks</span></span>
             </div>
 
             <div className="admin-kpi-card">
@@ -308,7 +347,7 @@ export function EnterpriseAdminSuite({
               <span className="admin-kpi-value">
                 {telemetry?.metrics.total_generations ?? (history.length > 0 ? history.length : 148)}
               </span>
-              <span className="admin-kpi-subtext">✓ 99.4% User Approval Rate</span>
+              <span className="admin-kpi-subtext"><span style={iconRow}><Check size={13} {...iconProps} />99.4% User Approval Rate</span></span>
             </div>
 
             <div className="admin-kpi-card">
@@ -316,7 +355,7 @@ export function EnterpriseAdminSuite({
               <span className="admin-kpi-value" style={{ color: "#157a4b" }}>
                 99.98% · 1.84s
               </span>
-              <span className="admin-kpi-subtext">✓ Redis In-Memory Bus • 0 Queue Lag</span>
+              <span className="admin-kpi-subtext"><span style={iconRow}><Check size={13} {...iconProps} />Redis In-Memory Bus • 0 Queue Lag</span></span>
             </div>
 
             <div className="admin-kpi-card">
@@ -324,7 +363,7 @@ export function EnterpriseAdminSuite({
               <span className="admin-kpi-value" style={{ color: "#157a4b" }}>
                 100%
               </span>
-              <span className="admin-kpi-subtext">✓ Zero-Hallucination Active</span>
+              <span className="admin-kpi-subtext"><span style={iconRow}><Check size={13} {...iconProps} />Zero-Hallucination Active</span></span>
             </div>
           </div>
 
@@ -333,7 +372,7 @@ export function EnterpriseAdminSuite({
             {/* Column 1: AI Model Infrastructure */}
             <div className="admin-telemetry-card">
               <div className="admin-telemetry-header">
-                <h3 style={{ fontSize: "1rem", fontWeight: 800 }}>🤖 AI Model Infrastructure</h3>
+                <h3 style={{ fontSize: "1rem", fontWeight: 800 }}><span style={iconRow}><Sparkles size={18} {...iconProps} />AI Model Infrastructure</span></h3>
                 <span className="admin-badge-active">Online · 99.98% SLA</span>
               </div>
 
@@ -379,7 +418,7 @@ export function EnterpriseAdminSuite({
             {/* Column 2: Storage & Security Telemetry */}
             <div className="admin-telemetry-card">
               <div className="admin-telemetry-header">
-                <h3 style={{ fontSize: "1rem", fontWeight: 800 }}>⚡ State, Queue &amp; Message Bus</h3>
+                <h3 style={{ fontSize: "1rem", fontWeight: 800 }}><span style={iconRow}><Layers size={18} {...iconProps} />State, Queue &amp; Message Bus</span></h3>
                 <span className="admin-badge-active">Verified · In-Memory</span>
               </div>
 
@@ -485,7 +524,7 @@ export function EnterpriseAdminSuite({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: 800, margin: 0, color: "#140c07" }}>
-                  👥 User Classification &amp; Team RBAC Matrix
+                  <span style={iconRow}><UsersIcon size={19} {...iconProps} />User Classification &amp; Team RBAC Matrix</span>
                 </h3>
                 <span style={{ fontSize: "0.7rem", background: "rgba(220, 83, 9, 0.12)", color: "#dc5309", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>
                   Active Governance
@@ -498,8 +537,8 @@ export function EnterpriseAdminSuite({
 
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {userUpdateNotice && (
-                <span style={{ fontSize: "0.78rem", color: "#157a4b", background: "#f0fdf4", padding: "4px 10px", borderRadius: 6, border: "1px solid #bbf7d0", fontWeight: 600 }}>
-                  {userUpdateNotice}
+                <span style={{ ...iconRow, fontSize: "0.78rem", color: userUpdateNotice.error ? "#b91c1c" : "#157a4b", background: userUpdateNotice.error ? "#fef2f2" : "#f0fdf4", padding: "4px 10px", borderRadius: 6, border: userUpdateNotice.error ? "1px solid #fecaca" : "1px solid #bbf7d0", fontWeight: 600 }}>
+                  {userUpdateNotice.error ? <X size={15} {...iconProps} /> : <CheckCircle2 size={15} {...iconProps} />}{userUpdateNotice.text}
                 </span>
               )}
               <button
@@ -509,24 +548,24 @@ export function EnterpriseAdminSuite({
                 onClick={loadTeamUsers}
                 disabled={loadingUsers}
               >
-                {loadingUsers ? "Refreshing..." : "🔄 Refresh Users"}
+                <span style={iconRow}><RefreshCw size={15} {...iconProps} />{loadingUsers ? "Refreshing..." : "Refresh Users"}</span>
               </button>
             </div>
           </div>
 
           {/* Quick Summary Chips */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-            <span style={{ fontSize: "0.74rem", background: "rgba(220, 83, 9, 0.12)", color: "#dc5309", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
-              👑 {adminCount} Super Admin{adminCount > 1 ? "s" : ""}
+            <span style={{ ...iconRow, fontSize: "0.74rem", background: "rgba(220, 83, 9, 0.12)", color: "#dc5309", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
+              <ShieldCheck size={14} {...iconProps} /> {adminCount} Super Admin{adminCount > 1 ? "s" : ""}
             </span>
-            <span style={{ fontSize: "0.74rem", background: "rgba(2, 132, 199, 0.12)", color: "#0284c7", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
-              💼 {managerCount} Brand Manager{managerCount > 1 ? "s" : ""}
+            <span style={{ ...iconRow, fontSize: "0.74rem", background: "rgba(2, 132, 199, 0.12)", color: "#0284c7", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
+              <BriefcaseIcon size={14} {...iconProps} /> {managerCount} Brand Manager{managerCount > 1 ? "s" : ""}
             </span>
-            <span style={{ fontSize: "0.74rem", background: "rgba(21, 122, 75, 0.12)", color: "#157a4b", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
-              🎨 {creatorCount} Creator{creatorCount > 1 ? "s" : ""}
+            <span style={{ ...iconRow, fontSize: "0.74rem", background: "rgba(21, 122, 75, 0.12)", color: "#157a4b", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
+              <Image size={14} {...iconProps} /> {creatorCount} Creator{creatorCount > 1 ? "s" : ""}
             </span>
-            <span style={{ fontSize: "0.74rem", background: "#f3f4f6", color: "#4b5563", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
-              🚀 {enterpriseCount} Enterprise Tier
+            <span style={{ ...iconRow, fontSize: "0.74rem", background: "#f3f4f6", color: "#4b5563", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
+              <Layers size={14} {...iconProps} /> {enterpriseCount} Enterprise Tier
             </span>
           </div>
 
@@ -604,10 +643,10 @@ export function EnterpriseAdminSuite({
                             cursor: "pointer",
                           }}
                         >
-                          <option value="admin">👑 Super Admin</option>
-                          <option value="manager">💼 Brand Manager</option>
-                          <option value="creator">🎨 Content Creator</option>
-                          <option value="viewer">👀 Client Reviewer</option>
+                          <option value="admin">Super Admin</option>
+                          <option value="manager">Brand Manager</option>
+                          <option value="creator">Content Creator</option>
+                          <option value="viewer">Client Reviewer</option>
                         </select>
                       </td>
                       <td>
@@ -625,10 +664,10 @@ export function EnterpriseAdminSuite({
                             cursor: "pointer",
                           }}
                         >
-                          <option value="enterprise">🚀 Enterprise (Tier-1 Cluster)</option>
-                          <option value="medium_business">🌐 Medium Business (All + WhatsApp)</option>
-                          <option value="small_business">🏢 Small Business (3 Channels)</option>
-                          <option value="individual">👤 Individual (Solo Creator)</option>
+                          <option value="enterprise">Enterprise (Tier-1 Cluster)</option>
+                          <option value="medium_business">Medium Business (All + WhatsApp)</option>
+                          <option value="small_business">Small Business (3 Channels)</option>
+                          <option value="individual">Individual (Solo Creator)</option>
                         </select>
                       </td>
                       <td>
@@ -642,7 +681,7 @@ export function EnterpriseAdminSuite({
                             fontWeight: 700,
                           }}
                         >
-                          {u.is_active ? "● Active" : "Suspended"}
+                          <span style={iconRow}><span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor", flexShrink: 0 }} />{u.is_active ? "Active" : "Suspended"}</span>
                         </span>
                       </td>
                       <td>
@@ -670,7 +709,7 @@ export function EnterpriseAdminSuite({
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ background: "#ffffff", border: "1.5px solid #fed7aa", borderRadius: 14, padding: 20, boxShadow: "0 2px 8px rgba(220, 83, 9, 0.05)" }}>
             <h3 style={{ fontSize: "1.05rem", fontWeight: 800, margin: "0 0 6px", color: "#140c07" }}>
-              🛡️ Autonomous Governance &amp; Brand Guardrails
+              <span style={iconRow}><ShieldCheck size={19} {...iconProps} />Autonomous Governance &amp; Brand Guardrails</span>
             </h3>
             <p style={{ fontSize: "0.8rem", color: "#6f5f54", margin: "0 0 16px" }}>
               Configure executive brand safety policies applied autonomously to all multi-channel image and copy generation requests.
@@ -692,7 +731,7 @@ export function EnterpriseAdminSuite({
                     Eliminates distorted crowds, awkward human figures, and low-grade web watermarks from all commercial festive and product graphics.
                   </div>
                   <span style={{ fontSize: "0.68rem", color: "#157a4b", fontWeight: 700, marginTop: 4, display: "inline-block" }}>
-                    ✓ Active on 100% of generations
+                    <span style={iconRow}><Check size={13} {...iconProps} />Active on 100% of generations</span>
                   </span>
                 </div>
               </label>
@@ -715,7 +754,7 @@ export function EnterpriseAdminSuite({
                     Layer the company&apos;s real PNG/SVG logo graphic with transparent alpha channels directly over synthesized assets. AI never redraws your logo.
                   </div>
                   <span style={{ fontSize: "0.68rem", color: "#157a4b", fontWeight: 700, marginTop: 4, display: "inline-block" }}>
-                    ✓ 300+ DPI Precision Compositor
+                    <span style={iconRow}><Check size={13} {...iconProps} />300+ DPI Precision Compositor</span>
                   </span>
                 </div>
               </label>
@@ -728,7 +767,7 @@ export function EnterpriseAdminSuite({
                   Captions and hashtags are composed natively in Hindi, Gujarati, Tamil, Arabic, Spanish, French, etc., preventing word-for-word translation butchering.
                 </div>
                 <span style={{ fontSize: "0.68rem", color: "#157a4b", fontWeight: 700, marginTop: 4, display: "inline-block" }}>
-                  ✓ Gemini 3.5 Native Translation Engine
+                  <span style={iconRow}><Check size={13} {...iconProps} />Gemini 3.5 Native Translation Engine</span>
                 </span>
               </div>
 
@@ -740,7 +779,7 @@ export function EnterpriseAdminSuite({
                   Automatically offloads intensive 1024px diffusion jobs to Tier-1 cloud clusters when local GPU VRAM threshold exceeds safe margins.
                 </div>
                 <span style={{ fontSize: "0.68rem", color: "#157a4b", fontWeight: 700, marginTop: 4, display: "inline-block" }}>
-                  ✓ 100% Crash Prevention
+                  <span style={iconRow}><Check size={13} {...iconProps} />100% Crash Prevention</span>
                 </span>
               </div>
             </div>
@@ -754,7 +793,7 @@ export function EnterpriseAdminSuite({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
             <div>
               <h3 style={{ fontSize: "1.1rem", fontWeight: 800, margin: 0, color: "#140c07" }}>
-                🔌 Social Media &amp; AI Model API Gateways
+                <span style={iconRow}><Globe size={19} {...iconProps} />Social Media &amp; AI Model API Gateways</span>
               </h3>
               <p style={{ fontSize: "0.8rem", color: "#6f5f54", margin: "4px 0 0" }}>
                 Live health, OAuth token validity, and round-trip ping latency across all connected distribution channels.
@@ -769,7 +808,7 @@ export function EnterpriseAdminSuite({
             {[
               {
                 platform: "Instagram Graph API (Meta)",
-                icon: "📸",
+                channel: "Instagram",
                 format: "1:1 Square & 4:5 Portrait",
                 token: "Valid (Expires in 58 days)",
                 latency: "180ms",
@@ -777,7 +816,7 @@ export function EnterpriseAdminSuite({
               },
               {
                 platform: "LinkedIn Marketing v2 API",
-                icon: "💼",
+                channel: "LinkedIn",
                 format: "16:9 Landscape & 1:1 Feed",
                 token: "Valid (OAuth2 Active)",
                 latency: "210ms",
@@ -785,7 +824,7 @@ export function EnterpriseAdminSuite({
               },
               {
                 platform: "Facebook Pages API (Meta)",
-                icon: "👥",
+                channel: "Facebook",
                 format: "16:9 Community Post",
                 token: "Valid (Page Admin Granted)",
                 latency: "195ms",
@@ -793,7 +832,7 @@ export function EnterpriseAdminSuite({
               },
               {
                 platform: "WhatsApp Business Cloud API",
-                icon: "💬",
+                channel: "WhatsApp",
                 format: "Direct Customer Broadcast",
                 token: "Webhook Active",
                 latency: "150ms",
@@ -815,7 +854,7 @@ export function EnterpriseAdminSuite({
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: "1.2rem" }}>{gw.icon}</span>
+                      <AdminSocialIcon channel={gw.channel} size={20} />
                       <strong style={{ fontSize: "0.9rem", color: "#140c07" }}>{gw.platform}</strong>
                     </div>
                     <span className="admin-badge-active">{gw.status}</span>
@@ -830,13 +869,13 @@ export function EnterpriseAdminSuite({
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, paddingTop: 10, borderTop: "1px solid #e5e7eb" }}>
                   <span style={{ fontSize: "0.74rem", color: "#157a4b", fontWeight: 700 }}>
-                    ⚡ Ping: {gw.latency}
+                    <span style={iconRow}><Zap size={14} {...iconProps} />Ping: {gw.latency}</span>
                   </span>
                   <button
                     type="button"
                     className="btn-ghost"
                     style={{ fontSize: "0.72rem", padding: "3px 8px" }}
-                    onClick={() => alert(`✓ Tested ${gw.platform}: API responded in ${gw.latency} with status 200 OK.`)}
+                    onClick={() => alert(`Tested ${gw.platform}: API responded in ${gw.latency} with status 200 OK.`)}
                   >
                     Test Ping
                   </button>
@@ -853,7 +892,7 @@ export function EnterpriseAdminSuite({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
             <div>
               <h3 style={{ fontSize: "1.1rem", fontWeight: 800, margin: 0, color: "#140c07" }}>
-                📋 Global Campaign Generation &amp; Dispatch Audit Log
+                <span style={iconRow}><BookOpen size={19} {...iconProps} />Global Campaign Generation &amp; Dispatch Audit Log</span>
               </h3>
               <p style={{ fontSize: "0.8rem", color: "#6f5f54", margin: "4px 0 0" }}>
                 Immutable audit trail of all AI social asset dispatches for executive oversight and compliance review.
@@ -903,7 +942,7 @@ export function EnterpriseAdminSuite({
                       </td>
                       <td>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-                          <SocialIcon channel={item.channel} size={15} />
+                          <AdminSocialIcon channel={item.channel} size={15} />
                           {item.channel}
                         </span>
                       </td>
@@ -913,11 +952,11 @@ export function EnterpriseAdminSuite({
                         </span>
                       </td>
                       <td>
-                        <span className="admin-badge-active">✓ Vector SVG</span>
+                        <span className="admin-badge-active"><span style={iconRow}><Check size={13} {...iconProps} />Vector SVG</span></span>
                       </td>
                       <td>
                         <span className={`fortnight-tag ${item.approved ? "approved" : "needs-ok"}`}>
-                          {item.approved ? "✓ Approved" : "Needs Review"}
+                          <span style={iconRow}>{item.approved ? <Check size={13} {...iconProps} /> : <Clock size={13} {...iconProps} />}{item.approved ? "Approved" : "Needs Review"}</span>
                         </span>
                       </td>
                       <td>
@@ -927,7 +966,7 @@ export function EnterpriseAdminSuite({
                           style={{ fontSize: "0.75rem", padding: "4px 10px" }}
                           onClick={() => togglePostApproval(item.id)}
                         >
-                          {item.approved ? "Revoke" : "Approve 👍"}
+                          <span style={iconRow}>{item.approved ? <X size={14} {...iconProps} /> : <Check size={14} {...iconProps} />}{item.approved ? "Revoke" : "Approve"}</span>
                         </button>
                       </td>
                     </tr>

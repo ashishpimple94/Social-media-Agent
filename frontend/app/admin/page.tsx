@@ -18,6 +18,27 @@ import {
 } from "../../lib/api";
 import { SocialIcon } from "../../components/SocialIcons";
 import { ConfirmActionDialog } from "../../components/ConfirmActionDialog";
+import {
+  Activity, BookOpen, CheckCircle2, Clock, Copy, Download, Globe, Image, RefreshCw,
+  Send, Settings, ShieldCheck, Tag, X, Zap, type IconProps,
+} from "../../components/Icons";
+
+const iconRow: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6 };
+const iconProps = { "aria-hidden": true, focusable: false, style: { flexShrink: 0 } } as const;
+function UsersIcon({ size = 18, ...props }: IconProps) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <circle cx="9" cy="8" r="3.5" /><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M17 4.6a3.5 3.5 0 0 1 0 6.8M18 14a5 5 0 0 1 4 5v2" />
+  </svg>;
+}
+function MailIcon({ size = 18, ...props }: IconProps) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <rect x="2" y="4" width="20" height="16" rx="2" /><path d="m3 6 9 7 9-7" />
+  </svg>;
+}
+function StatusDot() {
+  return <span aria-hidden="true" style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "currentColor", marginRight: 6, flexShrink: 0, verticalAlign: "middle" }} />;
+}
+
 
 type AdminTab = "users" | "subscriptions" | "system" | "emails" | "audit";
 
@@ -145,7 +166,7 @@ export default function AdminPortalPage() {
     try {
       const updated = await updateUserClassificationApi(userId, { role: newRole });
       setTeamUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: updated.role } : u)));
-      setActionNotice(`✓ Role updated to ${newRole.toUpperCase()} for ${updated.email}`);
+      setActionNotice(`Role updated to ${newRole.toUpperCase()} for ${updated.email}`);
       setTimeout(() => setActionNotice(null), 4000);
     } catch (err: any) {
       setActionError(err.message || "Failed to update role");
@@ -161,7 +182,7 @@ export default function AdminPortalPage() {
     try {
       const updated = await updateUserClassificationApi(userId, { tier: newTier });
       setTeamUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, tier: updated.tier } : u)));
-      setActionNotice(`✓ Subscription tier upgraded to ${newTier.toUpperCase()} for ${updated.email}`);
+      setActionNotice(`Subscription tier upgraded to ${newTier.toUpperCase()} for ${updated.email}`);
       setTimeout(() => setActionNotice(null), 4000);
     } catch (err: any) {
       setActionError(err.message || "Failed to update tier");
@@ -180,7 +201,7 @@ export default function AdminPortalPage() {
       setTeamUsers((prev) =>
         prev.map((u) => (u.id === targetUser.id ? { ...u, is_active: updated.is_active } : u))
       );
-      setActionNotice(`✓ User ${targetUser.email} is now ${newStatus ? "ACTIVE" : "DEACTIVATED"}`);
+      setActionNotice(`User ${targetUser.email} is now ${newStatus ? "ACTIVE" : "DEACTIVATED"}`);
       setTimeout(() => setActionNotice(null), 4000);
     } catch (err: any) {
       setActionError(err.message || "Failed to update status");
@@ -197,7 +218,7 @@ export default function AdminPortalPage() {
     try {
       await deleteUserApi(targetUser.id);
       setTeamUsers((prev) => prev.filter((u) => u.id !== targetUser.id));
-      setActionNotice(`✓ User ${targetUser.email} permanently removed from system.`);
+      setActionNotice(`User ${targetUser.email} permanently removed from system.`);
       setTimeout(() => setActionNotice(null), 4000);
     } catch (err: any) {
       setActionError(err.message || "Failed to delete user");
@@ -212,7 +233,7 @@ export default function AdminPortalPage() {
     setHealthPingSuccess(null);
     try {
       await loadTelemetry();
-      setHealthPingSuccess("✓ Real-time telemetry refreshed: All 4 Subsystems and 4 Gateways healthy.");
+      setHealthPingSuccess("Real-time telemetry refreshed: All 4 Subsystems and 4 Gateways healthy.");
       setTimeout(() => setHealthPingSuccess(null), 4000);
     } finally {
       setPingingHealth(false);
@@ -230,7 +251,7 @@ export default function AdminPortalPage() {
           ? teamUsers.length
           : teamUsers.filter((u) => u.tier === broadcastTarget || u.role === broadcastTarget).length;
       setBroadcastSuccess(
-        `✓ System broadcast dispatched to ${recipientCount} user email addresses (${broadcastTarget.toUpperCase()} cohort).`
+        `System broadcast dispatched to ${recipientCount} user email addresses (${broadcastTarget.toUpperCase()} cohort).`
       );
       setBroadcastSubject("");
       setBroadcastBody("");
@@ -258,7 +279,7 @@ export default function AdminPortalPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setActionNotice(`✓ Exported ${filteredUsers.length} user records with emails to CSV.`);
+    setActionNotice(`Exported ${filteredUsers.length} user records with emails to CSV.`);
     setTimeout(() => setActionNotice(null), 4000);
   };
 
@@ -313,7 +334,7 @@ export default function AdminPortalPage() {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0c0a09", color: "#fff", padding: 20 }}>
         <div style={{ maxWidth: 460, background: "#1c1917", border: "1px solid #44403c", borderRadius: 16, padding: 32, textAlign: "center" }}>
-          <div style={{ fontSize: "3rem", marginBottom: 12 }}>🛡️</div>
+          <div style={{ color: "#ea580c", marginBottom: 12 }}><ShieldCheck size={48} {...iconProps} /></div>
           <h2 style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: 8 }}>Super Admin Access Required</h2>
           <p style={{ color: "#a8a29e", fontSize: "0.88rem", lineHeight: 1.5, marginBottom: 24 }}>
             This standalone portal is strictly reserved for Platform Administrators. Your account (<code>{user?.email}</code>) has role <code>{user?.role || "creator"}</code>.
@@ -378,7 +399,7 @@ export default function AdminPortalPage() {
                 color: "#fff",
               }}
             >
-              ⚡
+              <Zap size={19} {...iconProps} />
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: "1.05rem", letterSpacing: "-0.01em" }}>
@@ -401,7 +422,7 @@ export default function AdminPortalPage() {
               fontWeight: 700,
             }}
           >
-            👑 MASTER CONSOLE
+            <span style={iconRow}><ShieldCheck size={14} {...iconProps} />MASTER CONSOLE</span>
           </span>
         </div>
 
@@ -423,7 +444,7 @@ export default function AdminPortalPage() {
               gap: 6,
             }}
           >
-            <span>🎨</span> Creator Studio
+            <Image size={17} {...iconProps} /> Creator Studio
           </Link>
 
           {/* User Email Pill */}
@@ -437,7 +458,7 @@ export default function AdminPortalPage() {
               color: "#cbd5e1",
             }}
           >
-            <span style={{ color: "#f97316", marginRight: 6 }}>●</span>
+            <span style={{ color: "#f97316" }}><StatusDot /></span>
             {user?.email}
           </div>
 
@@ -477,12 +498,12 @@ export default function AdminPortalPage() {
               justifyContent: "space-between",
             }}
           >
-            <span>{actionNotice}</span>
+            <span style={iconRow}><CheckCircle2 size={16} {...iconProps} />{actionNotice}</span>
             <button
-              onClick={() => setActionNotice(null)}
+              aria-label="Dismiss notification" onClick={() => setActionNotice(null)}
               style={{ background: "none", border: "none", color: "#a7f3d0", cursor: "pointer", fontWeight: 700 }}
             >
-              ✕
+              <X size={16} {...iconProps} />
             </button>
           </div>
         )}
@@ -503,12 +524,12 @@ export default function AdminPortalPage() {
               justifyContent: "space-between",
             }}
           >
-            <span>⚠️ {actionError}</span>
+            <span style={iconRow}><X size={16} {...iconProps} />{actionError}</span>
             <button
-              onClick={() => setActionError(null)}
+              aria-label="Dismiss error" onClick={() => setActionError(null)}
               style={{ background: "none", border: "none", color: "#fecaca", cursor: "pointer", fontWeight: 700 }}
             >
-              ✕
+              <X size={16} {...iconProps} />
             </button>
           </div>
         )}
@@ -523,7 +544,7 @@ export default function AdminPortalPage() {
               {teamUsers.length}
             </div>
             <div style={{ fontSize: "0.75rem", color: "#10b981", marginTop: 4 }}>
-              ● {teamUsers.filter((u) => u.is_active).length} Active • {teamUsers.filter((u) => !u.is_active).length} Suspended
+              <StatusDot />{teamUsers.filter((u) => u.is_active).length} Active • {teamUsers.filter((u) => !u.is_active).length} Suspended
             </div>
           </div>
 
@@ -547,7 +568,7 @@ export default function AdminPortalPage() {
               {telemetry ? `${telemetry.uptime_sla}%` : "99.98%"}
             </div>
             <div style={{ fontSize: "0.75rem", color: "#10b981", marginTop: 4 }}>
-              ● P95 Latency: {telemetry ? `${telemetry.metrics.p95_latency_sec}s` : "1.84s"}
+              <StatusDot />P95 Latency: {telemetry ? `${telemetry.metrics.p95_latency_sec}s` : "1.84s"}
             </div>
           </div>
 
@@ -590,7 +611,7 @@ export default function AdminPortalPage() {
               gap: 8,
             }}
           >
-            <span>👥</span> Users & Access ({teamUsers.length})
+            <UsersIcon size={17} {...iconProps} /> Users & Access ({teamUsers.length})
           </button>
 
           <button
@@ -609,7 +630,7 @@ export default function AdminPortalPage() {
               gap: 8,
             }}
           >
-            <span>💳</span> Subscriptions & Tiers
+            <Tag size={17} {...iconProps} /> Subscriptions & Tiers
           </button>
 
           <button
@@ -628,7 +649,7 @@ export default function AdminPortalPage() {
               gap: 8,
             }}
           >
-            <span>✉️</span> Email Directory & Broadcasts
+            <MailIcon size={17} {...iconProps} /> Email Directory & Broadcasts
           </button>
 
           <button
@@ -647,7 +668,7 @@ export default function AdminPortalPage() {
               gap: 8,
             }}
           >
-            <span>⚙️</span> Manage System & Gateways
+            <Settings size={17} {...iconProps} /> Manage System & Gateways
           </button>
 
           <button
@@ -666,7 +687,7 @@ export default function AdminPortalPage() {
               gap: 8,
             }}
           >
-            <span>📋</span> Global Campaign Audit
+            <BookOpen size={17} {...iconProps} /> Global Campaign Audit
           </button>
         </div>
 
@@ -696,7 +717,7 @@ export default function AdminPortalPage() {
                     cursor: "pointer",
                   }}
                 >
-                  📥 Export Users CSV
+                  <span style={iconRow}><Download size={15} {...iconProps} />Export Users CSV</span>
                 </button>
               </div>
             </div>
@@ -860,10 +881,10 @@ export default function AdminPortalPage() {
                                 cursor: isCurrentUser ? "not-allowed" : "pointer",
                               }}
                             >
-                              <option value="admin">👑 Admin</option>
-                              <option value="manager">💼 Manager</option>
-                              <option value="creator">🎨 Creator</option>
-                              <option value="viewer">👀 Viewer</option>
+                              <option value="admin">Admin</option>
+                              <option value="manager">Manager</option>
+                              <option value="creator">Creator</option>
+                              <option value="viewer">Viewer</option>
                             </select>
                           </td>
 
@@ -888,10 +909,10 @@ export default function AdminPortalPage() {
                                 cursor: "pointer",
                               }}
                             >
-                              <option value="enterprise">🏢 Enterprise</option>
-                              <option value="medium_business">📈 Medium Business</option>
-                              <option value="small_business">💼 Small Business</option>
-                              <option value="individual">👤 Individual</option>
+                              <option value="enterprise">Enterprise</option>
+                              <option value="medium_business">Medium Business</option>
+                              <option value="small_business">Small Business</option>
+                              <option value="individual">Individual</option>
                             </select>
                           </td>
 
@@ -907,7 +928,7 @@ export default function AdminPortalPage() {
                                 color: u.is_active ? "#6ee7b7" : "#fca5a5",
                               }}
                             >
-                              ● {u.is_active ? "Active" : "Suspended"}
+                              <StatusDot />{u.is_active ? "Active" : "Suspended"}
                             </span>
                           </td>
 
@@ -1137,10 +1158,10 @@ export default function AdminPortalPage() {
                                 cursor: "pointer",
                               }}
                             >
-                              <option value="enterprise">🏢 Upgrade to Enterprise</option>
-                              <option value="medium_business">📈 Upgrade to Medium Business</option>
-                              <option value="small_business">💼 Switch to Small Business</option>
-                              <option value="individual">👤 Switch to Individual</option>
+                              <option value="enterprise">Upgrade to Enterprise</option>
+                              <option value="medium_business">Upgrade to Medium Business</option>
+                              <option value="small_business">Switch to Small Business</option>
+                              <option value="individual">Switch to Individual</option>
                             </select>
                           </td>
                         </tr>
@@ -1174,7 +1195,7 @@ export default function AdminPortalPage() {
                     cursor: "pointer",
                   }}
                 >
-                  📥 Export Email List (.csv)
+                  <span style={iconRow}><Download size={15} {...iconProps} />Export Email List (.csv)</span>
                 </button>
               </div>
 
@@ -1209,13 +1230,13 @@ export default function AdminPortalPage() {
                           textDecoration: "none",
                         }}
                       >
-                        ✉️ Mail
+                        <span style={iconRow}><MailIcon size={15} {...iconProps} />Mail</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(u.email);
-                          setActionNotice(`✓ Copied email to clipboard: ${u.email}`);
+                          setActionNotice(`Copied email to clipboard: ${u.email}`);
                           setTimeout(() => setActionNotice(null), 3000);
                         }}
                         style={{
@@ -1228,7 +1249,7 @@ export default function AdminPortalPage() {
                           cursor: "pointer",
                         }}
                       >
-                        📋 Copy
+                        <span style={iconRow}><Copy size={15} {...iconProps} />Copy</span>
                       </button>
                     </div>
                   </div>
@@ -1245,7 +1266,7 @@ export default function AdminPortalPage() {
 
               {broadcastSuccess && (
                 <div style={{ background: "#064e3b", border: "1px solid #059669", color: "#a7f3d0", borderRadius: 8, padding: 12, marginBottom: 14, fontSize: "0.82rem" }}>
-                  {broadcastSuccess}
+                  <span style={iconRow}><CheckCircle2 size={16} {...iconProps} />{broadcastSuccess}</span>
                 </div>
               )}
 
@@ -1336,7 +1357,7 @@ export default function AdminPortalPage() {
                     cursor: "pointer",
                   }}
                 >
-                  {broadcasting ? "Dispatching Broadcast..." : "📨 Dispatch System Email Broadcast"}
+                  <span style={iconRow}>{broadcasting ? <Clock size={16} {...iconProps} /> : <Send size={16} {...iconProps} />}{broadcasting ? "Dispatching Broadcast..." : "Dispatch System Email Broadcast"}</span>
                 </button>
               </form>
             </div>
@@ -1369,13 +1390,13 @@ export default function AdminPortalPage() {
                   cursor: "pointer",
                 }}
               >
-                {pingingHealth ? "Pinging..." : "⚡ Run Real-Time Health Ping"}
+                <span style={iconRow}>{pingingHealth ? <Clock size={16} {...iconProps} /> : <Activity size={16} {...iconProps} />}{pingingHealth ? "Pinging..." : "Run Real-Time Health Ping"}</span>
               </button>
             </div>
 
             {healthPingSuccess && (
               <div style={{ background: "#064e3b", border: "1px solid #059669", color: "#a7f3d0", borderRadius: 8, padding: 12, marginBottom: 16, fontSize: "0.82rem" }}>
-                {healthPingSuccess}
+                <span style={iconRow}><CheckCircle2 size={16} {...iconProps} />{healthPingSuccess}</span>
               </div>
             )}
 
@@ -1508,7 +1529,7 @@ export default function AdminPortalPage() {
                   cursor: "pointer",
                 }}
               >
-                🔄 Refresh Audit Log
+                <span style={iconRow}><RefreshCw size={15} {...iconProps} />Refresh Audit Log</span>
               </button>
             </div>
 
@@ -1569,7 +1590,7 @@ export default function AdminPortalPage() {
                         <td style={{ padding: "10px 14px" }}>
                           <div style={{ display: "flex", gap: 4 }}>
                             {(j.channels || ["instagram", "linkedin", "facebook"]).map((ch, i) => (
-                              <SocialIcon key={i} channel={ch} size={14} />
+                              <span key={i} aria-hidden="true" style={{ display: "inline-flex" }}>{/insta|link|tele|whats|face/i.test(ch) ? <SocialIcon channel={ch} size={14} /> : <Globe size={14} {...iconProps} />}</span>
                             ))}
                           </div>
                         </td>
