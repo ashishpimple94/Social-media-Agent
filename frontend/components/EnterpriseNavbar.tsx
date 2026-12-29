@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   Command,
   ShieldCheck,
+  X,
 } from "./Icons";
 import { UserNav } from "./UserNav";
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +20,8 @@ interface EnterpriseNavbarProps {
   activeTabTitle: string;
   activeTabBadge?: string;
   isDrawerCollapsed: boolean;
+  isMobileLayout?: boolean;
+  drawerModalOpen?: boolean;
   onToggleDrawer: () => void;
   onOpenCommandSearch?: () => void;
   onToggleAdmin?: () => void;
@@ -30,6 +33,8 @@ export function EnterpriseNavbar({
   activeTabTitle,
   activeTabBadge,
   isDrawerCollapsed,
+  isMobileLayout = false,
+  drawerModalOpen = false,
   onToggleDrawer,
   onOpenCommandSearch,
   onToggleAdmin,
@@ -40,7 +45,7 @@ export function EnterpriseNavbar({
   const [activityOpen, setActivityOpen] = useState(false);
 
   return (
-    <header className="enterprise-navbar">
+    <header className="enterprise-navbar" inert={drawerModalOpen}>
       {/* Left: Brand Identity + Drawer Toggle + Workspace Switcher + Breadcrumb */}
       <div className="navbar-left-cluster">
         {/* Unified Top Brand Identity */}
@@ -86,7 +91,8 @@ export function EnterpriseNavbar({
           aria-controls="workspace-sidebar"
           aria-label={isDrawerCollapsed ? "Expand navigation drawer" : "Collapse navigation drawer"}
         >
-          {isDrawerCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          <span className="desktop-drawer-glyph" aria-hidden="true">{isDrawerCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span>
+          <span className="mobile-drawer-glyph" aria-hidden="true">{!isDrawerCollapsed && isMobileLayout ? <X size={22} /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>}</span>
         </button>
 
         {/* Active View Label */}

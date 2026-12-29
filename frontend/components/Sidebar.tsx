@@ -15,6 +15,7 @@ import {
   Zap,
   Sparkles,
   ShieldCheck,
+  X,
 } from "./Icons";
 import { useAuth } from "../context/AuthContext";
 import { isUserAdmin } from "../lib/api";
@@ -36,6 +37,7 @@ interface SidebarProps {
   onSelectTab: (tab: ActiveNavTab) => void;
   savedCount?: number;
   isCollapsed: boolean;
+  isMobileLayout?: boolean;
   onToggleCollapse: () => void;
 }
 
@@ -44,6 +46,7 @@ export function Sidebar({
   onSelectTab,
   savedCount = 0,
   isCollapsed,
+  isMobileLayout = false,
   onToggleCollapse,
 }: SidebarProps) {
   const { user, openLoginModal, logout } = useAuth();
@@ -119,8 +122,15 @@ export function Sidebar({
     <aside
       id="workspace-sidebar"
       className={`app-sidebar ${isCollapsed ? "collapsed-drawer" : ""}`}
-      aria-label="Workspace Sidebar Navigation"
+      aria-label="Workspace navigation"
+      role={isMobileLayout && !isCollapsed ? "dialog" : undefined}
+      aria-modal={isMobileLayout && !isCollapsed ? true : undefined}
+      inert={isCollapsed}
     >
+      <div className="sidebar-mobile-heading">
+        <strong>Zorvyn AI</strong>
+        <button type="button" className="sidebar-mobile-close" onClick={onToggleCollapse} aria-label="Close navigation"><X size={22} aria-hidden="true" /></button>
+      </div>
       <div className="sidebar-workspace-card">
         <button type="button" className="sidebar-ws-trigger" onClick={() => onSelectTab("brandkit")} title="Open Brand Kit">
           <span className="sidebar-ws-header"><Tag size={16} /><span className="sidebar-ws-title">Brand workspace</span></span>

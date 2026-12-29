@@ -53,7 +53,18 @@ function DashboardContent() {
   );
 
   // Left Drawer collapsible state
-  const [isDrawerCollapsed, setIsDrawerCollapsed] = useState<boolean>(false);
+  const [desktopDrawerCollapsed, setDesktopDrawerCollapsed] = useState(false);
+  const [mobileLayout, setMobileLayout] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const isDrawerCollapsed = mobileLayout ? !mobileDrawerOpen : desktopDrawerCollapsed;
+  const closeMobileDrawer = useCallback(() => setMobileDrawerOpen(false), []);
+  const toggleDrawer = useCallback(() => {
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      setMobileDrawerOpen(open => !open);
+    } else {
+      setDesktopDrawerCollapsed(collapsed => !collapsed);
+    }
+  }, []);
 
   // Command palette modal state
   const [isCommandModalOpen, setIsCommandModalOpen] = useState<boolean>(false);
@@ -108,30 +119,62 @@ function DashboardContent() {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        closeMobileDrawer();
         setIsCommandModalOpen((prev) => !prev);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        setIsDrawerCollapsed((prev) => !prev);
+        toggleDrawer();
       }
       if (e.key === "Escape" && !e.defaultPrevented && window.matchMedia("(max-width: 768px)").matches) {
-        setIsDrawerCollapsed(true);
+        closeMobileDrawer();
       }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, []);
+  }, [toggleDrawer, closeMobileDrawer]);
 
   // Collapse off-canvas navigation when entering the mobile layout.
   useEffect(() => {
     const mobileLayout = window.matchMedia("(max-width: 768px)");
-    const collapseOnMobile = () => {
-      if (mobileLayout.matches) setIsDrawerCollapsed(true);
+    const syncLayout = () => {
+      setMobileLayout(mobileLayout.matches);
+      setMobileDrawerOpen(false);
     };
-    collapseOnMobile();
-    mobileLayout.addEventListener("change", collapseOnMobile);
-    return () => mobileLayout.removeEventListener("change", collapseOnMobile);
+    syncLayout();
+    mobileLayout.addEventListener("change", syncLayout);
+    return () => mobileLayout.removeEventListener("change", syncLayout);
   }, []);
+
+  // Modal-like keyboard navigation and focus restoration on small screens.
+  useEffect(() => {
+    if (!mobileLayout || !mobileDrawerOpen || !user) return;
+    const sidebar = document.getElementById("workspace-sidebar");
+    if (!sidebar) return;
+    const trigger = document.querySelector<HTMLButtonElement>(".btn-nav-drawer-toggle");
+    const scroller = document.documentElement;
+    const previousOverflow = scroller.style.overflow;
+    scroller.style.overflow = "hidden";
+    sidebar.querySelector<HTMLButtonElement>(".sidebar-mobile-close")?.focus({ preventScroll: true });
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = Array.from(sidebar.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]'))
+        .filter(item => item.getClientRects().length > 0);
+      const first = items[0], last = items[items.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleTab);
+    return () => {
+      scroller.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleTab);
+      if (window.matchMedia("(max-width: 768px)").matches) requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
+    };
+  }, [mobileLayout, mobileDrawerOpen, user?.id]);
 
   // History hook
   const {
@@ -309,7 +352,9 @@ function DashboardContent() {
         activeTabTitle={VIEW_TITLES[activeTab].title}
         activeTabBadge={VIEW_TITLES[activeTab].badge}
         isDrawerCollapsed={isDrawerCollapsed}
-        onToggleDrawer={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
+        isMobileLayout={mobileLayout}
+        drawerModalOpen={mobileLayout && mobileDrawerOpen}
+        onToggleDrawer={toggleDrawer}
         onOpenCommandSearch={() => setIsCommandModalOpen(true)}
         onToggleAdmin={() => setActiveTab(activeTab === "admin" ? "dashboard" : "admin")}
         isAdminActive={activeTab === "admin"}
@@ -320,16 +365,16 @@ function DashboardContent() {
       />
 
       {/* 2. Workspace Body: Collapsible Drawer + Main Viewport */}
-      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${mobileDrawerOpen ? "mobile-drawer-open" : ""} ${activeTab === "create" ? "studio-locked-view" : ""}`}>
         {/* Mobile Drawer Backdrop Overlay */}
-        {!isDrawerCollapsed && (
-          <button
-            type="button"
-            className="sidebar-backdrop-mobile"
-            onClick={() => setIsDrawerCollapsed(true)}
-            aria-label="Close sidebar overlay"
-          />
-        )}
+        <button
+          type="button"
+          className="sidebar-backdrop-mobile"
+          onClick={closeMobileDrawer}
+          aria-label="Close navigation overlay"
+          aria-hidden={!(mobileLayout && mobileDrawerOpen)}
+          tabIndex={-1}
+        />
 
         {/* Left Collapsible Navigation Drawer */}
         <Sidebar
@@ -337,17 +382,16 @@ function DashboardContent() {
           onSelectTab={(tab) => {
             navigateDashboard(tab);
             refreshSavedCount();
-            if (typeof window !== "undefined" && window.innerWidth <= 768) {
-              setIsDrawerCollapsed(true);
-            }
+            closeMobileDrawer();
           }}
           savedCount={savedCount}
           isCollapsed={isDrawerCollapsed}
-          onToggleCollapse={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
+          isMobileLayout={mobileLayout}
+          onToggleCollapse={toggleDrawer}
         />
 
         {/* Dynamic Content Views */}
-        <main ref={mainViewport} className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+        <main ref={mainViewport} inert={mobileLayout && mobileDrawerOpen} className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView
