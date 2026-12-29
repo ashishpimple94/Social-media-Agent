@@ -1073,10 +1073,10 @@ export async function billingRequest<T>(path = "", payload?: object): Promise<T>
 }
 
 
-export async function apiSendApprovalEmail(jobIds: string[]): Promise<{ status: "sent"; recipient: string; draft_count: number }> {
+export async function apiSendApprovalEmail(jobIds: string[], sharedImageIndex?: number): Promise<{ status: "sent"; recipient: string; draft_count: number }> {
   const response = await fetch(`${getBaseUrl()}/api/v1/approval-email`, {
     method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-    body: JSON.stringify({ job_ids: jobIds }),
+    body: JSON.stringify({ job_ids: jobIds, ...(sharedImageIndex !== undefined ? { shared_image_index: sharedImageIndex } : {}) }),
   });
   if (!response.ok) {
     let message = "Could not send the approval email.";

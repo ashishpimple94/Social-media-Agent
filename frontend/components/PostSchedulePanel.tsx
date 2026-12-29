@@ -11,6 +11,8 @@ import {
 } from "../lib/api";
 import { SocialConnectModal } from "./SocialConnectModal";
 import { DraftMemoryFeedback } from "./AgentMemory";
+import { EmailApprovalButton } from "./EmailApprovalButton";
+import { useAuth } from "../context/AuthContext";
 
 interface PostSchedulePanelProps {
   job: JobResponse | null;
@@ -30,11 +32,12 @@ function nextLocalTime() {
   return new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function DraftReview({ job, onNavigateSchedule }: { job: JobResponse; onNavigateSchedule?: () => void }) {
+export function DraftReview({ job, onNavigateSchedule, initialImageIndex = 0, emailReview = false }: { job: JobResponse; onNavigateSchedule?: () => void; initialImageIndex?: number; emailReview?: boolean }) {
+  const { user } = useAuth();
   const channel = job.channels?.[0] ?? "";
   const suggested = PLATFORMS.some(({ id }) => id === channel) ? [channel] : [];
   const [platforms, setPlatforms] = useState<string[]>(suggested);
-  const [imageUrl, setImageUrl] = useState(job.image_urls[0]);
+  const [imageUrl, setImageUrl] = useState(job.image_urls[initialImageIndex] || job.image_urls[0]);
   const [caption, setCaption] = useState(job.platform_captions?.[channel] || job.caption || "");
   const [hashtags, setHashtags] = useState(job.platform_hashtags?.[channel] ?? job.hashtags ?? "");
   const [dateTime, setDateTime] = useState(nextLocalTime);
@@ -105,6 +108,7 @@ function DraftReview({ job, onNavigateSchedule }: { job: JobResponse; onNavigate
     <section className="studio-card draft-review" aria-labelledby="draft-review-title">
       <h2 id="draft-review-title" className="card-title">Review draft</h2>
       {!!job.knowledge_sources?.length && <p className="card-desc">Draft sources · {job.knowledge_sources.join(" · ")}</p>}
+      {!emailReview && user && <EmailApprovalButton key={`${job.id}-${imageUrl}`} jobIds={[job.id]} recipient={user.email} sharedImageIndex={Math.max(0, job.image_urls.indexOf(imageUrl))} disabled={submitting} />}
       <form onSubmit={approve}>
         <fieldset disabled={submitting}>
           <legend>Image</legend>

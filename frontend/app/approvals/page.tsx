@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetConnectedPlatforms, apiListSchedules, apiSchedulePost, getGeneration, type ConnectedPlatformsResponse, type JobResponse, type ScheduledPost } from "../../lib/api";
 import { SocialConnectModal } from "../../components/SocialConnectModal";
+import { DraftReview } from "../../components/PostSchedulePanel";
 import styles from "./approval.module.css";
 
 const names: Record<string, string> = { linkedin: "LinkedIn", instagram: "Instagram", facebook: "Facebook" };
@@ -22,7 +23,11 @@ function Review() {
   const params = useSearchParams();
   const raw = params.get("drafts") || "";
   const ids = raw.split(",");
-  const valid = ids.length >= 1 && ids.length <= 3 && ids.every(id => uuid.test(id)) && new Set(ids).size === ids.length;
+  const imageParam = params.get("image");
+  const shared = imageParam !== null;
+  const imageIndex = shared ? Number(imageParam) : 0;
+  const valid = ids.length >= 1 && ids.length <= 3 && ids.every(id => uuid.test(id)) && new Set(ids).size === ids.length
+    && (!shared || (ids.length === 1 && /^\d{1,2}$/.test(imageParam!) && Number.isInteger(imageIndex) && imageIndex >= 0 && imageIndex <= 20));
   const [jobs, setJobs] = useState<JobResponse[]>([]);
   const [accounts, setAccounts] = useState<ConnectedPlatformsResponse | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -48,7 +53,7 @@ function Review() {
     setLoaded(false); setError(""); setJobs([]); setApproved({}); setErrors({});
     Promise.all(raw.split(",").map(getGeneration)).then(items => {
       if (cancelled) return;
-      if (items.some(j => j.user_id !== user.id || j.status !== "done" || !j.image_urls[0] || j.channels?.length !== 1 || !names[j.channels[0]])) throw new Error("These drafts are unavailable for this account.");
+      if (items.some(j => j.user_id !== user.id || j.status !== "done" || !j.image_urls[imageIndex] || (!shared && (j.channels?.length !== 1 || !names[j.channels[0]])))) throw new Error("These drafts are unavailable for this account.");
       setJobs(items);
       setLoaded(true);
     }).catch(() => {
@@ -59,7 +64,7 @@ function Review() {
     }).catch(() => { /* the existing scheduler also deduplicates approvals on the server */ });
     void refreshAccounts();
     return () => { cancelled = true; };
-  }, [user?.id, raw, valid, refreshAccounts]);
+  }, [user?.id, raw, valid, shared, imageIndex, refreshAccounts]);
 
   async function approve(selected: JobResponse[]) {
     if (!user || lock.current || !selected.length || selected.some(j => j.user_id !== user.id || approved[j.id] || !accounts?.platforms[j.channels![0]]?.connected)) return;
@@ -94,12 +99,31 @@ function Review() {
       <section className={styles.intro}>
         <span className={styles.kicker}>Campaign approval</span>
         <h1>Your posts are ready.</h1>
-        <p>Confirm the generated visual and platform-specific caption. Nothing is published simply by opening this link.</p>
+        <p>{shared ? "Review the same generated artwork and caption in three platform previews, then select which connected channels to publish to." : "Confirm the generated visual and platform-specific caption."} Nothing is published simply by opening this link.</p>
       </section>
       {!valid && <p role="alert">This review link is invalid. Open your campaign from the original email.</p>}
       {valid && !loaded && <p role="status">Loading drafts…</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
-      {loaded && jobs.length > 0 && <>
+      {loaded && shared && jobs.length === 1 && (() => {
+        const job = jobs[0];
+        const channel = job.channels?.[0] || "";
+        const caption = job.platform_captions?.[channel] || job.caption || "";
+        const hashtags = job.platform_hashtags?.[channel] ?? job.hashtags ?? "";
+        const existing = approved[job.id];
+        return <>
+          <div className={styles.grid}>
+            {Object.entries(names).map(([platform, name]) => <article key={platform} className={styles.card}>
+              <div className={styles.cardHead}><strong>{name}</strong><span className={styles.status}>Preview</span></div>
+              <div className={styles.creative}><img src={job.image_urls[imageIndex]} alt={name + " shared campaign creative"} /></div>
+              <div className={styles.content}><p className={styles.caption}>{caption}</p><p className={styles.tags}>{hashtags}</p></div>
+            </article>)}
+          </div>
+          <div style={{ marginTop: 24 }}>
+            {existing ? <p className={styles.confirmed}>Already approved · {existing.platforms.map(platform => names[platform] || platform).join(", ")} · {existing.status}. <a href="/dashboard?tab=schedule">Open scheduler</a></p> : <DraftReview key={job.id + "-" + imageIndex} job={job} initialImageIndex={imageIndex} emailReview onNavigateSchedule={() => router.push("/dashboard?tab=schedule")} />}
+          </div>
+        </>;
+      })()}
+      {loaded && !shared && jobs.length > 0 && <>
         <section className={styles.schedule} aria-label="Publishing settings">
           <label>Publication time <span>({Intl.DateTimeFormat().resolvedOptions().timeZone})</span>
             <input type="datetime-local" value={dateTime} onChange={e => setDateTime(e.target.value)} disabled={busy || !pending.length} />

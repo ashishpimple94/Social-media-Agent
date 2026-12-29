@@ -31,6 +31,23 @@ class ApprovalEmailTests(unittest.TestCase):
             self.assertIn("Opening this email does not publish anything", html)
             self.assertEqual(message["To"], "owner@example.com")
 
+    def test_shared_studio_image_has_three_previews_and_one_attachment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            name = uuid4().hex + ".png"
+            Path(directory, name).write_bytes(PNG)
+            job_id = uuid4()
+            drafts = [ReviewDraft(job_id, platform, BASE + "/images/" + name, "Shared copy", "#Launch")
+                      for platform in ("linkedin", "instagram", "facebook")]
+            message = build_message(recipient="owner@example.com", sender="studio@example.com",
+                                    base=BASE, output_dir=directory, drafts=drafts, shared_image_index=1)
+            html = message.get_body(preferencelist=("html",)).get_content()
+            self.assertEqual(html.count("cid:"), 3)
+            self.assertEqual(sum(part.get_content_maintype() == "image" for part in message.walk()), 1)
+            self.assertIn("image=1", html)
+            self.assertNotIn("%2C", review_url(BASE, [job_id, job_id, job_id], 1))
+            for platform in ("LinkedIn", "Instagram", "Facebook"):
+                self.assertIn(platform, html)
+
     def test_no_external_fetch_or_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
             filename = uuid4().hex + ".png"
