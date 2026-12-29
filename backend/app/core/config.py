@@ -102,6 +102,14 @@ class Settings(BaseSettings):
     )
     GOOGLE_CLIENT_ID: str = ""
 
+    # Transactional approval mail is disabled until an authenticated SMTP mailbox is configured.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = Field(default=465, ge=1, le=65535)
+    SMTP_SECURITY: Literal["ssl", "starttls"] = "ssl"
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = Field(default="", repr=False)
+    SMTP_FROM_EMAIL: str = ""
+
     JWT_SECRET_KEY: str = Field(
         default="aura-diffusion-super-secret-jwt-key-2026-change-in-production",
         description="Secret key for signing and validating JWT tokens",

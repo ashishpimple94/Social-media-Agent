@@ -1071,3 +1071,17 @@ export async function billingRequest<T>(path = "", payload?: object): Promise<T>
   }
   return response.json();
 }
+
+
+export async function apiSendApprovalEmail(jobIds: string[]): Promise<{ status: "sent"; recipient: string; draft_count: number }> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/approval-email`, {
+    method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ job_ids: jobIds }),
+  });
+  if (!response.ok) {
+    let message = "Could not send the approval email.";
+    try { const data = await response.json(); if (typeof data.detail === "string") message = data.detail; } catch {}
+    throw new ApiError(message, response.status);
+  }
+  return response.json();
+}

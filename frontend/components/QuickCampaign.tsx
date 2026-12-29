@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createGeneration, getGeneration, type JobResponse } from "../lib/api";
 import { brandKitFromProfile } from "../lib/brandKitStorage";
 import { useAuth } from "../context/AuthContext";
+import { EmailApprovalButton } from "./EmailApprovalButton";
 
 const channels = [
   { id: "linkedin", label: "LinkedIn", tone: "Thoughtful, professional", width: 1024, height: 576, format: "landscape" },
@@ -34,6 +35,7 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
   const pendingKey = JSON.stringify(source);
   const pending = source.length > 0;
   const active = busy || submitting || pending;
+  const readyIds = channels.flatMap(c => { const job = results[c.id]?.job; return job?.status === "done" && job.image_urls.length && (job.platform_captions?.[c.id] || job.caption)?.trim() ? [job.id] : []; });
 
   useEffect(() => {
     const jobs = JSON.parse(pendingKey) as [Channel, string][];
@@ -107,6 +109,7 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
     {creditBalance < total && <p className="card-desc" role="status">You have {creditBalance} credits. Select fewer channels or <a href="/credits">top up</a>.</p>}
     {error && <p role="alert">{error}</p>}
     {pollWarning && <p role="status">{pollWarning}</p>}
+    {!submitting && !pending && readyIds.length > 0 && user && <EmailApprovalButton key={readyIds.join(",")} jobIds={readyIds} recipient={user.email} disabled={busy} />}
     <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
       {channels.map(c => {
         const result = results[c.id];
