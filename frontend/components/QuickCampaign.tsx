@@ -86,7 +86,7 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
   }
 
   return <section className="studio-card" style={{ marginBottom: 16 }} aria-label="Quick campaign composer">
-    <h3 className="card-title">One prompt. Every channel.</h3>
+    <h3 className="card-title">One idea. Tailored for every platform.</h3>
     <p className="card-desc">Generate separate drafts in each platform's feed format. Review before scheduling.</p>
     <p className="card-desc">Brand: <strong>{brand.brandName || "No brand selected"}</strong> {!brand.brandName && <a href="/dashboard?tab=brandkit">Set up your brand</a>}</p>
     <label htmlFor="quick-campaign-brief" className="input-label-sm">Campaign brief</label>
