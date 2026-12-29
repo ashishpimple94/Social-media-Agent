@@ -1073,15 +1073,35 @@ export async function billingRequest<T>(path = "", payload?: object): Promise<T>
 }
 
 
-export async function apiSendApprovalEmail(jobIds: string[], sharedImageIndex?: number, sharedCaptionTone?: import("./approvalCaption").CaptionTone): Promise<{ status: "sent"; recipient: string; draft_count: number }> {
+export async function apiSendApprovalEmail(jobIds: string[], sharedImageIndex?: number, sharedCaptionTone?: import("./approvalCaption").CaptionTone, recipients?: string[]): Promise<{ status: "sent" | "partial"; recipient: string; recipients?: string[]; failed?: { recipient: string; message: string }[]; draft_count: number }> {
   const response = await fetch(`${getBaseUrl()}/api/v1/approval-email`, {
     method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-    body: JSON.stringify({ job_ids: jobIds, ...(sharedImageIndex !== undefined ? { shared_image_index: sharedImageIndex } : {}), ...(sharedCaptionTone !== undefined ? { shared_caption_tone: sharedCaptionTone } : {}) }),
+    body: JSON.stringify({ job_ids: jobIds, ...(recipients ? { recipients } : {}), ...(sharedImageIndex !== undefined ? { shared_image_index: sharedImageIndex } : {}), ...(sharedCaptionTone !== undefined ? { shared_caption_tone: sharedCaptionTone } : {}) }),
   });
   if (!response.ok) {
     let message = "Could not send the approval email.";
     try { const data = await response.json(); if (typeof data.detail === "string") message = data.detail; } catch {}
     throw new ApiError(message, response.status);
+  }
+  return response.json();
+}
+
+export type EmailDecision = "pending" | "approved" | "changes_requested";
+export interface EmailReviewStatus { recipient: string; created_at: number; decision: EmailDecision; }
+export interface GuestEmailReview { drafts: { platform: string; image_url: string; caption: string; hashtags: string }[]; decision: EmailDecision; }
+export async function apiEmailReviewStatus(jobId: string): Promise<EmailReviewStatus[]> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/approval-email/status/${encodeURIComponent(jobId)}`, { headers: getAuthHeaders(), cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load review status.");
+  return response.json();
+}
+export async function apiGuestEmailReview(token: string, decision?: "approved" | "changes_requested"): Promise<GuestEmailReview> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/approval-email/review${decision ? "/decision" : ""}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+    body: JSON.stringify({ token, ...(decision ? { decision } : {}) }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail : "Review is temporarily unavailable.");
   }
   return response.json();
 }

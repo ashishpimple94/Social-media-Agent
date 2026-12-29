@@ -5,7 +5,7 @@ from uuid import uuid4
 from unittest.mock import patch, MagicMock
 from types import SimpleNamespace
 
-from app.services.approval_email import ReviewDraft, build_message, local_image, review_url, send_message, generated_caption
+from app.services.approval_email import ReviewDraft, build_message, local_image, review_url, send_message, generated_caption, normalize_recipients, guest_review_url, new_review_token, review_token_key, smtp_error_message
 
 BASE = "https://zorvyn.metrova.in"
 PNG = b"\x89PNG\r\n\x1a\n" + b"example"
@@ -75,6 +75,31 @@ class ApprovalEmailTests(unittest.TestCase):
         for base in ("http://localhost:8000", "https://example.com/path", "https://user:pass@example.com"):
             with self.assertRaises(ValueError):
                 review_url(base, [uuid4()])
+
+    def test_multiple_recipient_validation(self):
+        self.assertEqual(normalize_recipients(["first@example.com", " second@example.com ", "FIRST@example.com"]), ["first@example.com", "second@example.com"])
+        for values in ([], ["user@example.com\nBcc: x@example.com"], ["not-email"], ["a@b.com", "b@b.com", "c@b.com", "d@b.com"]):
+            with self.assertRaises(ValueError):
+                normalize_recipients(values)
+
+    def test_guest_link_and_private_message(self):
+        token = new_review_token()
+        self.assertEqual(len(review_token_key(token)), 64)
+        self.assertNotEqual(review_token_key(token), review_token_key(new_review_token()))
+        link = guest_review_url(BASE, token)
+        message = build_message(recipient="guest@example.com", sender="studio@example.com", base=BASE,
+                                output_dir="/tmp", drafts=[ReviewDraft(uuid4(), "linkedin", "", "Caption", "#Tag")], guest_link=link)
+        html = message.get_body(preferencelist=("html",)).get_content()
+        self.assertIn(link, html)
+        self.assertNotIn("/approvals?drafts=", html)
+        self.assertIn("without signing in", html)
+        self.assertEqual(message["To"], "guest@example.com")
+
+    def test_smtp_error_does_not_disclose_password(self):
+        from smtplib import SMTPAuthenticationError
+        message = smtp_error_message(SMTPAuthenticationError(535, b"secret mailbox password"))
+        self.assertIn("Mailbox login failed", message)
+        self.assertNotIn("secret", message)
 
     def test_tls_smtp(self):
         config = SimpleNamespace(SMTP_HOST="smtp.example.com", SMTP_PORT=465, SMTP_SECURITY="ssl",
