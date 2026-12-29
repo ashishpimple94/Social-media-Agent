@@ -8,7 +8,6 @@ import { DashboardSocialManager } from "./DashboardSocialManager";
 import { LiveActivityFeed } from "./LiveActivityFeed";
 import { DashboardPromptIdeas } from "./DashboardPromptIdeas";
 import { HiringCampaign } from "./HiringCampaign";
-import { WorkflowMotion } from "./WorkflowMotion";
 import type { DashboardPrompt } from "../lib/dashboardPrompts";
 import type { ActiveNavTab } from "./Sidebar";
 
@@ -130,35 +129,20 @@ export function ExecutiveDashboardView({
   return (
     <div className="overview-dashboard pro-overview">
       <div className="pro-overview-top">
-        <div>
+        <div className="pro-overview-heading">
           <h1>{firstName ? `Welcome, ${firstName}` : "Your creative workspace"}</h1>
           <p>Create, review and publish — all from one place.</p>
         </div>
-        <Link href="/credits" className="pro-credit-link">
-          <span className="pro-credit-icon"><Zap size={18} /></span>
-          <span><small>Available credits</small><strong>{typeof credits === "number" ? credits.toLocaleString("en-IN") : "—"}</strong></span>
-          <ArrowRight size={17} />
-        </Link>
+        <div className="pro-overview-actions">
+          <Link href="/credits" className="pro-credit-link">
+            <Zap size={18} />
+            <span><small>Available credits</small><strong>{typeof credits === "number" ? credits.toLocaleString("en-IN") : "—"}</strong></span>
+            <ArrowRight size={15} />
+          </Link>
+          <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> Schedule</button>
+          <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create post</button>
+        </div>
       </div>
-      <section className="overview-hero pro-hero" aria-labelledby="pro-hero-title">
-        <WorkflowMotion />
-        <div className="pro-hero-copy">
-          <span className="pro-hero-kicker"><Wand2 size={16} /> Image Studio</span>
-          <h2 id="pro-hero-title">Your next great post<br />starts <em>with an idea.</em></h2>
-          <p>Turn a simple brief into brand-ready visuals and captions, then schedule across your channels.</p>
-          <div className="overview-actions">
-            <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create a post <ArrowRight size={16} /></button>
-            <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> View schedule</button>
-          </div>
-        </div>
-        <div className="pro-hero-art" aria-hidden="true">
-          <div className="pro-art-orbit" />
-          <div className="pro-art-card pro-art-back"><img src="/zorvyn-landing/assets/gallery-billboard.webp" alt="" decoding="async" /></div>
-          <div className="pro-art-card pro-art-front"><img src="/zorvyn-landing/assets/gallery-green-perfume.webp" alt="" decoding="async" /></div>
-          <div className="pro-art-tag"><ImageIcon size={15} /> Creative examples</div>
-        </div>
-      </section>
-
       <div className="pro-overview-toolbar">
         <h2>Workspace overview</h2>
         <details className="studio-card overview-widget-settings">

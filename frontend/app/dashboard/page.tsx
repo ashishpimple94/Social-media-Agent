@@ -327,7 +327,7 @@ function DashboardContent() {
           }}
         />
         <p style={{ color: "#64748b", fontSize: "0.95rem", fontWeight: 600 }}>
-          Connecting Zorvyn Enterprise Studio...
+          Opening your workspace…
         </p>
       </div>
     );
@@ -341,14 +341,14 @@ function DashboardContent() {
     library: { title: "Prompt Library", badge: "" },
     history: { title: "My Generations", badge: `${history.length} Assets` },
     saved: { title: "Saved Images & Gallery", badge: `${savedCount} Favorites` },
-    templates: { title: "Campaign Templates", badge: "Instant Blueprints" },
+    templates: { title: "Campaign Templates", badge: "" },
     brandkit: { title: "Brand Kit", badge: "" },
-    settings: { title: "Studio Settings & API Health", badge: "Engine Active" },
-    admin: { title: "Enterprise Admin Console", badge: "Live Monitoring" },
+    settings: { title: "Settings", badge: "" },
+    admin: { title: "Administration", badge: "" },
   };
 
   return (
-    <div className={`app-studio-root zorvyn-pro-shell ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+    <div className={`app-studio-root zorvyn-pro-shell`}>
       {/* 1. Full-Width Unified Enterprise Top Navbar */}
       <EnterpriseNavbar
         activeTabTitle={VIEW_TITLES[activeTab].title}
@@ -367,7 +367,7 @@ function DashboardContent() {
       />
 
       {/* 2. Workspace Body: Collapsible Drawer + Main Viewport */}
-      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${mobileDrawerOpen ? "mobile-drawer-open" : ""} ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+      <div className={`app-studio-body ${isDrawerCollapsed ? "drawer-collapsed" : ""} ${mobileDrawerOpen ? "mobile-drawer-open" : ""}`}>
         {/* Mobile Drawer Backdrop Overlay */}
         <button
           type="button"
@@ -393,7 +393,7 @@ function DashboardContent() {
         />
 
         {/* Dynamic Content Views */}
-        <main ref={mainViewport} inert={mobileLayout && mobileDrawerOpen} className={`studio-main-viewport ${activeTab === "create" ? "studio-locked-view" : ""}`}>
+        <main ref={mainViewport} inert={mobileLayout && mobileDrawerOpen} className={`studio-main-viewport`}>
           {/* VIEW 0: EXECUTIVE COMMAND DASHBOARD */}
           {activeTab === "dashboard" && (
             <ExecutiveDashboardView

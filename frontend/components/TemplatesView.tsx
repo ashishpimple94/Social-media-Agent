@@ -143,12 +143,12 @@ export function TemplatesView({ onLoadTemplate }: TemplatesViewProps) {
       <div className="view-header-banner">
         <div className="banner-left">
           <div className="banner-badge-row">
-            <span className="badge-pill">📐 CAMPAIGN BLUEPRINTS</span>
-            <span className="badge-pill-outline">{CAMPAIGN_TEMPLATES.length} Battle-Tested Templates</span>
+            <span className="badge-pill"><LayoutTemplate size={14} /> Templates</span>
+            <span className="badge-pill-outline">{CAMPAIGN_TEMPLATES.length} templates</span>
           </div>
-          <h1 className="view-page-title">Ready-to-Use High-Converting Templates</h1>
+          <h1 className="view-page-title">Campaign templates</h1>
           <p className="view-page-desc">
-            One-click campaign blueprints calibrated for organic virality, executive prestige, and direct conversion.
+            Choose a campaign starter and customize it in Image Studio.
           </p>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function TemplatesView({ onLoadTemplate }: TemplatesViewProps) {
               className="action-btn primary full-width"
               onClick={() => onLoadTemplate(tpl.topicId, tpl.subId)}
             >
-              🚀 Load Template into Studio →
+              Use template <ArrowRight size={16} />
             </button>
           </div>
         ))}

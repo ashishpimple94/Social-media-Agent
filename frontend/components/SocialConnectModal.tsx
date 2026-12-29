@@ -277,7 +277,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                 border: `1px solid ${msg.type === "success" ? "#bbf7d0" : "#fecaca"}`,
               }}
             >
-              {msg.type === "success" ? "✓ " : "⚠️ "}
+              {msg.type === "success" ? "✓ " : ""}
               {msg.text}
             </div>
           )}
@@ -473,7 +473,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
                       {p.id === "linkedin" && (
                         <div>
                           <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "8px 10px", marginBottom: 8, fontSize: "0.74rem", color: "#0369a1" }}>
-                            💡 <strong>How to connect your real LinkedIn account:</strong>
+                            <strong>How to connect your real LinkedIn account:</strong>
                             <br />1. In LinkedIn Developer Portal → <strong>Products</strong>, add <em>Share on LinkedIn</em> and <em>Sign In with LinkedIn using OpenID Connect</em>.
                             <br />2. Open the <a href="https://www.linkedin.com/developers/tools/oauth" target="_blank" rel="noreferrer" style={{ color: "#0284c7", fontWeight: 700 }}>LinkedIn Developer OAuth Tool</a> and select scopes: <code>openid</code>, <code>profile</code>, and <code>w_member_social</code>.
                             <br />3. Paste the Access Token above — your Author URN is <strong>auto-detected</strong> automatically when <code>openid</code> + <code>profile</code> are enabled (or enter <code>urn:li:person:...</code> manually below).
@@ -585,7 +585,7 @@ export function SocialConnectModal({ isOpen, onClose, onUpdate }: SocialConnectM
           }}
         >
           <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
-            🔒 Tokens encrypted and stored securely per user
+            Tokens encrypted and stored securely per user
           </span>
           <button
             type="button"

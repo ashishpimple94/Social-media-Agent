@@ -51,34 +51,7 @@ export function EnterpriseNavbar({
         {/* Unified Top Brand Identity */}
         <Link href="/dashboard" className="navbar-brand-link" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 10 }}>
           <PostPulseMarkSVG size={30} />
-          <div className="brand-title-wrap" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span
-              className="brand-title"
-              style={{
-                fontFamily: "'Space Grotesk', -apple-system, sans-serif",
-                fontWeight: 700,
-                fontSize: "1.25rem",
-                letterSpacing: "-0.5px",
-                color: "#0f172a",
-              }}
-            >
-              Zorvyn
-            </span>
-            <span
-              style={{
-                fontFamily: "'Space Grotesk', -apple-system, sans-serif",
-                fontWeight: 700,
-                fontSize: "0.68rem",
-                color: "#14141A",
-                background: "#F97316",
-                padding: "2px 6px",
-                borderRadius: "5px",
-                letterSpacing: "0.5px",
-              }}
-            >
-              AI
-            </span>
-          </div>
+          <span className="brand-title zorvyn-nav-wordmark">Zorvyn AI</span>
         </Link>
 
         {/* Single Sleek Drawer Toggle Button */}

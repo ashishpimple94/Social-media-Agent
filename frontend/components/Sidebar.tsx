@@ -60,49 +60,48 @@ export function Sidebar({
       {
         id: "dashboard",
         label: "Overview",
-        icon: (active) => <LayoutDashboard size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <LayoutDashboard size={18} color="currentColor" />,
       },
       {
         id: "create",
         label: "Image Studio",
-        icon: (active) => <Wand2 size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <Wand2 size={18} color="currentColor" />,
       },
       {
         id: "schedule",
         label: "Post Scheduler",
-        icon: (active) => <Calendar size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <Calendar size={18} color="currentColor" />,
       },
       {
         id: "library",
         label: "Prompt Library",
-        icon: (active) => <BookOpen size={18} color={active ? "#ea580c" : "#64748b"} />,
-        badge: "70+",
+        icon: () => <BookOpen size={18} color="currentColor" />,
       },
       {
         id: "history",
         label: "My Generations",
-        icon: (active) => <ImageIcon size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <ImageIcon size={18} color="currentColor" />,
       },
       {
         id: "saved",
         label: "Saved visuals",
-        icon: (active) => <Star size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <Star size={18} color="currentColor" />,
         badge: savedCount > 0 ? String(savedCount) : undefined,
       },
       {
         id: "templates",
         label: "Templates",
-        icon: (active) => <LayoutTemplate size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <LayoutTemplate size={18} color="currentColor" />,
       },
       {
         id: "brandkit",
         label: "Brand Kit",
-        icon: (active) => <Tag size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <Tag size={18} color="currentColor" />,
       },
       {
         id: "settings",
         label: "Settings",
-        icon: (active) => <Settings size={18} color={active ? "#ea580c" : "#64748b"} />,
+        icon: () => <Settings size={18} color="currentColor" />,
       },
       ...(isUserAdmin(user)
         ? [
@@ -110,7 +109,7 @@ export function Sidebar({
             id: "admin" as ActiveNavTab,
             label: "Enterprise Admin",
             icon: (active: boolean) => (
-              <ShieldCheck size={18} color={active ? "#ea580c" : "#64748b"} />
+              <ShieldCheck size={18} color="currentColor" />
             ),
             badge: "Admin",
           },
@@ -177,7 +176,7 @@ export function Sidebar({
             <div className="user-info-text">
               <p className="user-email">{user.email}</p>
               <span className="user-plan-tag">
-                {user.role === "admin" ? "Admin" : user.tier ? user.tier.replace("_", " ") : "Enterprise"}
+                {user.role === "admin" ? "Admin" : user.tier ? user.tier.replace("_", " ") : "Account"}
               </span>
             </div>
             <div className="user-actions-cluster">

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createGeneration, getGeneration, type JobResponse } from "../lib/api";
 import { brandKitFromProfile } from "../lib/brandKitStorage";
 import { useAuth } from "../context/AuthContext";
+import { InstagramIcon, LinkedInIcon, FacebookIcon } from "./SocialIcons";
 import { EmailApprovalButton } from "./EmailApprovalButton";
 
 const channels = [
@@ -87,22 +88,22 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
     } finally { lock.current = false; setSubmitting(false); onJobsChanged(); }
   }
 
-  return <section className="studio-card" style={{ marginBottom: 16 }} aria-label="Quick campaign composer">
+  return <section className="studio-card quick-campaign-card" aria-label="Quick campaign composer">
     <h3 className="card-title">From inspiration to impact.</h3>
     <p className="card-desc">Generate separate drafts in each platform's feed format. Review before scheduling.</p>
-    <p className="card-desc">Brand: <strong>{brand.brandName || "No brand selected"}</strong> {!brand.brandName && <a href="/dashboard?tab=brandkit">Set up your brand</a>}</p>
+    <p className="quick-campaign-brand">Brand: <strong>{brand.brandName || "No brand selected"}</strong> {!brand.brandName && <a href="/dashboard?tab=brandkit">Set up your brand</a>}</p>
     <label htmlFor="quick-campaign-brief" className="input-label-sm">Campaign brief</label>
     <textarea id="quick-campaign-brief" className="form-input" rows={3} maxLength={1800} value={brief} onChange={e => setBrief(e.target.value)} placeholder="/festival Diwali offer, 20% off all week" disabled={active} />
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "10px 0" }}>
+    <div className="quick-campaign-commands">
       {["/festival", "/metaad", "/catalog", "/3dbillboard", "/lifestyle"].map(command => <button key={command} type="button" className="sub-chip-btn" disabled={active} onClick={() => setBrief(p => command + " " + p.replace(/^\/\S+\s*/, ""))}>{command}</button>)}
     </div>
     <label htmlFor="quick-campaign-language" className="input-label-sm">Caption language</label>
     <select id="quick-campaign-language" className="form-input" value={language} onChange={e => setLanguage(e.target.value)} disabled={active}>{languages.map(l => <option key={l}>{l}</option>)}</select>
     <p className="card-desc">Language quality depends on the configured AI model. Review the resulting text.</p>
-    <div style={{ display: "grid", gap: 8, margin: "12px 0" }}>
-      {channels.map(c => <label key={c.id} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+    <div className="quick-campaign-platforms">
+      {channels.map(c => <label key={c.id} className="quick-campaign-platform" data-selected={selected.includes(c.id)}>
         <input type="checkbox" checked={selected.includes(c.id)} disabled={active} onChange={e => setSelected(prev => e.target.checked ? [...prev, c.id] : prev.filter(id => id !== c.id))} />
-        <span><strong>{c.label}</strong> · {c.tone} <small>({c.width} × {c.height})</small></span>
+        <span className="quick-campaign-platform-icon">{c.id === "linkedin" ? <LinkedInIcon size={20} /> : c.id === "instagram" ? <InstagramIcon size={20} /> : <FacebookIcon size={20} />}</span><span><strong>{c.label}</strong><small>{c.tone} · {c.width} × {c.height}</small></span>
       </label>)}
     </div>
     <button type="button" className="action-btn primary full-width" disabled={active || !selected.length || brief.trim().length < 3 || creditBalance < total} onClick={() => void generate()}>{submitting ? "Submitting drafts…" : pending ? "Generating drafts…" : `Generate ${selected.length} draft${selected.length === 1 ? "" : "s"} · ${total} credits`}</button>
@@ -110,7 +111,7 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
     {error && <p role="alert">{error}</p>}
     {pollWarning && <p role="status">{pollWarning}</p>}
     {!submitting && !pending && readyIds.length > 0 && user && <EmailApprovalButton key={readyIds.join(",")} jobIds={readyIds} recipient={user.email} disabled={busy} />}
-    <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+    <div className="quick-campaign-results">
       {channels.map(c => {
         const result = results[c.id];
         if (!result) return null;
