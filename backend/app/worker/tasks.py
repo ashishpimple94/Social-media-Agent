@@ -9,7 +9,7 @@ from app.db.repository import JobRepository, ScheduleRepository
 from app.ml.base import ImageGenerator
 from app.ml.hiring_visual import hiring_background_prompt, render_hiring_copy
 from app.schemas import GenerationRequest, HiringBrief
-from app.services.cache import GenerationCache
+from app.services.creative_variation import creative_variation, fresh_seed
 from app.services.storage import ImageStorage
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,6 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
     session_factory = ctx["session_factory"]
     generator: ImageGenerator = ctx["generator"]
     storage: ImageStorage = ctx["storage"]
-    cache: GenerationCache | None = ctx.get("cache")
 
     async with session_factory() as session:
         repo = JobRepository(session)
@@ -42,6 +41,8 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 user_id=str(job.user_id) if job.user_id else None,
             )
             effective_prompt = job.prompt
+            # Old queued jobs may not have a seed; assign an independent one for execution.
+            generation_seed = job.seed if job.seed is not None else fresh_seed()
             meta = _parse_meta(job.campaign_metadata)
             hiring = HiringBrief.model_validate(meta["hiring"]) if meta.get("hiring") else None
 
@@ -66,6 +67,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     hiring=hiring,
                     brand_visual_format=meta.get("brand_visual_format"),
                     allow_llm=bool(job.enhance_prompt and job.user_id),
+                    variation=creative_variation(job.user_id, generation_seed) if job.enhance_prompt and not hiring else "",
                 )
                 effective_prompt = (
                     hiring_background_prompt(hiring, meta.get("brand_colors") or [])
@@ -105,7 +107,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                 height=job.height,
                 steps=job.steps,
                 guidance_scale=job.guidance_scale,
-                seed=job.seed,
+                seed=generation_seed,
                 num_images=job.num_images,
                 enhance_prompt=job.enhance_prompt,
                 brand_visual_format=meta.get("brand_visual_format"),
@@ -146,7 +148,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             )
             return  # stop here — don't run post-generation steps
 
-        # ── Post-generation steps (SSE and cache) ─────────
+        # ── Post-generation steps (SSE) ─────────
         # These run AFTER mark_done. If they crash, the job stays DONE
         # because mark_done already committed. Errors are only logged.
         try:
@@ -165,11 +167,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
         except Exception as e:
             logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
 
-        try:
-            if cache is not None and not (meta.get("learned_style") or meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format")):
-                await cache.set(req, image_urls)
-        except Exception as e:
-            logger.warning(f"Cache set failed (job still DONE): {e}")
+        # Generated assets are scoped to this job; do not write a shared image cache.
 
 
 async def check_and_publish_due_posts(ctx: dict[str, Any]) -> int:

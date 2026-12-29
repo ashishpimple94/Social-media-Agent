@@ -19,6 +19,8 @@ appropriate. Do not change the requested scene. Do not add generic camera brands
 For /festive, /3dbillboard, /metaad, /premiumshowcase, /lifestyle and /catalog, interpret
 the command as a creative format, not a fixed scene. Respect approved brand context.
 Never invent claims, offers, prices, deadlines, testimonials or performance promises.
+Use the supplied optional variation as a fresh creative approach only when compatible
+with the brief. Do not repeat a familiar composition by default. Preserve exact requests.
 Write distinct, brief-specific captions for the requested channels in the requested language.
 Return keys: category, visual_direction (additional art direction only, max 650 characters),
 strategy, concept, caption, hashtags (space-separated string), platform_captions
@@ -51,7 +53,7 @@ async def create_creative_plan(
         return None
     keys = ("user_prompt", "brand_name", "product_service", "objective",
             "target_audience", "industry", "brand_tone", "creative_style",
-            "brand_colors", "language", "category", "brand_visual_format", "cta")
+            "brand_colors", "language", "category", "brand_visual_format", "cta", "variation")
     context = {key: str(state[key])[:2000] for key in keys if state.get(key)}
     channels = list(dict.fromkeys(state.get("channels") or ["instagram"]))[:4]
     context["channels"] = channels

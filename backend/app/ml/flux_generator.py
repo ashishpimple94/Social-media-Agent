@@ -52,7 +52,7 @@ class FluxImageGenerator(ImageGenerator):
         visual_prompt = request.prompt.strip() if request.brand_visual_format or request.hiring else self._extract_clean_prompt(request.prompt)
 
         for i in range(request.num_images):
-            seed = (base_seed + i * 37 + random.randint(1, 9999)) % 100000000
+            seed = (base_seed + i * 37) % (2**32)
             generated_img: Optional[Image.Image] = None
 
             try:

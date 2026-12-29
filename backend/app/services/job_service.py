@@ -10,6 +10,7 @@ from app.schemas import GenerationRequest, JobListResponse, JobResponse
 from app.services.brand_knowledge import retrieve_brand_context
 from app.services.agent_memory import resolve_style
 from app.services.cache import GenerationCache, compute_prompt_hash
+from app.services.creative_variation import fresh_seed
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,26 @@ class JobService:
         Synthesizes social media captions & hashtags if not provided,
         checks Redis cache for deterministic hits, and queues background worker execution.
         """
+        # New jobs receive independent randomness. Explicit seeds remain supported.
+        if request.seed is None:
+            request = request.model_copy(update={"seed": fresh_seed()})
+
+        owner = await UserRepository(self.repo.session).get_by_id(user_id) if user_id else None
+        # The saved profile belongs only to the authenticated owner. Fill missing
+        # identity fields, but never override an explicitly requested campaign brand.
+        profile = getattr(owner, "brand_profile", None) or {}
+        if isinstance(profile, dict) and not request.hiring:
+            saved_brand = str(profile.get("brandName") or "").strip()
+            requested_brand = (request.brand_name or "").strip()
+            if saved_brand and (not requested_brand or requested_brand.casefold() == "your brand" or requested_brand.casefold() == saved_brand.casefold()):
+                updates = {"brand_name": saved_brand[:200]}
+                for target, source in (("industry", "industry"), ("target_audience", "targetAudience"), ("tone_of_voice", "brandTone")):
+                    if not getattr(request, target) and isinstance(profile.get(source), str):
+                        updates[target] = profile[source][:400]
+                if not request.product_service and isinstance(profile.get("products"), list):
+                    updates["product_service"] = "; ".join(str(p) for p in profile["products"][:10])[:800]
+                request = request.model_copy(update=updates)
+
         # Synthesize on-brand caption and hashtags if missing
         if not request.hiring and not request.brand_visual_format and (not request.caption or not request.hashtags):
             from app.services.prompt_enhancer import get_prompt_enhancer
@@ -95,21 +116,13 @@ class JobService:
         prompt_hash = compute_prompt_hash(request)
         brand_context = None
         if user_id is not None and (not request.hiring or request.hiring.use_brand_kit):
-            owner = await UserRepository(self.repo.session).get_by_id(user_id)
             brand_context = retrieve_brand_context(
                 owner, "" if request.hiring else f"{request.prompt} {request.product_service or ''}"
             )
 
-        # 1. Check cache (deterministic only if seed is provided)
-        cached_urls = None if learned_style or brand_context or request.hiring or request.brand_visual_format else await self.cache.get(request)
-        if cached_urls:
-            logger.info(f"Cache hit for prompt hash {prompt_hash}. Skipping queue.")
-            job = await self.repo.create(
-                request, prompt_hash, user_id=user_id, reserve_credits=True, cached_urls=cached_urls
-            )
-            return job.to_response()
-
-        # 2. Insert queued job record in database
+        # Authenticated generation never reuses another job's image URLs.
+        # In particular, ignore legacy global Redis cache entries.
+        # Insert queued job record in database
         job = await self.repo.create(
             request, prompt_hash, user_id=user_id, brand_context=brand_context, reserve_credits=True,
             **({"learned_style": learned_style} if learned_style else {}),

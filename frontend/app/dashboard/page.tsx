@@ -418,6 +418,7 @@ function DashboardContent() {
               <div className="studio-col-left">
                 <QuickCampaign key={user.id} busy={busy} onReview={handleOpenDraft} onJobsChanged={handleJobCompleted} />
                 <PromptStudio
+                  key={user.id}
                   onSubmit={generate}
                   busy={busy}
                   initialTopicId={studioTopicId}

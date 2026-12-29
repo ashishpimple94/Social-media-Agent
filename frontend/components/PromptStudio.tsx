@@ -42,6 +42,22 @@ interface PromptStudioProps {
   initialHiring?: HiringBrief;
 }
 
+// A category is a starting point, not one universal prompt for every brand.
+function accountStarter(sub: TopicSubcategory, brand: ReturnType<typeof brandKitFromProfile>, accountId?: string): string {
+  const approaches = ["a clear focal point and intentional negative space", "a layered editorial layout", "an asymmetric composition with visual rhythm", "a distinct framing approach", "a balanced composition with restrained supporting details", "an emphasis on depth and texture"];
+  const index = Array.from(`${accountId || ""}:${sub.name}`).reduce((hash, ch) => (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0, 0) % approaches.length;
+  const approach = `When compatible with the brief, explore ${approaches[index]}.`;
+  const details = [
+    brand.brandName && `Brand: ${brand.brandName}`,
+    brand.industry && `Industry: ${brand.industry}`,
+    brand.products?.length && `Products/services: ${brand.products.slice(0, 4).join("; ")}`,
+    brand.targetAudience && `Audience: ${brand.targetAudience}`,
+    brand.brandName && brand.brandTone && `Tone: ${brand.brandTone}`,
+  ].filter(Boolean).join(". ").slice(0, 700);
+  if (!details) return `${sub.defaultPrompt.slice(0, 1800)} ${approach}`;
+  return `Create a ${sub.name} social media visual. ${details}. Adapt the subject and visual direction to this brand and the selected topic. Do not invent offers or on-image brand copy. ${approach}`;
+}
+
 export function PromptStudio({
   onSubmit,
   busy,
@@ -99,7 +115,7 @@ export function PromptStudio({
   const generationCost = 10 * numVariations;
 
   // Prompt Fields
-  const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || selectedSubcategory.defaultPrompt);
+  const [prompt, setPrompt] = useState<string>(initialPrompt?.trim() || accountStarter(selectedSubcategory, brandKit, user?.id));
   const [hiring, setHiring] = useState(initialHiring);
   const [negativePrompt, setNegativePrompt] = useState<string>(selectedSubcategory.negativePrompt || "");
   const [steps, setSteps] = useState<number>(20);
@@ -121,7 +137,7 @@ export function PromptStudio({
           ? cat.subcategories.find((s) => s.id === initialSubId) || cat.subcategories[0]
           : cat.subcategories[0];
         setSelectedSubcategory(sub);
-        setPrompt(sub.defaultPrompt);
+        setPrompt(accountStarter(sub, brandKit, user?.id));
         if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
       }
     }
@@ -143,9 +159,9 @@ export function PromptStudio({
     setSelectedCategory(cat);
     const sub = cat.subcategories[0];
     setSelectedSubcategory(sub);
-    setPrompt(sub.defaultPrompt);
+    setPrompt(accountStarter(sub, brandKit, user?.id));
     if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
-    if (sub.recommendedStyle) setSelectedStyle(sub.recommendedStyle);
+    // Keep the user-selected style (including AI Memory) across category changes.
     if (onApplyPromptToResult) onApplyPromptToResult(sub);
   };
 
@@ -156,7 +172,7 @@ export function PromptStudio({
     setHiring(undefined);
 
     setSelectedSubcategory(sub);
-    setPrompt(sub.defaultPrompt);
+    setPrompt(accountStarter(sub, brandKit, user?.id));
     const preset = PLATFORM_PRESETS.find((item) => item.id === sub.recommendedPlatform);
     if (preset) setSelectedPreset(preset);
     if (sub.negativePrompt) setNegativePrompt(sub.negativePrompt);
@@ -188,13 +204,14 @@ export function PromptStudio({
     setTransforming(true);
 
     try {
-      if (action === "generate") {
-        setPrompt(brandVisual?.prompt ?? selectedSubcategory.defaultPrompt);
+      if (action === "generate" && (hiring || brandVisual)) {
+        setPrompt(brandVisual?.prompt ?? accountStarter(selectedSubcategory, brandKit, user?.id));
       } else {
         // Try backend AI enhancement if "improve" or "creative"
-        if (!hiring && !brandVisual && (action === "improve" || action === "creative")) {
+        if (!hiring && !brandVisual && (action === "generate" || action === "improve" || action === "creative")) {
+          const input = action === "generate" ? accountStarter(selectedSubcategory, brandKit, user?.id) : prompt;
           try {
-            const res = await enhancePromptApi(prompt, [isCustomSize ? customPlatform : selectedPreset.platform], {
+            const res = await enhancePromptApi(input, [isCustomSize ? customPlatform : selectedPreset.platform], {
               brand_name: brandKit.brandName,
               brand_tone: brandKit.brandTone,
               industry: brandKit.industry,
@@ -211,7 +228,8 @@ export function PromptStudio({
               return;
             }
           } catch {
-            // Keep the original brief when the remote planner is unavailable.
+            // Keep a useful account-specific starter when the remote planner is unavailable.
+            if (action === "generate") setPrompt(input);
             return;
           }
         }
@@ -553,7 +571,7 @@ export function PromptStudio({
             className="transform-chip-btn"
             disabled={transforming}
             onClick={() => handleTransformPrompt("generate")}
-            title="Reset to category master prompt"
+            title="Build a starter for your current brand and category"
           >
             <Sparkles size={13} color="#ea580c" />
             <span>Generate Prompt</span>

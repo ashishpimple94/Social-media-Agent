@@ -249,12 +249,12 @@ class GenerationRequest(BaseModel):
 
     # Advanced Smart Campaign Brief Fields
     campaign_name: Optional[str] = Field(default=None, description="Campaign title or identifier")
-    brand_name: Optional[str] = Field(default="Zorvyn AI", description="Brand name")
+    brand_name: Optional[str] = Field(default=None, description="Brand name")
     product_service: Optional[str] = Field(default=None, description="Product or service featured")
     objective: Optional[str] = Field(default=None, description="Campaign marketing objective")
     target_audience: Optional[str] = Field(default=None, description="Target customer segment / audience")
     industry: Optional[str] = Field(default=None, description="Industry sector")
-    tone_of_voice: Optional[str] = Field(default="Bold & Visionary", description="Tone of voice")
+    tone_of_voice: Optional[str] = Field(default=None, description="Tone of voice")
     creative_style: Optional[str] = Field(default=None, description="Visual advertising art direction style")
     brand_colors: Optional[list[str]] = Field(default_factory=list, description="Primary & accent hex colors")
     cta: Optional[str] = Field(default=None, description="Primary Call to Action")

@@ -25,6 +25,7 @@ class PromptGraphState(TypedDict):
 
     user_prompt: str
     allow_llm: bool
+    variation: str
     requested_cta: str
     creative_plan_source: str
     typography_directive_text: str
@@ -322,9 +323,19 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
     direction = hints.get(command.group(1).lower(), "") if command else ""
     if state.get("creative_style"):
         direction += " Requested style: " + state["creative_style"]
+    # Local planning still uses account-specific context if the remote model is unavailable.
+    brand = state.get("brand_name") or ""
+    if brand and brand.casefold() != "your brand":
+        direction += " Brand context (not mandatory on-image text): " + brand[:100] + "."
+    if state.get("industry"):
+        direction += " Industry: " + state["industry"][:100] + "."
+    if state.get("brand_colors"):
+        direction += " Approved palette: " + ", ".join(state["brand_colors"][:3]) + "."
     knowledge = state.get("brand_knowledge") or {}
     if knowledge.get("visual"):
         direction += " Brand direction: " + knowledge["visual"]
+    if state.get("variation"):
+        direction += " " + state["variation"]
     return {
         "flux_visual_prompt": combine_brief(raw, direction) if direction.strip() else raw,
         "visual_concept": direction.strip() or raw,
@@ -344,7 +355,7 @@ async def dynamic_creative_node(state: PromptGraphState) -> dict[str, Any]:
         return {}
     result = {
         "creative_plan_source": "openrouter",
-        "flux_visual_prompt": combine_brief(state["user_prompt"], plan.visual_direction),
+        "flux_visual_prompt": combine_brief(state["user_prompt"], " ".join(filter(None, [plan.visual_direction, state.get("variation")]))),
         "visual_concept": plan.concept,
         "creative_strategy": plan.strategy,
         "recommended_time": "",
@@ -499,12 +510,14 @@ async def run_langgraph_prompt_pipeline(
     hiring: HiringBrief | None = None,
     brand_visual_format: str | None = None,
     allow_llm: bool = False,
+    variation: str = "",
 ) -> dict[str, Any]:
     """Execute end-to-end LangGraph multi-agent social media campaign synthesis."""
     graph = get_prompt_graph()
     initial_state: PromptGraphState = {
         "user_prompt": prompt,
         "allow_llm": allow_llm,
+        "variation": variation,
         "requested_cta": cta or "",
         "creative_plan_source": "local",
         "typography_directive_text": "",

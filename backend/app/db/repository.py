@@ -150,12 +150,12 @@ class JobRepository:
         """Create and persist a new generation job in queued status."""
         meta = {
             "campaign_name": getattr(request, "campaign_name", None),
-            "brand_name": getattr(request, "brand_name", None) or "Zorvyn AI",
+            "brand_name": getattr(request, "brand_name", None),
             "product_service": getattr(request, "product_service", None),
             "objective": getattr(request, "objective", None),
             "target_audience": getattr(request, "target_audience", None),
             "industry": getattr(request, "industry", None),
-            "tone_of_voice": getattr(request, "tone_of_voice", None) or "Bold & Visionary",
+            "tone_of_voice": getattr(request, "tone_of_voice", None),
             "creative_style": getattr(request, "creative_style", None),
             "brand_colors": getattr(request, "brand_colors", None) or [],
             "cta": getattr(request, "cta", None),

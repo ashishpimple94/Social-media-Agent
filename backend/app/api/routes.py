@@ -221,6 +221,7 @@ async def enhance_prompt_endpoint(
 ) -> EnhancePromptResponse:
     """Transform brief or slash command into high-end commercial 8k diffusion prompt with LangGraph fine-tuning."""
     from app.services.langgraph_prompt_engine import run_langgraph_prompt_pipeline
+    from app.services.creative_variation import creative_variation, fresh_seed
 
     knowledge = retrieve_brand_context(user, f"{req.prompt} {req.product_service or ''}")
     style, _ = await resolve_style(session, user.id if user else None, req.brand_name, req.creative_style)
@@ -242,6 +243,7 @@ async def enhance_prompt_endpoint(
             creative_strategy=req.creative_strategy,
             brand_knowledge=knowledge,
             allow_llm=user is not None,
+            variation=creative_variation(user.id, fresh_seed()) if user else "",
         )
         return EnhancePromptResponse(
             original_prompt=req.prompt,
