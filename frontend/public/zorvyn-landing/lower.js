@@ -287,7 +287,7 @@ if(workflow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
  const phase=(p,a,b)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t)};
  const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
- let frame=0,last=0,poses=[],width=0,height=0,cw=0,ch=0,dirty=true,fp=0,initialized=false,entered=false;
+ let frame=0,last=0,poses=[],width=0,height=0,cw=0,ch=0,dirty=true,fp=0,initialized=false,entered=false,introStart=null,introDone=false;
  function measure(){
   width=grid.clientWidth;height=grid.clientHeight;cw=(width-36)/3;grid.style.setProperty('--wf-card',cw+'px');ch=Math.max(...cards.map(c=>c.offsetHeight));poses=[];dirty=false;
  }
@@ -297,10 +297,22 @@ if(workflow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const x=width*(d===0?.5:.5+dir*(abs===1?.335:.445));
   return [x,height*.51+(abs?Math.min(34,abs*18):0),d===0?0:dir*(abs===1?10:17),d===0?scale:abs===1?.76:.57,d===0?1:abs===1?.85:.55,d===0?1:0];
  }
+ function fanPose(i){
+  const d=i-1;
+  return [width*(.5+d*.285),height*.53+Math.abs(d)*22,d*12,.82,1,1];
+ }
+ function entrancePose(i,dest,elapsed){
+  // Centre first, then the outside cards, rising from below in a soft spring.
+  const delay=[115,0,215][i]||0,t=clamp((elapsed-delay)/780),v=t-1;
+  const spring=1+2.15*v*v*v+1.15*v*v;
+  const d=i-1,start=[width*(.5+d*.065),height+ch*.55,d*4+8,.70,1,1];
+  return blend(start,dest,spring);
+ }
  function target(i,p){
-  const d=i-1,fan=[width*(.5+d*.265),height*.54+Math.abs(d)*13,d*11,.85,1,1];
+  const fan=fanPose(i);
   const flat=[cw/2+i*(cw+18),height*.51,0,1,1,1];
-  if(p<.14)return blend(fan,focused(i,0),phase(p,.015,.14));
+  if(p<.12)return fan;
+  if(p<.24)return blend(fan,focused(i,0),phase(p,.12,.24));
   if(p<.29)return focused(i,0);
   if(p<.40)return blend(focused(i,0),focused(i,1),phase(p,.29,.40));
   if(p<.54)return focused(i,1);
@@ -312,7 +324,11 @@ if(workflow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   frame=0;
   const sticky=getComputedStyle(stage).position==='sticky',rect=runway.getBoundingClientRect();
   // The native scroll position is authoritative, even if observer callbacks arrive late.
-  if(rect.bottom< -innerHeight*.25||rect.top>innerHeight*1.25){last=0;initialized=false;return}
+  if(rect.bottom< -innerHeight*.25||rect.top>innerHeight*1.25){
+   last=0;initialized=false;
+   if(rect.top>innerHeight*1.25){introStart=null;introDone=false}
+   return;
+  }
   if(sticky){
    if(!workflow.classList.contains('zl-workflow-ready')){workflow.classList.add('zl-workflow-ready');dirty=true}
    if(dirty)measure();
@@ -329,17 +345,22 @@ if(workflow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    return;
   }
   if(!initialized){fp=raw;initialized=true}
-  fp+=(raw-fp)*(1-Math.pow(.87,dt/16.67));let moving=Math.abs(raw-fp)>.0008;
+  if(!introDone&&raw>=.24){introDone=true;introStart=null}
+  if(!introDone&&introStart===null&&grid.getBoundingClientRect().top<innerHeight*.98)introStart=now;
+  if(introStart!==null&&now-introStart>=995){introDone=true;introStart=null}
+  const introActive=introStart!==null;
+  fp+=(raw-fp)*(1-Math.pow(.87,dt/16.67));let moving=introActive||Math.abs(raw-fp)>.0008;
   cards.forEach((el,i)=>{
    const dest=target(i,fp);if(!poses[i])poses[i]=dest.slice();
+   if(introActive)poses[i]=entrancePose(i,dest,now-introStart);
    const k=1-Math.pow(1-(.075+i*.009),dt/16.67);
-   poses[i]=poses[i].map((v,j)=>{const diff=dest[j]-v,tol=j<3?.045:.002;if(Math.abs(diff)>tol)moving=true;return Math.abs(diff)<tol?dest[j]:v+diff*k});
+   if(!introActive)poses[i]=poses[i].map((v,j)=>{const diff=dest[j]-v,tol=j<3?.045:.002;if(Math.abs(diff)>tol)moving=true;return Math.abs(diff)<tol?dest[j]:v+diff*k});
    const [x,y,r,scale,opacity,caption]=poses[i];
-   el.style.transform='translate3d('+(x-cw/2)+'px,'+(y-el.offsetHeight/2)+'px,0) rotate('+r+'deg) scale('+scale+')';el.style.opacity=opacity;el.style.zIndex=Math.round(scale*100);
+   el.style.transform='translate3d('+(x-cw/2)+'px,'+(y-el.offsetHeight/2)+'px,0) rotate('+r+'deg) scale('+scale+')';el.style.opacity=opacity;el.style.zIndex=introActive?([2,3,1][i]):Math.round(scale*100);
    el.style.setProperty('--wf-caption',caption);el.style.setProperty('--wf-caption-y',((1-caption)*14)+'px');
   });
   bar.style.transform='scaleX('+raw+')';cue.style.opacity=1-phase(fp,.80,.99);
-  nodes.forEach((el,i)=>{const q=phase(fp,i===0?0:i===1?.29:.54,i===0?.14:i===1?.4:.65);el.classList.toggle('is-complete',q>.5);el.style.setProperty('--wf-node',.65+.35*q)});
+  nodes.forEach((el,i)=>{const q=phase(fp,i===0?0:i===1?.29:.54,i===0?.24:i===1?.4:.65);el.classList.toggle('is-complete',q>.5);el.style.setProperty('--wf-node',.65+.35*q)});
   if(moving)frame=requestAnimationFrame(safePaint);
  }
  // Fail open: a rendering exception must not leave content hidden.
