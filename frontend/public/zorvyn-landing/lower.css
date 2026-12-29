@@ -659,3 +659,43 @@
 .zl-slider-poster::before{font-size:clamp(9px,.88vw,13px)}
 .zl-fest-post-art::after,.zl-fest-motion-photo::before,.zl-post-creative::before{left:50%;transform:translateX(-50%)}
 .zl-language-dedicated::before,.zl-brand-main-photo::before,.zl-workflow-image .zl-photo::before{top:4%;left:4%}
+
+
+/* Independent photo trail section — no overrides to the pinned story, festival or carousel. */
+.zl .zl-photo-trail{padding:clamp(56px,8vw,116px) 0;background:#f7f3ee;scroll-margin-top:80px}
+.zl .zl-photo-trail .zl-trail-stage{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;min-height:clamp(480px,54vw,660px);border-radius:26px;background:#292521;color:#f8f1e9;box-sizing:border-box;padding:72px 30px 90px}
+.zl .zl-trail-stage .zl-trail-copy{position:relative;z-index:3;text-align:center;max-width:680px;pointer-events:none}
+.zl .zl-trail-stage .zl-trail-copy .zl-overline{color:#e6b79f;font-size:12px;letter-spacing:.14em;margin:0 0 22px;line-height:1.4;text-transform:uppercase}
+.zl .zl-trail-stage h2{font-size:clamp(48px,7.4vw,106px);color:#f8f1e9;font-weight:550;letter-spacing:-.065em;line-height:.96;margin:0 0 22px;text-shadow:0 2px 20px #201a1890}
+.zl .zl-trail-stage h2 em{color:#dfa68b;font-style:normal}
+.zl .zl-trail-stage .zl-trail-description{color:#e0d4c9;font-size:clamp(14px,1.5vw,17px);max-width:380px;margin:0 auto 25px;text-shadow:0 1px 12px #292521}
+.zl .zl-trail-stage .zl-button{pointer-events:auto;background:#f1d3bf;color:#30231d!important;gap:10px;box-shadow:none}
+.zl .zl-trail-stage .zl-button:hover{background:#fff0e3}
+.zl .zl-trail-stage .zl-button:focus-visible{outline:2px solid #f1d3bf;outline-offset:5px}
+.zl-trail-gallery,.zl-trail-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.zl-trail-gallery{z-index:0;opacity:.72;transition:opacity .35s ease}
+.zl-trail-gallery::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#292521 12%,#29252133 58%,transparent 82%)}
+.zl-trail-stage.is-tracing .zl-trail-gallery{opacity:.22}
+.zl-trail-layer{z-index:1}
+.zl-trail-static{position:absolute;display:block;width:clamp(116px,17%,210px);aspect-ratio: .83;object-fit:cover;border-radius:13px;border:1px solid #ffffff30;box-shadow:0 12px 36px #18120d55}
+.zl-trail-static-0{left:5%;top:12%;transform:rotate(-13deg)}
+.zl-trail-static-1{right:5%;top:10%;transform:rotate(11deg)}
+.zl-trail-static-2{right:12%;bottom:8%;width:clamp(105px,14%,175px);transform:rotate(-9deg)}
+.zl-trail-card{position:absolute;background-size:cover;background-position:center;border-radius:13px;border:1px solid #f9e4d83b;box-shadow:0 12px 30px #17120f55;pointer-events:none;will-change:transform,opacity}
+.zl .zl-trail-footer{position:absolute;bottom:22px;left:26px;right:26px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#c7b6a8;font-size:12px;pointer-events:none}
+.zl-trail-hint{display:none;align-items:center;gap:8px}
+.zl-trail-stage.can-trace .zl-trail-hint{display:inline-flex}
+.zl-trail-pointer{display:inline-block;width:11px;height:13px;background:#e8b79c;clip-path:polygon(0 0,100% 58%,59% 65%,45% 100%,30% 73%,0 88%)}
+@media(max-width:760px){
+  .zl .zl-photo-trail{padding:45px 0}
+  .zl .zl-photo-trail .zl-wrap{width:calc(100% - 32px)}
+  .zl .zl-photo-trail .zl-trail-stage{min-height:520px;border-radius:18px;padding:100px 20px 100px}
+  .zl .zl-trail-stage h2{font-size:clamp(44px,10vw,66px)}
+  .zl-trail-static{width:25%;border-radius:8px}
+  .zl-trail-static-0{left:2%;top:6%}
+  .zl-trail-static-1{right:3%;top:6%}
+  .zl-trail-static-2{right:8%;bottom:6%;width:22%}
+  .zl-trail-gallery::after{background:radial-gradient(ellipse at center,#292521 16%,#29252188 48%,transparent 80%)}
+  .zl .zl-trail-footer{left:16px;right:16px;bottom:14px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.zl-trail-gallery{transition:none}.zl-trail-layer,.zl-trail-hint{display:none!important}}

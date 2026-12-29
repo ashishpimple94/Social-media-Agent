@@ -634,3 +634,181 @@ if(festival && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced
 }
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zl-visible');observer.unobserve(e.target)}}),{threshold:.08});root.querySelectorAll('.zl-reveal').forEach(el=>observer.observe(el));root.classList.add('zl-enhanced')}
 })();
+
+
+/* Photo trail: isolated creative playground. Existing scroll sequences remain untouched. */
+(() => {
+  const root = document.querySelector(".zl");
+  const anchor = root?.querySelector("#faq");
+  if (!anchor || root.querySelector("#photo-trail")) return;
+
+  const assets = "/zorvyn-landing/assets/";
+  const artworks = [
+    { file:"gallery-green-perfume.webp", alt:"Green perfume product campaign" },
+    { file:"gallery-diwali.webp", alt:"Festive Diwali artwork" },
+    { file:"gallery-butterfly.webp", alt:"Surreal butterfly creative" },
+    { file:"gallery-billboard.webp", alt:"Architectural billboard artwork" },
+    { file:"gallery-sneakers.webp", alt:"Sneaker product catalog" },
+    { file:"gallery-skincare.webp", alt:"Skincare brand campaign" },
+    { file:"gallery-christmas.webp", alt:"Festive Christmas artwork" },
+    { file:"gallery-soda.webp", alt:"Berry soda advertisement" },
+    { file:"gallery-bag.webp", alt:"Fashion accessory campaign" }
+  ];
+  const section = document.createElement("section");
+  section.id = "photo-trail";
+  section.className = "zl-photo-trail";
+  section.setAttribute("aria-labelledby", "zl-photo-trail-title");
+  section.innerHTML = `
+    <div class="zl-wrap">
+      <div class="zl-trail-stage">
+        <div class="zl-trail-gallery" aria-hidden="true"></div>
+        <div class="zl-trail-layer" aria-hidden="true"></div>
+        <div class="zl-trail-copy">
+          <h2 id="zl-photo-trail-title">Let your ideas<br><em>leave a mark.</em></h2>
+          <p class="zl-trail-description">Explore brand campaigns, product photography and social-first artwork.</p>
+          <a class="zl-button" href="/signup">Start creating <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="zl-trail-footer">
+          <span class="zl-trail-hint"><span class="zl-trail-pointer" aria-hidden="true"></span>Move your cursor to reveal artwork</span>
+        </div>
+      </div>
+    </div>`;
+  anchor.before(section);
+  const stage = section.querySelector(".zl-trail-stage");
+  const gallery = stage.querySelector(".zl-trail-gallery");
+  const layer = stage.querySelector(".zl-trail-layer");
+  // Three existing images give the section a static composition on touch and reduced-motion devices.
+  [0, 3, 7].forEach((index, position) => {
+    const image = new Image();
+    image.src = assets + artworks[index].file;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.className = "zl-trail-static zl-trail-static-" + position;
+    gallery.append(image);
+  });
+
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const maxCards = 8;
+  const slots = [];
+  let ready = [];
+  let started = false;
+  let active = false;
+  let last = null;
+  let lastTime = 0;
+  let next = 0;
+  let sequence = 0;
+  let paintOrder = 0;
+
+  function clear() {
+    last = null;
+    lastTime = 0;
+    slots.forEach(slot => {
+      if (slot.animation) slot.animation.cancel();
+      slot.animation = null;
+      slot.el.style.visibility = "hidden";
+    });
+    stage.classList.remove("is-tracing");
+    paintOrder = 0;
+  }
+
+  function prepare() {
+    if (started || !motion.matches || !fine.matches || !("animate" in Element.prototype)) return;
+    started = true;
+    // Decode known local artwork ahead of first pointer animation. Never show broken cards.
+    artworks.forEach(art => {
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => { ready.push(art); };
+      image.src = assets + art.file;
+    });
+    for (let i = 0; i < maxCards; i++) {
+      const element = document.createElement("div");
+      element.className = "zl-trail-card";
+      element.style.visibility = "hidden";
+      layer.append(element);
+      slots.push({ el: element, animation: null });
+    }
+  }
+
+  function sync() {
+    active = motion.matches && fine.matches && "animate" in Element.prototype;
+    stage.classList.toggle("can-trace", active);
+    if (!active) clear();
+    else if (visible) prepare();
+  }
+
+  let visible = false;
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      if (visible && active) prepare();
+      if (!visible) clear();
+    }, { rootMargin: "220px 0px" });
+    observer.observe(section);
+  } else {
+    visible = true;
+  }
+  motion.addEventListener?.("change", sync);
+  fine.addEventListener?.("change", sync);
+  sync();
+
+  stage.addEventListener("pointermove", event => {
+    if (!active || event.pointerType !== "mouse") return;
+    if (!started) prepare();
+    if (ready.length < 2 || slots.length !== maxCards) return;
+    // Keep the CTA and all of the original page controls fully interactive.
+    if (event.target instanceof Element && event.target.closest("a, button")) {
+      last = null;
+      return;
+    }
+
+    const now = performance.now();
+    const distance = last ? Math.hypot(event.clientX - last.x, event.clientY - last.y) : Infinity;
+    if (distance < 72 || now - lastTime < 70) return;
+    const bounds = stage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const current = slots[next++ % maxCards];
+    const art = ready[sequence++ % ready.length];
+    const width = Math.min(220, Math.max(145, bounds.width * .18));
+    const height = width * 1.18;
+    const x = Math.max(width * .36, Math.min(bounds.width - width * .36, event.clientX - bounds.left));
+    const y = Math.max(height * .36, Math.min(bounds.height - height * .36, event.clientY - bounds.top));
+    const dx = last ? event.clientX - last.x : 0;
+    const dy = last ? event.clientY - last.y : 0;
+    const tilt = Math.max(-14, Math.min(14, dx * .12)) + (sequence % 2 ? 4 : -4);
+    last = { x: event.clientX, y: event.clientY };
+    lastTime = now;
+    if (current.animation) current.animation.cancel();
+    current.el.style.backgroundImage = 'url("' + assets + art.file + '")';
+    current.el.style.width = width + "px";
+    current.el.style.height = height + "px";
+    current.el.style.left = x + "px";
+    current.el.style.top = y + "px";
+    // Keep stacking numbers bounded, even after extended use.
+    paintOrder = paintOrder % 100000 + 1;
+    current.el.style.zIndex = String(paintOrder);
+    current.el.style.visibility = "visible";
+    stage.classList.add("is-tracing");
+
+    const driftX = Math.max(-44, Math.min(44, dx * .24));
+    const driftY = Math.max(-40, Math.min(40, dy * .24));
+    const animation = current.el.animate([
+      { opacity:0, transform:"translate(-50%,-50%) translate(" + (-driftX) + "px," + (-driftY) + "px) rotate(" + (tilt * .48) + "deg) scale(.44)", offset:0 },
+      { opacity:1, transform:"translate(-50%,-50%) rotate(" + tilt + "deg) scale(1)", offset:.18 },
+      { opacity:1, transform:"translate(-50%,-50%) rotate(" + tilt + "deg) scale(1)", offset:.48 },
+      { opacity:0, transform:"translate(-50%,-50%) translate(" + driftX + "px," + (driftY + 42) + "px) rotate(" + (tilt + 6) + "deg) scale(.82)", offset:1 }
+    ], { duration:1150, easing:"cubic-bezier(.2,.68,.26,1)", fill:"both" });
+    current.animation = animation;
+    animation.onfinish = () => {
+      if (current.animation !== animation) return;
+      current.el.style.visibility = "hidden";
+      current.animation = null;
+      animation.cancel();
+      if (!slots.some(slot => slot.animation)) stage.classList.remove("is-tracing");
+    };
+  }, { passive:true });
+  stage.addEventListener("pointerleave", () => { last = null; lastTime = 0; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
+})();
