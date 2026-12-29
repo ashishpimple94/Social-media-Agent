@@ -277,17 +277,17 @@ if(brand&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'Intersection
 }
 // Workflow storyboard: each step takes centre stage, then all three resolve into a clean grid.
 const workflow=root.querySelector('.zl-workflow');
-if(workflow&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+if(workflow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const runway=workflow.querySelector('.zl-workflow-runway'),stage=workflow.querySelector('.zl-workflow-pinned'),grid=workflow.querySelector('.zl-workflow-grid'),cards=[...grid.querySelectorAll('.zl-workflow-card')],bar=workflow.querySelector('.zl-workflow-track i'),nodes=[...workflow.querySelectorAll('.zl-workflow-track b')],cue=workflow.querySelector('.zl-workflow-cue');
  let idx=0;
  workflow.querySelectorAll('.zl-workflow-line').forEach(line=>{
-  const words=line.textContent.split(' ');line.replaceChildren();words.forEach((word,i)=>{if(i)line.append(' ');const wrap=document.createElement('span');wrap.className='zl-workflow-word';wrap.setAttribute('aria-hidden','true');for(const ch of word){const span=document.createElement('span');span.className='zl-workflow-char';span.textContent=ch;span.style.setProperty('--wf-delay',(.12+idx++*.038)+'s');wrap.append(span)}line.append(wrap)});
+  const words=line.textContent.split(' ');line.replaceChildren();words.forEach((word,i)=>{if(i)line.append(' ');const wrap=document.createElement('span');wrap.className='zl-workflow-word';wrap.setAttribute('aria-hidden','true');for(const ch of word){const span=document.createElement('span');span.className='zl-workflow-char';span.textContent=ch;span.style.setProperty('--wf-delay',(.02+idx++*.024)+'s');wrap.append(span)}line.append(wrap)});
  });
  workflow.classList.add('zl-workflow-enhanced');
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
  const phase=(p,a,b)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t)};
  const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
- let active=false,frame=0,last=0,poses=[],width=0,height=0,cw=0,ch=0,dirty=true,fp=0,initialized=false,entered=false;
+ let frame=0,last=0,poses=[],width=0,height=0,cw=0,ch=0,dirty=true,fp=0,initialized=false,entered=false;
  function measure(){
   width=grid.clientWidth;height=grid.clientHeight;cw=(width-36)/3;grid.style.setProperty('--wf-card',cw+'px');ch=Math.max(...cards.map(c=>c.offsetHeight));poses=[];dirty=false;
  }
@@ -309,14 +309,23 @@ if(workflow&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-mot
   return blend(focused(i,2),flat,phase(p,.78,.94));
  }
  function paint(now){
-  frame=0;if(!active)return;
+  frame=0;
   const sticky=getComputedStyle(stage).position==='sticky',rect=runway.getBoundingClientRect();
-  if(dirty)measure();
+  // The native scroll position is authoritative, even if observer callbacks arrive late.
+  if(rect.bottom< -innerHeight*.25||rect.top>innerHeight*1.25){last=0;initialized=false;return}
+  if(sticky){
+   if(!workflow.classList.contains('zl-workflow-ready')){workflow.classList.add('zl-workflow-ready');dirty=true}
+   if(dirty)measure();
+   if(!Number.isFinite(cw)||cw<=0||height<=0){workflow.classList.remove('zl-workflow-ready');cards.forEach(el=>{el.style.removeProperty('transform');el.style.removeProperty('opacity');el.style.removeProperty('z-index')});dirty=true;return}
+  }else{
+   workflow.classList.remove('zl-workflow-ready');
+   dirty=true;initialized=false;
+  }
   const raw=sticky?clamp((76-rect.top)/Math.max(1,runway.offsetHeight-stage.offsetHeight)):0;
   const dt=last?Math.min(55,Math.max(1,now-last)):16.67;last=now;
   if(!entered&&rect.top<innerHeight*.9){entered=true;workflow.classList.add('zl-workflow-playing')}
   if(!sticky){
-   cards.forEach((el,i)=>{const b=el.getBoundingClientRect(),q=phase((innerHeight-b.top)/(Math.min(innerHeight,450)),.04,.82);el.style.setProperty('--wf-mobile-opacity',mix(.12,1,q));el.style.setProperty('--wf-mobile-y',((1-q)*45)+'px');el.style.setProperty('--wf-mobile-angle',((1-q)*(i%2?5:-5))+'deg');el.style.setProperty('--wf-mobile-scale',mix(.92,1,q));el.style.removeProperty('transform');el.style.removeProperty('opacity');el.style.setProperty('--wf-caption',1)});
+   cards.forEach((el,i)=>{const b=el.getBoundingClientRect(),q=phase((innerHeight-b.top)/(Math.min(innerHeight,450)),.04,.82);el.style.setProperty('--wf-mobile-opacity',mix(.68,1,q));el.style.setProperty('--wf-mobile-y',((1-q)*32)+'px');el.style.setProperty('--wf-mobile-angle',((1-q)*(i%2?5:-5))+'deg');el.style.setProperty('--wf-mobile-scale',mix(.92,1,q));el.style.removeProperty('transform');el.style.removeProperty('opacity');el.style.setProperty('--wf-caption',1)});
    return;
   }
   if(!initialized){fp=raw;initialized=true}
@@ -331,11 +340,26 @@ if(workflow&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-mot
   });
   bar.style.transform='scaleX('+raw+')';cue.style.opacity=1-phase(fp,.80,.99);
   nodes.forEach((el,i)=>{const q=phase(fp,i===0?0:i===1?.29:.54,i===0?.14:i===1?.4:.65);el.classList.toggle('is-complete',q>.5);el.style.setProperty('--wf-node',.65+.35*q)});
-  if(moving)frame=requestAnimationFrame(paint);
+  if(moving)frame=requestAnimationFrame(safePaint);
  }
- const request=()=>{if(active&&!frame)frame=requestAnimationFrame(paint)};
- const observer=new IntersectionObserver(entries=>{active=entries[0].isIntersecting;if(active){dirty=true;last=0;initialized=false;request()}else{if(frame)cancelAnimationFrame(frame);frame=0;last=0}},{threshold:0});
- observer.observe(runway);window.addEventListener('scroll',request,{passive:true});window.addEventListener('resize',()=>{dirty=true;request()},{passive:true});
+ // Fail open: a rendering exception must not leave content hidden.
+ function safePaint(now){
+  try{paint(now)}catch(error){
+   workflow.classList.remove('zl-workflow-enhanced','zl-workflow-ready','zl-workflow-playing');
+   cards.forEach(el=>{el.style.removeProperty('transform');el.style.removeProperty('opacity');el.style.removeProperty('z-index');el.style.removeProperty('--wf-caption');el.style.removeProperty('--wf-caption-y')});
+   window.removeEventListener('scroll',request);
+   console.warn('Workflow animation unavailable; showing the standard layout.',error);
+  }
+ }
+ const request=()=>{if(!frame&&workflow.classList.contains('zl-workflow-enhanced'))frame=requestAnimationFrame(safePaint)};
+ window.addEventListener('scroll',request,{passive:true});
+ window.addEventListener('resize',()=>{dirty=true;request()},{passive:true});
+ window.addEventListener('pageshow',request);
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(request,{rootMargin:'25% 0px',threshold:0});
+  observer.observe(runway);
+ }
+ request();
 }
 // The closing scene keeps native FAQ semantics, a scroll-driven flight, and a staggered footer.
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){

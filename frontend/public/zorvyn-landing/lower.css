@@ -469,19 +469,19 @@
 .zl-workflow-caption h3{line-height:1.1;font-size:clamp(20px,2vw,27px);margin:17px 0 8px}
 .zl-workflow-caption p{font-size:15px;line-height:1.4}
 .zl-workflow-timeline{display:none}
-.zl-workflow-enhanced:not(.zl-workflow-playing) .zl-workflow-char{opacity:0}
 .zl-workflow-playing .zl-workflow-char{animation:zl-workflow-letter .65s cubic-bezier(.18,.75,.18,1) var(--wf-delay) both}
-@keyframes zl-workflow-letter{from{opacity:0;transform:translateY(.75em) rotate(13deg);clip-path:inset(0 0 100%);filter:blur(4px)}to{opacity:1;transform:none;clip-path:inset(-.25em);filter:none}}
+@keyframes zl-workflow-letter{from{opacity:.55;transform:translateY(.35em) rotate(7deg);filter:blur(1.5px)}to{opacity:1;transform:none;clip-path:inset(-.25em);filter:none}}
 @media(min-width:851px) and (min-height:660px){
  .zl-workflow-enhanced .zl-workflow-runway{height:265vh}
  .zl-workflow-enhanced .zl-workflow-pinned{position:sticky;top:76px;height:calc(100svh - 76px);padding:0;display:flex;align-items:center}
  .zl-workflow-enhanced .zl-workflow-layout{position:relative;width:min(1210px,calc(100% - 80px));margin:auto}
  .zl-workflow-enhanced .zl-workflow-head{margin-bottom:clamp(18px,3vh,34px);position:relative;z-index:5}
  .zl-workflow-enhanced .zl-workflow-head h2{font-size:clamp(38px,min(5.8vw,8vh),82px)!important}
- .zl-workflow-enhanced .zl-workflow-grid{display:block;position:relative;height:clamp(300px,58vh,560px);perspective:1300px}
- .zl-workflow-enhanced .zl-workflow-card{position:absolute;left:0;top:0;width:var(--wf-card,32%);opacity:0;will-change:transform,opacity}
+ .zl-workflow-enhanced .zl-workflow-grid{position:relative;height:clamp(300px,58vh,560px);perspective:1300px;align-items:center}
+ .zl-workflow-ready .zl-workflow-grid{display:block}
+ .zl-workflow-ready .zl-workflow-card{position:absolute;left:0;top:0;width:var(--wf-card,32%);will-change:transform,opacity}
  .zl-workflow-enhanced .zl-workflow-card .zl-workflow-image{box-shadow:0 12px 34px #3a281a15;transform:translateZ(0)}
- .zl-workflow-enhanced .zl-workflow-caption{opacity:var(--wf-caption,0);transform:translateY(var(--wf-caption-y,12px))}
+ .zl-workflow-ready .zl-workflow-caption{opacity:var(--wf-caption,1);transform:translateY(var(--wf-caption-y,0px))}
  .zl-workflow-enhanced .zl-workflow-timeline{display:flex;align-items:center;gap:22px;color:#8e6c59;font-size:12px;letter-spacing:.015em}
  .zl-workflow-track{height:2px;position:relative;flex:1;background:#ad8a7040;display:flex;justify-content:space-between}
  .zl-workflow-track i{position:absolute;inset:0;background:#ad6540;transform:scaleX(0);transform-origin:left center}
@@ -492,11 +492,13 @@
  .zl-workflow-head h2{font-size:clamp(42px,9vw,64px)!important}
  .zl-workflow-grid{gap:32px}
  .zl-workflow-card .zl-workflow-image{border-radius:19px}
- .zl-workflow-enhanced .zl-workflow-card{opacity:var(--wf-mobile-opacity,.12);transform:translateY(var(--wf-mobile-y,45px)) rotate(var(--wf-mobile-angle,-4deg)) scale(var(--wf-mobile-scale,.92))}
+}
+@media(max-width:850px),(max-height:659px){
+ .zl-workflow-enhanced .zl-workflow-image{opacity:var(--wf-mobile-opacity,1);transform:translateY(var(--wf-mobile-y,0px)) rotate(var(--wf-mobile-angle,0deg)) scale(var(--wf-mobile-scale,1))}
 }
 @media(prefers-reduced-motion:reduce){
  .zl-workflow-runway{height:auto!important}.zl-workflow-pinned{position:relative!important;top:auto!important;height:auto!important;padding:64px 0!important}.zl-workflow-grid{height:auto!important}
- .zl-workflow-char,.zl-workflow-card,.zl-workflow-caption{opacity:1!important;transform:none!important;animation:none!important}.zl-workflow-timeline{display:none!important}
+ .zl-workflow-char,.zl-workflow-card,.zl-workflow-caption,.zl-workflow-image{opacity:1!important;transform:none!important;animation:none!important}.zl-workflow-timeline{display:none!important}
 }
 
 /* A kinetic FAQ and a final, scroll-driven flight sequence. */
