@@ -14,6 +14,7 @@ import { LANDING_BRIEF_PROMPTS } from "../../lib/landingBriefs";
 import type { HiringBrief } from "../../lib/api";
 import { ImagePreviewCanvas } from "../../components/ImagePreviewCanvas";
 import { PostSchedulePanel } from "../../components/PostSchedulePanel";
+import type { ApprovalSelection } from "../../lib/approvalCaption";
 import { PromptLibraryView } from "../../components/PromptLibraryView";
 import { GalleryView } from "../../components/GalleryView";
 import { BrandKitView } from "../../components/BrandKitView";
@@ -192,6 +193,7 @@ function DashboardContent() {
 
   // Generation hook
   const { job, error, busy, generate, selectJob } = useGeneration(handleJobCompleted);
+  const [approvalSelection, setApprovalSelection] = useState<ApprovalSelection | undefined>();
 
   // Handlers for cross-component interactions
   const handleUsePromptInStudio = (catId: string, subId: string) => {
@@ -433,9 +435,11 @@ function DashboardContent() {
                   busy={busy}
                   onRegenerate={handleRegenerate}
                   onEditPrompt={handleEditPromptInStudio}
+                  onApprovalSelectionChange={setApprovalSelection}
                 />
                 <PostSchedulePanel
                   job={job}
+                  approvalSelection={approvalSelection}
                   onNavigateSchedule={() => setActiveTab("schedule")}
                 />
               </div>

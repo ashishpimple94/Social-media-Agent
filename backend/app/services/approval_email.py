@@ -28,13 +28,28 @@ class ReviewDraft:
     hashtags: str
 
 
-def review_url(base: str, ids: list[UUID], shared_image_index: int | None = None) -> str:
+def generated_caption(caption: str, cta: str | None, brand: str | None, tone: str) -> str:
+    if not caption.strip():
+        return ""
+    action = f"\n\n👉 {cta}" if cta else ""
+    if tone == "short":
+        return f"{caption.split('.')[0]}. ✨{action}"
+    if tone == "professional":
+        return f"At {brand or 'Zorvyn AI'}, we architect category-defining experiences.\n\n{caption}{action}"
+    if tone == "emotional":
+        return f"Built for those who pour their heart into their craft. ❤️\n\n{caption}{action}"
+    return caption + action
+
+
+def review_url(base: str, ids: list[UUID], shared_image_index: int | None = None, shared_caption_tone: str | None = None) -> str:
     parsed = urlsplit(base)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("A public HTTPS base URL is required for email approvals.")
     query = {"drafts": ",".join(map(str, dict.fromkeys(ids)))}
     if shared_image_index is not None:
         query["image"] = str(shared_image_index)
+        if shared_caption_tone is not None:
+            query["tone"] = shared_caption_tone
     return f"{base.rstrip('/')}/approvals?{urlencode(query)}"
 
 
@@ -64,8 +79,8 @@ def local_image(url: str, base: str, output_dir: str, remaining: int) -> tuple[b
     return None
 
 
-def build_message(*, recipient: str, sender: str, base: str, output_dir: str, drafts: list[ReviewDraft], shared_image_index: int | None = None) -> EmailMessage:
-    link = review_url(base, [d.job_id for d in drafts], shared_image_index)
+def build_message(*, recipient: str, sender: str, base: str, output_dir: str, drafts: list[ReviewDraft], shared_image_index: int | None = None, shared_caption_tone: str | None = None) -> EmailMessage:
+    link = review_url(base, [d.job_id for d in drafts], shared_image_index, shared_caption_tone)
     shared_note = "The same generated artwork and caption appear in each platform preview. Choose the publishing channels on the review page." if shared_image_index is not None else ""
     msg = EmailMessage()
     msg["Subject"] = "Zorvyn AI | Your campaign is ready for approval"
@@ -80,7 +95,7 @@ def build_message(*, recipient: str, sender: str, base: str, output_dir: str, dr
     remaining = MAX_INLINE_BYTES
     for draft in drafts:
         name, color = PLATFORMS[draft.platform]
-        individual = review_url(base, [draft.job_id], shared_image_index)
+        individual = review_url(base, [draft.job_id], shared_image_index, shared_caption_tone)
         plain.extend([name, draft.caption, draft.hashtags, f"Review visual and approve: {individual}", ""])
         cid = image_cids.get(draft.image_url)
         if cid is None:

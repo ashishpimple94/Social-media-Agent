@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { JobResponse } from "../lib/api";
+import { generatedCaption, type ApprovalSelection, type CaptionTone } from "../lib/approvalCaption";
 import { saveImageToFavorites, isImageSaved, removeImageFromFavorites } from "../lib/favoritesStorage";
 import {
   Download,
@@ -35,6 +36,7 @@ interface ImagePreviewCanvasProps {
   busy: boolean;
   onRegenerate?: () => void;
   onEditPrompt?: (prompt: string) => void;
+  onApprovalSelectionChange?: (selection: ApprovalSelection) => void;
 }
 
 export function ImagePreviewCanvas({
@@ -42,12 +44,13 @@ export function ImagePreviewCanvas({
   busy,
   onRegenerate,
   onEditPrompt,
+  onApprovalSelectionChange,
 }: ImagePreviewCanvasProps) {
   // Multi-variation index
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [activeViewTab, setActiveViewTab] = useState<"image" | "instagram" | "linkedin" | "facebook" | "twitter">("image");
   const [activePlatformTab, setActivePlatformTab] = useState<"instagram" | "linkedin" | "facebook" | "twitter">("facebook");
-  const [activeCaptionTone, setActiveCaptionTone] = useState<"engaging" | "short" | "professional" | "emotional">("engaging");
+  const [activeCaptionTone, setActiveCaptionTone] = useState<CaptionTone>("engaging");
   const [copiedState, setCopiedState] = useState<string | null>(null);
   const [inspectModalOpen, setInspectModalOpen] = useState<boolean>(false);
   const [isSavedFavorite, setIsSavedFavorite] = useState<boolean>(false);
@@ -91,6 +94,10 @@ export function ImagePreviewCanvas({
 
   const images = job?.image_urls || [];
   const currentImageUrl = images[selectedImageIndex] || images[0] || null;
+  const currentImageIndex = images[selectedImageIndex] ? selectedImageIndex : 0;
+  React.useEffect(() => {
+    if (job?.status === "done" && currentImageUrl) onApprovalSelectionChange?.({ jobId: job.id, imageIndex: currentImageIndex, tone: activeCaptionTone });
+  }, [job?.id, job?.status, currentImageUrl, currentImageIndex, activeCaptionTone, onApprovalSelectionChange]);
 
   // Sync favorite state
   React.useEffect(() => {
@@ -202,20 +209,7 @@ export function ImagePreviewCanvas({
           return "Savor every bite. Handcrafted gourmet flavors, locally sourced ingredients, and culinary perfection crafted for modern palates.\n\n👉 Reserve your table today via the link in bio.";
       }
     }
-    const base = job.caption || "Crafted with precision for modern creators.";
-    const cta = job.cta ? `\n\n👉 ${job.cta}` : "";
-
-    switch (activeCaptionTone) {
-      case "short":
-        return `${base.split(".")[0]}. ✨${cta}`;
-      case "professional":
-        return `At ${job.request.brand_name || "Zorvyn AI"}, we architect category-defining experiences.\n\n${base}${cta}`;
-      case "emotional":
-        return `Built for those who pour their heart into their craft. ❤️\n\n${base}${cta}`;
-      case "engaging":
-      default:
-        return `${base}${cta}`;
-    }
+    return generatedCaption(job, activeCaptionTone);
   };
 
   return (
@@ -499,7 +493,7 @@ export function ImagePreviewCanvas({
             const brandInitial = brandName.charAt(0).toUpperCase();
             const captionText = getToneCaption();
             const displayImage = currentImageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80";
-            const hashtagsDisplay = job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI";
+            const hashtagsDisplay = (job ? (job.hashtags || "") : "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI");
 
             return (
               <div className="platform-feed-wrapper">
@@ -860,14 +854,14 @@ export function ImagePreviewCanvas({
               <label className="input-label-sm">Curated High-Reach Hashtags:</label>
               <div className="hashtags-flex-row">
                 <span className="hashtags-text-inline">
-                  {job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI"}
+                  {(job ? (job.hashtags || "") : "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI")}
                 </span>
                 <button
                   type="button"
                   className="btn-copy-chip"
                   onClick={() =>
                     handleCopyText(
-                      job?.hashtags || "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI",
+                      (job ? (job.hashtags || "") : "#FoodieGram #GourmetFood #CommercialPhotography #TrendingNow #ZorvynAI"),
                       "hashtags"
                     )
                   }

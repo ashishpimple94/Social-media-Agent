@@ -5,7 +5,7 @@ from uuid import uuid4
 from unittest.mock import patch, MagicMock
 from types import SimpleNamespace
 
-from app.services.approval_email import ReviewDraft, build_message, local_image, review_url, send_message
+from app.services.approval_email import ReviewDraft, build_message, local_image, review_url, send_message, generated_caption
 
 BASE = "https://zorvyn.metrova.in"
 PNG = b"\x89PNG\r\n\x1a\n" + b"example"
@@ -47,6 +47,20 @@ class ApprovalEmailTests(unittest.TestCase):
             self.assertNotIn("%2C", review_url(BASE, [job_id, job_id, job_id], 1))
             for platform in ("LinkedIn", "Instagram", "Facebook"):
                 self.assertIn(platform, html)
+
+    def test_selected_caption_tone_and_review_link(self):
+        caption = "Happy New Year. Celebrate together."
+        self.assertEqual(generated_caption(caption, "Shop now", "Brand", "engaging"), caption + "\n\n👉 Shop now")
+        self.assertEqual(generated_caption(caption, None, "Brand", "short"), "Happy New Year. ✨")
+        self.assertIn("At Brand", generated_caption(caption, None, "Brand", "professional"))
+        self.assertIn("❤️", generated_caption(caption, None, "Brand", "emotional"))
+        self.assertEqual(generated_caption("", None, None, "engaging"), "")
+        self.assertIn("tone=short", review_url(BASE, [uuid4()], 0, "short"))
+        with tempfile.TemporaryDirectory() as directory:
+            drafts = [ReviewDraft(uuid4(), "linkedin", "", caption, "#NewYear")]
+            message = build_message(recipient="owner@example.com", sender="studio@example.com",
+                                    base=BASE, output_dir=directory, drafts=drafts, shared_image_index=0, shared_caption_tone="short")
+            self.assertIn("tone=short", message.get_body(preferencelist=("html",)).get_content())
 
     def test_no_external_fetch_or_traversal(self):
         with tempfile.TemporaryDirectory() as directory:

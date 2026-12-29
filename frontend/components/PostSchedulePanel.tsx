@@ -13,9 +13,11 @@ import { SocialConnectModal } from "./SocialConnectModal";
 import { DraftMemoryFeedback } from "./AgentMemory";
 import { EmailApprovalButton } from "./EmailApprovalButton";
 import { useAuth } from "../context/AuthContext";
+import { generatedCaption, type ApprovalSelection } from "../lib/approvalCaption";
 
 interface PostSchedulePanelProps {
   job: JobResponse | null;
+  approvalSelection?: ApprovalSelection;
   onNavigateSchedule?: () => void;
 }
 
@@ -32,14 +34,13 @@ function nextLocalTime() {
   return new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export function DraftReview({ job, onNavigateSchedule, initialImageIndex = 0, emailReview = false }: { job: JobResponse; onNavigateSchedule?: () => void; initialImageIndex?: number; emailReview?: boolean }) {
-  const { user } = useAuth();
+export function DraftReview({ job, onNavigateSchedule, initialImageIndex = 0, initialCaption, initialHashtags, emailReview = false }: { job: JobResponse; onNavigateSchedule?: () => void; initialImageIndex?: number; initialCaption?: string; initialHashtags?: string; emailReview?: boolean }) {
   const channel = job.channels?.[0] ?? "";
   const suggested = PLATFORMS.some(({ id }) => id === channel) ? [channel] : [];
   const [platforms, setPlatforms] = useState<string[]>(suggested);
   const [imageUrl, setImageUrl] = useState(job.image_urls[initialImageIndex] || job.image_urls[0]);
-  const [caption, setCaption] = useState(job.platform_captions?.[channel] || job.caption || "");
-  const [hashtags, setHashtags] = useState(job.platform_hashtags?.[channel] ?? job.hashtags ?? "");
+  const [caption, setCaption] = useState(initialCaption ?? (job.platform_captions?.[channel] || job.caption || ""));
+  const [hashtags, setHashtags] = useState(initialHashtags ?? job.platform_hashtags?.[channel] ?? job.hashtags ?? "");
   const [dateTime, setDateTime] = useState(nextLocalTime);
   const [timing, setTiming] = useState<"scheduled" | "now">("scheduled");
   const [accounts, setAccounts] = useState<ConnectedPlatformsResponse | null>(null);
@@ -106,9 +107,8 @@ export function DraftReview({ job, onNavigateSchedule, initialImageIndex = 0, em
 
   return (
     <section className="studio-card draft-review" aria-labelledby="draft-review-title">
-      <h2 id="draft-review-title" className="card-title">Review draft</h2>
+      <h2 id="draft-review-title" className="card-title">{emailReview ? "Approve email draft" : "Review draft"}</h2>
       {!!job.knowledge_sources?.length && <p className="card-desc">Draft sources · {job.knowledge_sources.join(" · ")}</p>}
-      {!emailReview && user && <EmailApprovalButton key={`${job.id}-${imageUrl}`} jobIds={[job.id]} recipient={user.email} sharedImageIndex={Math.max(0, job.image_urls.indexOf(imageUrl))} disabled={submitting} />}
       <form onSubmit={approve}>
         <fieldset disabled={submitting}>
           <legend>Image</legend>
@@ -171,7 +171,14 @@ export function DraftReview({ job, onNavigateSchedule, initialImageIndex = 0, em
   );
 }
 
-export function PostSchedulePanel({ job, onNavigateSchedule }: PostSchedulePanelProps) {
+export function PostSchedulePanel({ job, onNavigateSchedule, approvalSelection }: PostSchedulePanelProps) {
+  const { user } = useAuth();
   if (job?.status !== "done" || !job.image_urls.length) return null;
-  return <><DraftMemoryFeedback key={`memory-${job.id}`} job={job} /><DraftReview key={job.id} job={job} onNavigateSchedule={onNavigateSchedule} /></>;
+  const selection = approvalSelection?.jobId === job.id ? approvalSelection : { jobId: job.id, imageIndex: 0, tone: "engaging" as const };
+  const imageIndex = job.image_urls[selection.imageIndex] ? selection.imageIndex : 0;
+  return <>
+    <DraftMemoryFeedback key={`memory-${job.id}`} job={job} />
+    {user && <EmailApprovalButton key={`email-${job.id}-${imageIndex}-${selection.tone}`} jobIds={[job.id]} recipient={user.email} sharedImageIndex={imageIndex} sharedCaptionTone={selection.tone} disabled={!generatedCaption(job, selection.tone)} standalone />}
+    <DraftReview key={job.id} job={job} onNavigateSchedule={onNavigateSchedule} />
+  </>;
 }

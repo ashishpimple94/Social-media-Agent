@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { apiGetConnectedPlatforms, apiListSchedules, apiSchedulePost, getGeneration, type ConnectedPlatformsResponse, type JobResponse, type ScheduledPost } from "../../lib/api";
 import { SocialConnectModal } from "../../components/SocialConnectModal";
 import { DraftReview } from "../../components/PostSchedulePanel";
+import { generatedCaption, type CaptionTone } from "../../lib/approvalCaption";
 import styles from "./approval.module.css";
 
 const names: Record<string, string> = { linkedin: "LinkedIn", instagram: "Instagram", facebook: "Facebook" };
@@ -26,6 +27,8 @@ function Review() {
   const imageParam = params.get("image");
   const shared = imageParam !== null;
   const imageIndex = shared ? Number(imageParam) : 0;
+  const toneParam = params.get("tone");
+  const tone = toneParam && ["engaging", "short", "professional", "emotional"].includes(toneParam) ? toneParam as CaptionTone : null;
   const valid = ids.length >= 1 && ids.length <= 3 && ids.every(id => uuid.test(id)) && new Set(ids).size === ids.length
     && (!shared || (ids.length === 1 && /^\d{1,2}$/.test(imageParam!) && Number.isInteger(imageIndex) && imageIndex >= 0 && imageIndex <= 20));
   const [jobs, setJobs] = useState<JobResponse[]>([]);
@@ -107,8 +110,8 @@ function Review() {
       {loaded && shared && jobs.length === 1 && (() => {
         const job = jobs[0];
         const channel = job.channels?.[0] || "";
-        const caption = job.platform_captions?.[channel] || job.caption || "";
-        const hashtags = job.platform_hashtags?.[channel] ?? job.hashtags ?? "";
+        const caption = tone ? generatedCaption(job, tone) : (job.platform_captions?.[channel] || job.caption || "");
+        const hashtags = tone ? job.hashtags || "" : (job.platform_hashtags?.[channel] ?? job.hashtags ?? "");
         const existing = approved[job.id];
         return <>
           <div className={styles.grid}>
@@ -119,7 +122,7 @@ function Review() {
             </article>)}
           </div>
           <div style={{ marginTop: 24 }}>
-            {existing ? <p className={styles.confirmed}>Already approved · {existing.platforms.map(platform => names[platform] || platform).join(", ")} · {existing.status}. <a href="/dashboard?tab=schedule">Open scheduler</a></p> : <DraftReview key={job.id + "-" + imageIndex} job={job} initialImageIndex={imageIndex} emailReview onNavigateSchedule={() => router.push("/dashboard?tab=schedule")} />}
+            {existing ? <p className={styles.confirmed}>Already approved · {existing.platforms.map(platform => names[platform] || platform).join(", ")} · {existing.status}. <a href="/dashboard?tab=schedule">Open scheduler</a></p> : <DraftReview key={job.id + "-" + imageIndex + "-" + (tone || "saved")} job={job} initialImageIndex={imageIndex} initialCaption={caption} initialHashtags={hashtags} emailReview onNavigateSchedule={() => router.push("/dashboard?tab=schedule")} />}
           </div>
         </>;
       })()}

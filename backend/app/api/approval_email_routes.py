@@ -2,6 +2,7 @@
 import asyncio
 import logging
 from uuid import UUID
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -15,7 +16,7 @@ from app.core.redis import get_redis
 from app.db.models import User
 from app.db.repository import JobRepository
 from app.db.session import get_session
-from app.services.approval_email import PLATFORMS, ReviewDraft, build_message, send_message
+from app.services.approval_email import PLATFORMS, ReviewDraft, build_message, generated_caption, send_message
 
 router = APIRouter(prefix="/api/v1/approval-email", tags=["Campaign approval email"])
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 class ApprovalEmailRequest(BaseModel):
     job_ids: list[UUID] = Field(min_length=1, max_length=3)
     shared_image_index: int | None = Field(default=None, ge=0, le=20)
+    shared_caption_tone: Literal["engaging", "short", "professional", "emotional"] | None = None
 
 
 @router.post("")
@@ -40,6 +42,8 @@ async def email_campaign(
         raise HTTPException(422, "Choose distinct drafts.")
     if request.shared_image_index is not None and len(request.job_ids) != 1:
         raise HTTPException(422, "Shared-image review requires a single draft.")
+    if request.shared_caption_tone is not None and request.shared_image_index is None:
+        raise HTTPException(422, "Caption tone is only supported for shared-image review.")
     repo = JobRepository(session)
     drafts, platforms = [], set()
     for job_id in request.job_ids:
@@ -57,6 +61,9 @@ async def email_campaign(
             caption = (response.platform_captions or {}).get(channel) or response.caption or ""
             hashtags = (response.platform_hashtags or {}).get(channel)
             if hashtags is None:
+                hashtags = response.hashtags or ""
+            if request.shared_caption_tone is not None:
+                caption = generated_caption(response.caption or "", response.cta, response.request.brand_name, request.shared_caption_tone)
                 hashtags = response.hashtags or ""
             if not caption.strip():
                 raise HTTPException(409, "This draft needs a generated caption.")
@@ -94,7 +101,8 @@ async def email_campaign(
     def deliver():
         message = build_message(recipient=recipient, sender=settings.SMTP_FROM_EMAIL,
                                 base=settings.PUBLIC_BASE_URL, output_dir=settings.OUTPUT_DIR, drafts=drafts,
-                                shared_image_index=request.shared_image_index)
+                                shared_image_index=request.shared_image_index,
+                                shared_caption_tone=request.shared_caption_tone)
         send_message(settings, message)
 
     try:
