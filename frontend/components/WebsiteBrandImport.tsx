@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { scanBrandWebsiteApi } from "../lib/api";
+import { Globe, Search } from "./Icons";
+import styles from "./BrandKit.module.css";
 import type { BrandKitData } from "../lib/brandKitStorage";
 
 export function WebsiteBrandImport({ brand, onImport, disabled = false }: {
@@ -40,13 +42,12 @@ export function WebsiteBrandImport({ brand, onImport, disabled = false }: {
   }
 
   return <section className="studio-card" style={{ marginBottom: 18 }} aria-label="Import brand from website">
-    <h3 className="card-title">Add your website</h3>
-    <p className="card-desc">Import your brand name, product or service suggestions, tone, colours and logo from a public page.</p>
+    <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Globe size={20} aria-hidden="true" /></span><div><h3 className="card-title">Add your website</h3><p className="card-desc">Import your name, products, tone, colors and logo from a public website.</p></div></div>
     <label className="input-label-sm" htmlFor="brand-website-url">Website URL</label>
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
-      <input id="brand-website-url" className="form-input" style={{ flex: "1 1 180px" }} value={url} onChange={e => setUrl(e.target.value)} placeholder="yourbrand.com" maxLength={2048} disabled={scanning || disabled} />
-      <button type="button" className="action-btn primary" onClick={() => void scan()} disabled={!url.trim() || scanning || disabled}>{scanning ? "Reading website…" : "Scan website"}</button>
+    <div className={styles.websiteInput}>
+      <input id="brand-website-url" className="form-input" value={url} onChange={e => setUrl(e.target.value)} placeholder="yourbrand.com" maxLength={2048} disabled={scanning || disabled} />
+      <button type="button" className="action-btn primary" onClick={() => void scan()} disabled={!url.trim() || scanning || disabled}><Search size={16} aria-hidden="true" />{scanning ? "Reading website…" : "Scan website"}</button>
     </div>
-    {message && <p className="card-desc" role={error ? "alert" : "status"}>{message}</p>}
+    {message && <p className={error ? styles.error : styles.success} role={error ? "alert" : "status"}>{message}</p>}
   </section>;
 }

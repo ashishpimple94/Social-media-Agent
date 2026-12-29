@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiBrandMemory, apiSaveDraftFeedback, type BrandMemory, type JobResponse } from "../lib/api";
+import { Sparkles, RefreshCw, ThumbsUp, Layers } from "./Icons";
+import styles from "./BrandKit.module.css";
 import { VISUAL_STYLES } from "../lib/platformPresets";
 
 const styleIds = new Set(VISUAL_STYLES.map(style => style.id));
@@ -78,25 +80,22 @@ export function BrandMemoryPanel({ brandName }: { brandName: string }) {
     }
   }
   return (
-    <section className="studio-card" aria-label="Brand AI memory">
+    <section className={`studio-card ${styles.memoryCard}`} aria-label="Brand AI memory">
       <div className="card-header-row">
-        <div>
-          <h3 className="card-title">AI Memory & Learning</h3>
-          <p className="card-desc">{brandName} · Creative preferences learned from your explicit feedback.</p>
-        </div>
-        <button type="button" className="btn-outline-sm" onClick={() => setRevision(value => value + 1)}>Refresh</button>
+        <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Sparkles size={20} aria-hidden="true" /></span><div><h3 className="card-title">AI Memory & Learning</h3><p className="card-desc">{brandName} · Preferences learned from your feedback.</p></div></div>
+        <button type="button" className="btn-outline-sm" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
       </div>
       {error && <p role="alert" className="card-desc">{error}</p>}
       {!memory && !error && <p role="status" className="card-desc">Loading memory…</p>}
       {memory && <>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "12px 0" }}>
-          <div><strong>{memory.feedback_count}</strong><p className="card-desc">Recent ratings</p></div>
-          <div><strong>{memory.preferred_style || "No preference yet"}</strong><p className="card-desc">Learned visual style</p></div>
+        <div className={styles.memoryStats}>
+          <div><span><ThumbsUp size={16} aria-hidden="true" /> Recent ratings</span><strong>{memory.feedback_count}</strong></div>
+          <div><span><Layers size={16} aria-hidden="true" /> Learned visual style</span><strong>{memory.preferred_style || "No preference yet"}</strong></div>
         </div>
         {memory.scores.length === 0 ? <p className="card-desc">Choose a visual style and rate a generated draft in Image Studio to start learning.</p> :
-          <div style={{ display: "grid", gap: 8 }}>
+          <div className={styles.memoryList}>
             {memory.scores.map(score => (
-              <div key={score.style} style={{ display: "flex", gap: 12, justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div key={score.style} className={styles.memoryRow}>
                 <strong>{score.style}</strong><span className="card-desc">{score.likes} liked · {score.dislikes} rejected</span>
               </div>
             ))}

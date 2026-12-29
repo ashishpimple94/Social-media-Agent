@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBrandKnowledge, BrandKnowledge } from "../lib/api";
-import { BookOpen, ShieldCheck } from "./Icons";
+import { BookOpen, ShieldCheck, Upload, Check } from "./Icons";
 
 const MAX_LENGTH = 20_000;
 const SOURCES = [
@@ -74,7 +74,7 @@ export function BrandKnowledgeEditor() {
               onChange={(event) => setSources({ ...sources, [key]: event.target.value })}
             />
             <label className="brand-knowledge-import">
-              Import {label.toLowerCase()} (.txt or .md)
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Upload size={15} aria-hidden="true" /> Import {label.toLowerCase()} (.txt or .md)</span>
               <input
                 type="file"
                 accept=".txt,.md"
@@ -101,7 +101,7 @@ export function BrandKnowledgeEditor() {
       <footer className="brand-knowledge-footer">
         <p role="status">{message || (!loaded ? "Loading brand knowledge…" : "")}</p>
         <button type="submit" className="action-btn primary" disabled={!loaded || saving}>
-          {saving ? "Saving…" : "Save brand knowledge"}
+          <Check size={16} aria-hidden="true" /> {saving ? "Saving…" : "Save brand knowledge"}
         </button>
       </footer>
     </form>

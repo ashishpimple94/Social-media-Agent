@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { DEFAULT_LOGO_CONFIG, LogoConfig, BrandLogoWatermark, MetrovaMarkSVG, sanitizeLogoConfig } from "./BrandLogo";
+import { DEFAULT_LOGO_CONFIG, LogoConfig, BrandLogoWatermark, sanitizeLogoConfig } from "./BrandLogo";
 import { uploadLogoApi } from "../lib/api";
+import { Image, Upload, Tag, Check, X, Layers, LayoutTemplate, Command } from "./Icons";
+import styles from "./BrandKit.module.css";
 
 interface LogoUploadSectionProps {
   onConfigChange?: (config: LogoConfig) => void;
@@ -89,11 +91,11 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
             onlyLogo: true,
           };
           updateConfig(finalConfig);
-          setUploadSuccess(`✓ "${file.name}" uploaded (Only Logo mode active)!`);
+          setUploadSuccess(`"${file.name}" uploaded. Logo only mode is active.`);
         }
       } catch {
         // Fallback to local Data URL (still works seamlessly)
-        setUploadSuccess(`✓ "${file.name}" applied locally (Only Logo mode)!`);
+        setUploadSuccess(`"${file.name}" applied locally. Logo only mode is active.`);
       } finally {
         setUploading(false);
         setTimeout(() => setUploadSuccess(null), 3500);
@@ -121,394 +123,115 @@ export function LogoUploadSection({ onConfigChange, compact = false }: LogoUploa
     };
     updateConfig(updated);
     if (fileInputRef.current) fileInputRef.current.value = "";
-    setUploadSuccess("Reset to standard Metrova SVG brandmark (Only Logo mode).");
+    setUploadSuccess("Reset to the Zorvyn brandmark.");
     setTimeout(() => setUploadSuccess(null), 2500);
   };
 
+
+  const types = [
+    { id: "custom", label: "Uploaded logo", icon: Image },
+    { id: "metrova", label: "Zorvyn badge", icon: Tag },
+    { id: "monogram", label: "Monogram", icon: Command },
+    { id: "badge", label: "Text badge", icon: LayoutTemplate },
+  ] as const;
+  const positions = [
+    { id: "top-left", label: "Top left", x: 4, y: 4 },
+    { id: "top-right", label: "Top right", x: 15, y: 4 },
+    { id: "bottom-left", label: "Bottom left", x: 4, y: 15 },
+    { id: "bottom-right", label: "Bottom right", x: 15, y: 15 },
+  ] as const;
+  const themes = [
+    { id: "terracotta", label: "Terracotta", color: "#dc5309" },
+    { id: "obsidian", label: "Obsidian", color: "#1d140e" },
+    { id: "white", label: "White", color: "#ffffff" },
+    { id: "minimal", label: "No box", color: "transparent" },
+  ] as const;
+  const activeType = types.find(type => type.id === logoConfig.type)?.label || "Zorvyn badge";
+  const hasLogo = logoConfig.type === "custom" && Boolean(logoConfig.customUrl);
   return (
-    <div
-      className="logo-upload-card"
-      style={{
-        background: "#ffffff",
-        border: "1.5px solid #fed7aa",
-        borderRadius: 12,
-        padding: compact ? "12px 14px" : "18px 20px",
-        boxShadow: "0 2px 10px rgba(220, 83, 9, 0.05)",
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: "1.1rem" }}>🏷️</span>
-          <div>
-            <h4 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#140c07", margin: 0 }}>
-              Brand Logo & Watermark Upload
-            </h4>
-            <span style={{ fontSize: "0.74rem", color: "#6f5f54" }}>
-              Upload your official company logo file (SVG vector or transparent PNG)
-            </span>
-          </div>
-        </div>
-        <span
-          style={{
-            fontSize: "0.7rem",
-            background: logoConfig.type === "custom" && logoConfig.customUrl ? "rgba(21, 122, 75, 0.12)" : "rgba(220, 83, 9, 0.12)",
-            color: logoConfig.type === "custom" && logoConfig.customUrl ? "#157a4b" : "#dc5309",
-            padding: "2px 8px",
-            borderRadius: 999,
-            fontWeight: 700,
-          }}
-        >
-          {logoConfig.type === "custom" && logoConfig.customUrl ? "● Custom Logo Active" : "● Zorvyn Z-Badge Active"}
-        </span>
+    <div className={`logo-upload-card ${styles.logoCard} ${compact ? styles.compact : ""}`}>
+      <div className={styles.logoHeader}>
+        <div className={styles.logoHeading}><Image size={19} aria-hidden="true" /><strong>Logo asset</strong></div>
+        <span className={styles.activeLabel}><span />{activeType}</span>
       </div>
-
-      {/* Notifications */}
-      {uploadError && (
-        <div style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca", padding: "8px 12px", borderRadius: 8, fontSize: "0.78rem", marginBottom: 10 }}>
-          ⚠️ {uploadError}
-        </div>
-      )}
-      {uploadSuccess && (
-        <div style={{ background: "#f0fdf4", color: "#157a4b", border: "1px solid #bbf7d0", padding: "8px 12px", borderRadius: 8, fontSize: "0.78rem", marginBottom: 10, fontWeight: 600 }}>
-          {uploadSuccess}
-        </div>
-      )}
-
-      {/* Drag & Drop Zone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
+      {uploadError && <p className={styles.error} role="alert">{uploadError}</p>}
+      {uploadSuccess && <p className={styles.success} role="status"><Check size={15} aria-hidden="true" /> {uploadSuccess}</p>}
+      <div className={styles.dropWrapper}
+        data-dragging={isDragging}
+        onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
-        style={{
-          border: isDragging ? "2px dashed #dc5309" : "2px dashed #fed7aa",
-          background: isDragging ? "#fff7f0" : "#faf4ed",
-          borderRadius: 10,
-          padding: compact ? "16px 14px" : "22px 18px",
-          textAlign: "center",
-          cursor: "pointer",
-          transition: "all 0.2s ease",
-          marginBottom: 14,
-        }}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png, image/svg+xml, image/jpeg, image/webp"
-          style={{ display: "none" }}
-          onChange={(e) => {
-            if (e.target.files && e.target.files[0]) {
-              handleFile(e.target.files[0]);
-            }
-          }}
-        />
+        onDrop={e => { if (!uploading) handleDrop(e); else e.preventDefault(); }}>
+        <input ref={fileInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" hidden
+          onChange={e => { const file = e.target.files?.[0]; if (file) void handleFile(file); }} />
+        <button className={styles.dropButton} type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+          {hasLogo ? <span className={styles.logoThumb}><img src={logoConfig.customUrl} alt="Current brand logo" /></span> : <span className={styles.dropIcon}><Upload size={23} aria-hidden="true" /></span>}
+          <strong>{uploading ? "Uploading logo…" : hasLogo ? "Replace logo" : "Click to upload or drag and drop"}</strong>
+          <small>PNG, SVG, JPG or WebP · Maximum 10 MB</small>
+        </button>
+      </div>
 
-        {logoConfig.type === "custom" && logoConfig.customUrl ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-            <div
-              style={{
-                width: 72,
-                height: 48,
-                background: "repeating-conic-gradient(#f0f0f0 0% 25%, #ffffff 0% 50%) 50% / 12px 12px",
-                border: "1px solid #e5e7eb",
-                borderRadius: 8,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 4,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logoConfig.customUrl}
-                alt="Active Brand Logo"
-                style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-              />
-            </div>
-            <div>
-              <strong style={{ fontSize: "0.82rem", color: "#140c07", display: "block" }}>
-                ✓ Custom Brand Logo Loaded
-              </strong>
-              <span style={{ fontSize: "0.72rem", color: "#6f5f54" }}>
-                Click or drag another file to replace • PNG, SVG, JPG, WebP (Max 10MB)
-              </span>
-            </div>
+      <fieldset className={styles.controlGroup}>
+        <legend>Watermark format</legend>
+        <div className={styles.optionGrid}>
+          <button type="button" aria-pressed={logoConfig.onlyLogo !== false} className={styles.option}
+            onClick={() => updateConfig({ ...logoConfig, onlyLogo: true, text: "", style: "minimal" })}><Image size={16} aria-hidden="true" /> Logo only</button>
+          <button type="button" aria-pressed={logoConfig.onlyLogo === false} className={styles.option}
+            onClick={() => updateConfig({ ...logoConfig, onlyLogo: false, text: logoConfig.text || "ZORVYN", style: logoConfig.style === "minimal" ? "terracotta" : logoConfig.style })}><Tag size={16} aria-hidden="true" /> Logo + name</button>
+        </div>
+        <p className={styles.hint}>{logoConfig.onlyLogo !== false ? "Only the graphic is displayed, without text or a box." : "Displays the graphic alongside your brand name."}</p>
+      </fieldset>
+
+      <fieldset className={styles.controlGroup}>
+        <legend>Watermark type</legend>
+        <div className={styles.optionGrid}>
+          {types.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={styles.option}
+            aria-pressed={logoConfig.type === id} disabled={id === "custom" && !logoConfig.customUrl}
+            onClick={() => updateConfig({ ...logoConfig, type: id, ...(id === "metrova" ? { text: logoConfig.text || "ZORVYN" } : {}) })}><Icon size={16} aria-hidden="true" />{label}</button>)}
+        </div>
+      </fieldset>
+
+      <label className={styles.controlLabel}>Brand / company text
+        <input className="form-input" placeholder="Your brand name" value={logoConfig.text}
+          onChange={e => updateConfig({ ...logoConfig, text: e.target.value })} />
+        <span className={styles.hint}>Leave blank for a graphic-only logo.</span>
+      </label>
+
+      <div className={styles.controlPair}>
+        <fieldset className={styles.controlGroup}>
+          <legend>Placement</legend>
+          <div className={styles.optionGrid}>
+            {positions.map(pos => <button key={pos.id} type="button" className={styles.positionOption}
+              aria-pressed={logoConfig.position === pos.id} onClick={() => updateConfig({ ...logoConfig, position: pos.id })}>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3"/><rect x={pos.x} y={pos.y} width="5" height="5" rx="1" fill="currentColor" stroke="none"/></svg>{pos.label}
+            </button>)}
           </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <div style={{ fontSize: "1.8rem" }}>📁</div>
-            <strong style={{ fontSize: "0.85rem", color: "#140c07" }}>
-              {uploading ? "⏳ Uploading logo..." : "Drag & drop your logo here, or click to browse"}
-            </strong>
-            <span style={{ fontSize: "0.74rem", color: "#8c7a6e" }}>
-              Recommended: Transparent PNG or Vector SVG for pristine 300+ DPI placement
-            </span>
+        </fieldset>
+        <fieldset className={styles.controlGroup}>
+          <legend>Badge theme</legend>
+          <div className={styles.optionGrid}>
+            {themes.map(theme => <button key={theme.id} type="button" className={styles.positionOption}
+              aria-pressed={logoConfig.style === theme.id} onClick={() => updateConfig({ ...logoConfig, style: theme.id })}>
+              <span className={styles.themeSwatch} style={{ background: theme.color }} aria-hidden="true" />{theme.label}
+            </button>)}
           </div>
-        )}
+        </fieldset>
       </div>
 
-      {/* Watermark Display Mode: Only Logo vs Logo + Text */}
-      <div style={{ marginBottom: 12, background: "#faf4ed", padding: "10px 12px", borderRadius: 8, border: "1.5px solid #fbd2be" }}>
-        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#1d140e", marginBottom: 6 }}>
-          Watermark Format:
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.onlyLogo !== false ? "active" : ""}`}
-            style={{
-              padding: "7px 10px",
-              fontSize: "0.78rem",
-              background: logoConfig.onlyLogo !== false ? "linear-gradient(135deg, #ff7a2e 0%, #dc5309 100%)" : "#ffffff",
-              color: logoConfig.onlyLogo !== false ? "#ffffff" : "#2b1d14",
-              borderColor: logoConfig.onlyLogo !== false ? "#dc5309" : "#e5e7eb",
-              fontWeight: 800,
-              boxShadow: logoConfig.onlyLogo !== false ? "0 2px 6px rgba(220, 83, 9, 0.3)" : "none",
-            }}
-            onClick={() => updateConfig({ ...logoConfig, onlyLogo: true, text: "", style: "minimal" })}
-          >
-            ✨ ONLY LOGO (Pure Graphic)
-          </button>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.onlyLogo === false ? "active" : ""}`}
-            style={{
-              padding: "7px 10px",
-              fontSize: "0.78rem",
-              background: logoConfig.onlyLogo === false ? "#dc5309" : "#ffffff",
-              color: logoConfig.onlyLogo === false ? "#ffffff" : "#2b1d14",
-              borderColor: logoConfig.onlyLogo === false ? "#dc5309" : "#e5e7eb",
-              fontWeight: 700,
-            }}
-            onClick={() => updateConfig({ ...logoConfig, onlyLogo: false, text: logoConfig.text || "ZORVYN", style: logoConfig.style === "minimal" ? "terracotta" : logoConfig.style })}
-          >
-            🏷️ Logo + Brand Name Text
-          </button>
-        </div>
-        <div style={{ fontSize: "0.72rem", color: "#157a4b", marginTop: 6, fontWeight: 600 }}>
-          {logoConfig.onlyLogo !== false ? "✓ Clean mode: Only the logo graphic will be placed (no brand name text, no box)" : "● Badge mode: Displays logo graphic alongside your brand name text"}
-        </div>
-      </div>
-
-      {/* Preset / Custom Mark Switcher */}
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "#8c7a6e", marginBottom: 6 }}>
-          Watermark Type:
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))", gap: 6 }}>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.type === "custom" ? "active" : ""}`}
-            style={{
-              padding: "5px 8px",
-              fontSize: "0.75rem",
-              background: logoConfig.type === "custom" ? "#dc5309" : "#ffffff",
-              color: logoConfig.type === "custom" ? "#ffffff" : "#2b1d14",
-              fontWeight: 700,
-            }}
-            disabled={!logoConfig.customUrl}
-            onClick={() => updateConfig({ ...logoConfig, type: "custom" })}
-          >
-            🖼️ Uploaded File
-          </button>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.type === "metrova" ? "active" : ""}`}
-            style={{
-              padding: "5px 8px",
-              fontSize: "0.75rem",
-              background: logoConfig.type === "metrova" ? "#dc5309" : "#ffffff",
-              color: logoConfig.type === "metrova" ? "#ffffff" : "#2b1d14",
-              fontWeight: 700,
-            }}
-            onClick={() => updateConfig({ ...logoConfig, type: "metrova", text: logoConfig.text || "ZORVYN" })}
-          >
-            Zorvyn Z-Badge
-          </button>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.type === "monogram" ? "active" : ""}`}
-            style={{
-              padding: "5px 8px",
-              fontSize: "0.75rem",
-              background: logoConfig.type === "monogram" ? "#dc5309" : "#ffffff",
-              color: logoConfig.type === "monogram" ? "#ffffff" : "#2b1d14",
-              fontWeight: 700,
-            }}
-            onClick={() => updateConfig({ ...logoConfig, type: "monogram" })}
-          >
-            🔤 Monogram
-          </button>
-          <button
-            type="button"
-            className={`topic-pill-btn ${logoConfig.type === "badge" ? "active" : ""}`}
-            style={{
-              padding: "5px 8px",
-              fontSize: "0.75rem",
-              background: logoConfig.type === "badge" ? "#dc5309" : "#ffffff",
-              color: logoConfig.type === "badge" ? "#ffffff" : "#2b1d14",
-              fontWeight: 700,
-            }}
-            onClick={() => updateConfig({ ...logoConfig, type: "badge" })}
-          >
-            🏷️ Text Badge
-          </button>
-        </div>
-      </div>
-
-      {/* Brand Text Input */}
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", fontWeight: 700, color: "#8c7a6e", marginBottom: 4 }}>
-          <span>Brand / Company Text:</span>
-          <span style={{ fontWeight: 400, color: "#6f5f54" }}>Leave blank for logo icon only</span>
-        </div>
-        <input
-          type="text"
-          className="form-input"
-          style={{ padding: "6px 10px", fontSize: "0.82rem", background: "#ffffff" }}
-          placeholder="e.g. METROVA, ACME CORP"
-          value={logoConfig.text}
-          onChange={(e) => updateConfig({ ...logoConfig, text: e.target.value })}
-        />
-      </div>
-
-      {/* Corner Position & Style Row */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-        <div>
-          <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "#8c7a6e", marginBottom: 4 }}>
-            Placement:
+      <div className={styles.controlPair}>
+        <fieldset className={styles.controlGroup}>
+          <legend>Scale</legend>
+          <div className={styles.scaleGrid}>
+            {(["sm","md","lg"] as const).map(size => <button type="button" key={size} className={styles.option} aria-pressed={logoConfig.size === size}
+              onClick={() => updateConfig({ ...logoConfig, size })}>{size.toUpperCase()}</button>)}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-            {[
-              { id: "top-right", label: "Top-R" },
-              { id: "top-left", label: "Top-L" },
-              { id: "bottom-right", label: "Btm-R" },
-              { id: "bottom-left", label: "Btm-L" },
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`topic-pill-btn ${logoConfig.position === p.id ? "active" : ""}`}
-                style={{
-                  padding: "4px",
-                  fontSize: "0.72rem",
-                  background: logoConfig.position === p.id ? "#dc5309" : "#ffffff",
-                  color: logoConfig.position === p.id ? "#ffffff" : "#4b5563",
-                  fontWeight: logoConfig.position === p.id ? 700 : 500,
-                }}
-                onClick={() => updateConfig({ ...logoConfig, position: p.id as any })}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "#8c7a6e", marginBottom: 4 }}>
-            Badge Theme:
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-            {[
-              { id: "terracotta", label: "Terracotta" },
-              { id: "obsidian", label: "Obsidian" },
-              { id: "white", label: "White" },
-              { id: "minimal", label: "Minimal (No box)" },
-            ].map((th) => (
-              <button
-                key={th.id}
-                type="button"
-                className={`topic-pill-btn ${logoConfig.style === th.id ? "active" : ""}`}
-                style={{
-                  padding: "4px",
-                  fontSize: "0.72rem",
-                  background: logoConfig.style === th.id ? "#dc5309" : "#ffffff",
-                  color: logoConfig.style === th.id ? "#ffffff" : "#4b5563",
-                  fontWeight: logoConfig.style === th.id ? 700 : 500,
-                }}
-                onClick={() => updateConfig({ ...logoConfig, style: th.id as any })}
-              >
-                {th.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        </fieldset>
+        <label className={styles.controlLabel}>Opacity <span className={styles.opacityValue}>{logoConfig.opacity}%</span>
+          <input type="range" min="50" max="100" step="5" value={logoConfig.opacity} onChange={e => updateConfig({ ...logoConfig, opacity: Number(e.target.value) })} />
+        </label>
       </div>
-
-      {/* Scale & Opacity */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.74rem" }}>
-          <span style={{ fontWeight: 700, color: "#8c7a6e" }}>Scale:</span>
-          {(["sm", "md", "lg"] as const).map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              className="topic-pill-btn"
-              style={{
-                padding: "2px 8px",
-                fontSize: "0.72rem",
-                background: logoConfig.size === sz ? "#dc5309" : "#ffffff",
-                color: logoConfig.size === sz ? "#ffffff" : "#4b5563",
-                fontWeight: logoConfig.size === sz ? 700 : 500,
-              }}
-              onClick={() => updateConfig({ ...logoConfig, size: sz })}
-            >
-              {sz.toUpperCase()}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.74rem" }}>
-          <span style={{ fontWeight: 700, color: "#8c7a6e" }}>Opacity: {logoConfig.opacity}%</span>
-          <input
-            type="range"
-            min="50"
-            max="100"
-            step="5"
-            value={logoConfig.opacity}
-            onChange={(e) => updateConfig({ ...logoConfig, opacity: Number(e.target.value) })}
-            style={{ width: 80, accentColor: "#dc5309", cursor: "pointer" }}
-          />
-        </div>
-      </div>
-
-      {/* Live Preview Mini Simulator */}
-      <div
-        style={{
-          position: "relative",
-          height: 70,
-          background: "linear-gradient(135deg, #1d140e 0%, #3a2215 100%)",
-          borderRadius: 8,
-          overflow: "hidden",
-          border: "1px solid #fed7aa",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <span style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-          Watermark Preview on Canvas
-        </span>
-        <BrandLogoWatermark config={logoConfig} />
-      </div>
-
-      {/* Footer Reset & Apply */}
-      {logoConfig.type === "custom" && logoConfig.customUrl && (
-        <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
-          <button
-            type="button"
-            className="btn-ghost"
-            style={{ fontSize: "0.72rem", padding: "3px 10px", color: "#991b1b" }}
-            onClick={handleRemoveCustomLogo}
-          >
-            ✕ Remove Custom Logo & Reset to Metrova
-          </button>
-        </div>
-      )}
+      <div className={styles.previewLabel}><Layers size={15} aria-hidden="true" /> Watermark preview</div>
+      <div className={styles.watermarkCanvas}><BrandLogoWatermark config={logoConfig} /></div>
+      {hasLogo && <button type="button" className={styles.removeButton} onClick={handleRemoveCustomLogo}><X size={15} aria-hidden="true" /> Remove logo and reset</button>}
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { LogoUploadSection } from "./LogoUploadSection";
 import { WebsiteBrandImport } from "./WebsiteBrandImport";
 import { BrandKnowledgeEditor } from "./BrandKnowledgeEditor";
 import { BrandMemoryPanel } from "./AgentMemory";
+import { Tag, Layers, Image, Eye, Check, ArrowRight, Building2 } from "./Icons";
+import styles from "./BrandKit.module.css";
 
 interface BrandKitViewProps {
   onApplyToStudio: () => void;
@@ -17,6 +19,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
   const [brandKit, setBrandKit] = useState(() => brandKitFromProfile(user?.brand_profile));
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   const handleChange = (field: keyof BrandKitData, value: string) => {
     setBrandKit((prev) => ({ ...prev, [field]: value }));
@@ -24,16 +27,19 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
   const save = async () => {
     if (!brandKit.brandName.trim()) {
+      setSaveError(true);
       setMessage("Enter your brand name.");
       return false;
     }
     setSaving(true);
+    setSaveError(false);
     setMessage("");
     try {
       await saveBrandProfile({ ...brandKit, products: (brandKit.products || []).map(p => p.trim().slice(0, 120)).filter(Boolean) });
       setMessage("Brand Kit saved to your account.");
       return true;
     } catch (error) {
+      setSaveError(true);
       setMessage(error instanceof Error ? error.message : "Could not save the Brand Kit.");
       return false;
     } finally {
@@ -51,44 +57,40 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
   };
 
   return (
-    <div className="view-container">
+    <div className={`view-container ${styles.page}`}>
       {/* Header */}
-      <div className="view-header-banner">
+      <header className={styles.header}>
         <div className="banner-left">
-          <div className="banner-badge-row">
-            <span className="badge-pill">🏷️ BRAND IDENTITY</span>
-            <span className="badge-pill-outline">Enterprise Consistency</span>
-          </div>
+          <span className={styles.eyebrow}><Tag size={15} aria-hidden="true" /> Brand identity</span>
           <h1 className="view-page-title">Brand Kit & Identity Studio</h1>
           <p className="view-page-desc">
-            Define your brand voice, colors, typography, and logos. Applied automatically to every AI-synthesized asset.
+            Manage your brand identity, creative preferences and knowledge in one place.
           </p>
         </div>
 
         <div className="banner-actions-right">
           <button type="button" className="action-btn primary" disabled={saving} onClick={handleApplyAndNavigate}>
-            <span>✨ Apply to Studio →</span>
+            <span>Apply to Studio</span><ArrowRight size={17} aria-hidden="true" />
           </button>
         </div>
-      </div>
+      </header>
 
-      {message && <p role="status" className="card-desc">{message}</p>}
+      {message && <p role={saveError ? "alert" : "status"} className={saveError ? styles.error : styles.feedback}>{message}</p>}
 
       <WebsiteBrandImport brand={brandKit} onImport={setBrandKit} disabled={saving} />
-      <form onSubmit={handleSave} className="brand-kit-form-grid">
+      <form onSubmit={handleSave} className={styles.layout}>
         {/* Left Column: Brand Attributes */}
-        <div className="brand-kit-left-col">
+        <div className={styles.column}>
           <div className="studio-card">
-            <h3 className="card-title">Core Brand Identity</h3>
-            <p className="card-desc">Your brand's public presence and tone across all generated assets.</p>
+            <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Building2 size={20} aria-hidden="true" /></span><div><h3 className="card-title">Core Brand Identity</h3><p className="card-desc">Set your business details, audience and preferred voice.</p></div></div>
 
             <div className="form-group-stack">
               <div>
-                <label className="input-label-sm">Brand Name:</label>
+                <label className="input-label-sm" htmlFor="bk-brandName">Brand Name</label>
                 <input
                   type="text"
                   className="input-text-sm"
-                  value={brandKit.brandName}
+                  id="bk-brandName" value={brandKit.brandName}
                   onChange={(e) => handleChange("brandName", e.target.value)}
                   placeholder="e.g. Zorvyn AI, Lumina, Aura Studio"
                   required
@@ -96,11 +98,11 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
               </div>
 
               <div>
-                <label className="input-label-sm">Tagline / Mission:</label>
+                <label className="input-label-sm" htmlFor="bk-tagline">Tagline / Mission</label>
                 <input
                   type="text"
                   className="input-text-sm"
-                  value={brandKit.tagline}
+                  id="bk-tagline" value={brandKit.tagline}
                   onChange={(e) => handleChange("tagline", e.target.value)}
                   placeholder="e.g. Autonomous Creative Intelligence for High-Growth Brands"
                 />
@@ -108,18 +110,18 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
               <div className="grid-2-col">
                 <div>
-                  <label className="input-label-sm">Industry:</label>
+                  <label className="input-label-sm" htmlFor="bk-industry">Industry</label>
                   <input
                     type="text"
                     className="input-text-sm"
-                    value={brandKit.industry}
+                    id="bk-industry" value={brandKit.industry}
                     onChange={(e) => handleChange("industry", e.target.value)}
                     placeholder="e.g. SaaS, Fashion, Food, Tech"
                   />
                 </div>
                 <div>
-                  <label className="input-label-sm">Brand Voice / Tone:</label>
-                  <input className="input-text-sm" value={brandKit.brandTone} maxLength={120} onChange={e => handleChange("brandTone", e.target.value)} />
+                  <label className="input-label-sm" htmlFor="bk-brandTone">Brand Voice / Tone</label>
+                  <input className="input-text-sm" id="bk-brandTone" value={brandKit.brandTone} maxLength={120} onChange={e => handleChange("brandTone", e.target.value)} />
                 </div>
               </div>
 
@@ -129,11 +131,11 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
                   onChange={e => setBrandKit(prev => ({ ...prev, products: e.target.value.split("\n").slice(0, 20) }))} />
               </div>
               <div>
-                <label className="input-label-sm">Primary Target Audience:</label>
+                <label className="input-label-sm" htmlFor="bk-targetAudience">Primary Target Audience</label>
                 <input
                   type="text"
                   className="input-text-sm"
-                  value={brandKit.targetAudience}
+                  id="bk-targetAudience" value={brandKit.targetAudience}
                   onChange={(e) => handleChange("targetAudience", e.target.value)}
                   placeholder="e.g. Tech Founders, CMOs, Creative Directors"
                 />
@@ -143,24 +145,23 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
           {/* Color Palette */}
           <div className="studio-card">
-            <h3 className="card-title">Brand Color Palette</h3>
-            <p className="card-desc">Calibrated RGB/HEX values embedded into lighting and gradient backgrounds.</p>
+            <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Layers size={20} aria-hidden="true" /></span><div><h3 className="card-title">Brand Color Palette</h3><p className="card-desc">Choose the three colors that guide your visuals.</p></div></div>
 
             <div className="palette-picker-grid">
               {/* Primary */}
               <div className="color-field-box">
-                <label className="input-label-sm">Primary Color</label>
+                <label className="input-label-sm" htmlFor="bk-primaryColor">Primary color</label>
                 <div className="color-swatch-row">
                   <input
                     type="color"
                     className="input-color-picker"
-                    value={brandKit.primaryColor}
+                    aria-label="Primary color picker" value={brandKit.primaryColor}
                     onChange={(e) => handleChange("primaryColor", e.target.value)}
                   />
                   <input
                     type="text"
                     className="input-text-hex"
-                    value={brandKit.primaryColor}
+                    id="bk-primaryColor" value={brandKit.primaryColor}
                     onChange={(e) => handleChange("primaryColor", e.target.value)}
                   />
                 </div>
@@ -168,18 +169,18 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
               {/* Secondary */}
               <div className="color-field-box">
-                <label className="input-label-sm">Secondary Color</label>
+                <label className="input-label-sm" htmlFor="bk-secondaryColor">Secondary color</label>
                 <div className="color-swatch-row">
                   <input
                     type="color"
                     className="input-color-picker"
-                    value={brandKit.secondaryColor}
+                    aria-label="Secondary color picker" value={brandKit.secondaryColor}
                     onChange={(e) => handleChange("secondaryColor", e.target.value)}
                   />
                   <input
                     type="text"
                     className="input-text-hex"
-                    value={brandKit.secondaryColor}
+                    id="bk-secondaryColor" value={brandKit.secondaryColor}
                     onChange={(e) => handleChange("secondaryColor", e.target.value)}
                   />
                 </div>
@@ -187,31 +188,58 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
 
               {/* Accent */}
               <div className="color-field-box">
-                <label className="input-label-sm">Accent Color</label>
+                <label className="input-label-sm" htmlFor="bk-accentColor">Accent color</label>
                 <div className="color-swatch-row">
                   <input
                     type="color"
                     className="input-color-picker"
-                    value={brandKit.accentColor}
+                    aria-label="Accent color picker" value={brandKit.accentColor}
                     onChange={(e) => handleChange("accentColor", e.target.value)}
                   />
                   <input
                     type="text"
                     className="input-text-hex"
-                    value={brandKit.accentColor}
+                    id="bk-accentColor" value={brandKit.accentColor}
                     onChange={(e) => handleChange("accentColor", e.target.value)}
                   />
                 </div>
               </div>
             </div>
           </div>
+          <div className="studio-card brand-preview-card">
+            <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Eye size={20} aria-hidden="true" /></span><div><h3 className="card-title">Live brand preview</h3><p className="card-desc">Preview your logo, colors and tagline.</p></div></div>
+            <div
+              className="brand-live-box"
+              style={{
+                background: `linear-gradient(135deg, rgba(0,0,0,.35), rgba(0,0,0,.78)), ${brandKit.primaryColor}`,
+                borderLeft: `4px solid ${brandKit.accentColor}`,
+              }}
+            >
+              {brandKit.logoUrl ? (
+                <img src={brandKit.logoUrl} referrerPolicy="no-referrer" alt="Brand Logo" className="live-box-logo" />
+              ) : (
+                <div className={styles.initials} style={{ background: brandKit.accentColor }} aria-hidden="true">{(brandKit.brandName.trim().slice(0, 2) || "BR").toUpperCase()}</div>
+              )}
+              <h4 className="live-box-title" style={{ color: "#ffffff" }}>
+                {brandKit.brandName}
+              </h4>
+              <p className="live-box-tagline" style={{ color: "#ffffff" }}>
+                {brandKit.tagline}
+              </p>
+            </div>
+
+            <div className="save-kit-row">
+              <button type="submit" className="action-btn primary full-width" disabled={saving}>
+                <Check size={17} aria-hidden="true" /> {saving ? "Saving…" : "Save Brand Kit"}
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Logo Upload & Live Preview */}
-        <div className="brand-kit-right-col">
+        {/* Right Column: Logo Upload */}
+        <div className={styles.column}>
           <div className="studio-card">
-            <h3 className="card-title">Brand Logo & Watermark</h3>
-            <p className="card-desc">Upload PNG or SVG assets for automatic watermarking on generated social images.</p>
+            <div className={styles.sectionHeader}><span className={styles.sectionIcon}><Image size={20} aria-hidden="true" /></span><div><h3 className="card-title">Brand Logo & Watermark</h3><p className="card-desc">Upload a logo and customize how it appears on your artwork.</p></div></div>
             {brandKit.logoUrl && <button type="button" className="btn-outline-sm" onClick={() => setBrandKit(prev => ({ ...prev, logoUrl: null }))}>Remove saved logo</button>}
             <LogoUploadSection
               onConfigChange={(cfg) => {
@@ -223,36 +251,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
             />
           </div>
 
-          <div className="studio-card brand-preview-card">
-            <h3 className="card-title">Live Brand Signature Preview</h3>
-            <div
-              className="brand-live-box"
-              style={{
-                background: `linear-gradient(135deg, ${brandKit.primaryColor} 0%, #020617 100%)`,
-                borderLeft: `4px solid ${brandKit.accentColor}`,
-              }}
-            >
-              {brandKit.logoUrl ? (
-                <img src={brandKit.logoUrl} referrerPolicy="no-referrer" alt="Brand Logo" className="live-box-logo" />
-              ) : (
-                <div className="live-box-placeholder-logo" style={{ color: brandKit.secondaryColor }}>
-                  ⚡ {brandKit.brandName}
-                </div>
-              )}
-              <h4 className="live-box-title" style={{ color: "#ffffff" }}>
-                {brandKit.brandName}
-              </h4>
-              <p className="live-box-tagline" style={{ color: brandKit.secondaryColor }}>
-                {brandKit.tagline}
-              </p>
-            </div>
 
-            <div className="save-kit-row">
-              <button type="submit" className="action-btn primary full-width" disabled={saving}>
-                💾 Save Brand Kit Settings
-              </button>
-            </div>
-          </div>
         </div>
       </form>
       <BrandKnowledgeEditor />
