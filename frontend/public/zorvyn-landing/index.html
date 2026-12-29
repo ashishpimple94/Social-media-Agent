@@ -16216,6 +16216,65 @@ select:not([multiple]):not([size]):focus-visible {
 
 /* Pause decorative GPU animation whenever the product panel is off-screen. */
 .zs:not(.zs-panel-active) .zs-aurora:before {animation-play-state:paused;}
+
+/* Marketing sign-in, quiet footer and first-visit storage notice. */
+.landing-body:has(.zs) > header .nav-right .nav-btn-desktop {
+  height:38px;padding:0 17px;border:1px solid #d9cec4;border-radius:999px;
+  background:transparent;color:#202129;font-size:13.5px;font-weight:650;line-height:1;
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease;
+}
+.landing-body.zs-dark-nav > header .nav-right .nav-btn-desktop {
+  color:#f9f5f0;border-color:#ffffff45;background:transparent;
+}
+.landing-body .zl-final .zl-signin {
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;
+  padding:0 22px;border-radius:999px;border:1px solid #ab806b;
+  background:transparent;color:#202129!important;font-weight:650;text-decoration:none;
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease;
+}
+@media(hover:hover) {
+  .landing-body:has(.zs) > header .nav-right .nav-btn-desktop:hover {
+    background:#202129;color:#fff;border-color:#202129;
+  }
+  .landing-body.zs-dark-nav > header .nav-right .nav-btn-desktop:hover {
+    color:#202129;background:#f9f5f0;border-color:#f9f5f0;
+  }
+  .landing-body .zl-final .zl-signin:hover {color:#fff!important;background:#202129;border-color:#202129;}
+  .zv-drawer-actions a[href="/login"]:hover {color:#fff;background:#202129;border-color:#202129;}
+}
+.landing-body .nav-right .nav-btn-desktop:focus-visible,
+.landing-body .zl-final .zl-signin:focus-visible,
+.zv-drawer-actions a:focus-visible,
+.zv-storage-notice button:focus-visible {outline:2px solid #dc5309;outline-offset:4px;}
+.landing-body .interactive-footer .footer-bottom-bar .zv-footer-location {
+  display:inline-flex;align-items:center;gap:9px;color:#d3cfd2;white-space:nowrap;
+  font-weight:550;font-size:13px;
+}
+.zv-footer-location svg {width:23px;height:16px;border-radius:2px;display:block;flex:none;}
+.landing-body .interactive-footer .footer-bottom-bar {padding-top:22px;gap:16px;}
+.zv-storage-notice[hidden] {display:none!important;}
+.zv-storage-notice {
+  position:fixed;left:24px;bottom:24px;z-index:1100;
+  width:min(400px,calc(100% - 48px));box-sizing:border-box;
+  padding:21px;background:#fbf7f2;color:#202129;
+  border:1px solid #ded3c9;border-radius:20px;
+  box-shadow:0 14px 44px #20160d24;font-family:"Zorvyn Inter",Inter,system-ui,sans-serif;
+  animation:zv-notice-in .35s cubic-bezier(.22,1,.36,1) both;
+}
+.zv-storage-notice h2 {font-size:16px;font-weight:650;margin:0 0 7px;letter-spacing:-.02em;line-height:1.35;}
+.zv-storage-notice p {font-size:13px;line-height:1.55;margin:0;color:#71645c;}
+.zv-storage-notice button {display:inline-flex;align-items:center;justify-content:center;margin-top:15px;padding:9px 18px;min-height:38px;border:1px solid #202129;border-radius:999px;background:#202129;color:#fff;font:600 13px "Zorvyn Inter",Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,border-color .2s;}
+@media(hover:hover) {.zv-storage-notice button:hover {background:#393940;border-color:#393940;}}
+@keyframes zv-notice-in {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px) {
+ .landing-body .interactive-footer .footer-bottom-bar {align-items:flex-start;gap:12px;}
+ .zv-storage-notice {left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);padding:17px;border-radius:16px;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .zv-storage-notice {animation:none;}
+ .landing-body:has(.zs) > header .nav-right .nav-btn-desktop,.landing-body .zl-final .zl-signin,.zv-storage-notice button {transition:none;}
+}
+
 /* Mobile navigation: modal off-canvas drawer, independent of the scroll story. */
 html.zv-menu-open { overflow: hidden; }
 .zv-mobile-drawer {
@@ -16382,7 +16441,7 @@ html.zv-menu-open { overflow: hidden; }
  <span class="zl-slider-announcement" role="status" aria-live="polite"></span>
 </section>
 </div>
-</main><footer class="interactive-footer"><div class="wrap"><div class="footer-newsletter-box"><div class="footer-newsletter-info"><h3>Start with a post idea</h3><p>Explore your Brand Kit, curated prompts, and the publishing schedule in one workspace.</p></div><a class="footer-newsletter-btn" href="/signup">Create an account</a></div><div class="footer-grid"><div><a class="logo" style="color:#fff;display:inline-flex;align-items:center;gap:10px" href="#top"><span class="mark" style="background:transparent;border:none;width:auto;height:auto;display:inline-flex;align-items:center"><svg width="32" height="32" viewbox="0 0 96 96" role="img" aria-label="Zorvyn AI Round Z badge logo mark" class="" style="display:inline-block;vertical-align:middle"><circle cx="48" cy="48" r="48" fill="#F97316"></circle><path d="M26 36 H60 L26 70 H64" fill="none" stroke="#FFF7ED" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M72 14 C73 21 75 23 82 24 C75 25 73 27 72 34 C71 27 69 25 62 24 C69 23 71 21 72 14Z" fill="#14141A"></path></svg></span><div style="display:flex;align-items:center;gap:6px;line-height:1"><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:22px;color:#FFFFFF;letter-spacing:-0.5px">Zorvyn</span><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:12px;color:#14141A;background:#F97316;padding:2px 7px;border-radius:6px">AI</span></div></a><p class="footer-brand-bio">Create, review, and schedule social media posts from one workspace.</p><div class="footer-social-row"><a href="https://linkedin.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow Zorvyn AI on LinkedIn"><svg width="16" height="16" viewbox="0 0 24 24" class="" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="5" fill="#0A66C2"></rect><path d="M19 19v-5.2c0-2.6-1.4-3.8-3.3-3.8-1.5 0-2.2.8-2.6 1.4v-1.2h-3v8.8h3v-4.9c0-1.3.2-2.5 1.9-2.5 1.6 0 1.6 1.5 1.6 2.6V19h2.4zM5.5 8.3c1 0 1.8-.8 1.8-1.8s-.8-1.8-1.8-1.8S3.7 5.5 3.7 6.5s.8 1.8 1.8 1.8zM4 19h3v-8.8H4V19z" fill="#ffffff"></path></svg></a><a href="https://instagram.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow on Instagram"><svg width="16" height="16" viewbox="0 0 24 24" class="" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><radialgradient id="ig-rg" cx="10%" cy="100%" r="120%"><stop offset="0%" stop-color="#fdf497"></stop><stop offset="10%" stop-color="#fdf497"></stop><stop offset="50%" stop-color="#fd5949"></stop><stop offset="70%" stop-color="#d6249f"></stop><stop offset="100%" stop-color="#285AEB"></stop></radialgradient></defs><rect width="24" height="24" rx="6" fill="url(#ig-rg)"></rect><rect x="5" y="5" width="14" height="14" rx="4" stroke="#ffffff" stroke-width="1.8" fill="none"></rect><circle cx="12" cy="12" r="3.5" stroke="#ffffff" stroke-width="1.8" fill="none"></circle><circle cx="16" cy="8" r="0.9" fill="#ffffff"></circle></svg></a><a href="https://facebook.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow on Facebook"><svg width="16" height="16" viewbox="0 0 24 24" class="" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#1877F2"></circle><path d="M15.5 12h-2.5v8h-3.3v-8H7.5V9.3h2.2V7.4c0-2.2 1.3-3.4 3.3-3.4 1 0 2 .1 2 .1v2.3h-1.1c-1.1 0-1.4.7-1.4 1.4v1.5h2.6l-.6 2.7z" fill="#ffffff"></path></svg></a></div></div><div class="footer-col"><h4>Product</h4><ul><li><a href="#channels">Publishing channels</a></li><li><a href="#studio">Image Studio</a></li><li><a href="#autopilot">Post Scheduler</a></li><li><a href="#languages">Caption examples</a></li><li><a href="#brands">Brand knowledge</a></li><li><a href="/dashboard?tab=admin">Enterprise Admin Console</a></li></ul></div><div class="footer-col"><h4>Solutions</h4><ul><li><a href="#channels">DTC &amp; E-Commerce Brands</a></li><li><a href="#channels">Agencies &amp; Creative Studios</a></li><li><a href="#channels">Creator Brand Studios</a></li><li><a href="#channels">B2B Thought Leadership</a></li><li><a href="#brands">Seasonal prompts</a></li><li><a href="#brands">Category-based prompts</a></li></ul></div><div class="footer-col"><h4>Resources</h4><ul><li><a href="https://zorvyn.metrova.in/docs" target="_blank" rel="noreferrer">Interactive FastAPI Docs</a></li><li><a href="#faq">Platform FAQ</a></li><li><a href="#studio">Creative examples</a></li><li><a href="#brands">Brand Kit guide</a></li><li><a href="#autopilot">Draft approval and scheduling</a></li><li><a href="/login">Studio Account Sign In</a></li></ul></div><div class="footer-col"><h4>Company</h4><ul><li><a href="#top">About Zorvyn AI</a></li><li><a href="#channels">Careers (Bangalore AI Lab)</a></li><li><a href="mailto:hello@metrova.com">Contact Concierge</a></li></ul></div></div><div class="footer-bottom-bar"><div><span>© 2026 ZORVYN AI. Social Media Agent Enterprise Release. All rights reserved.</span></div><div style="display:flex;align-items:center;gap:16px"><span class="footer-status-pill"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;margin-right:6px;vertical-align:middle"></span> Social workspace</span><button type="button" class="footer-back-to-top" aria-expanded="false">Cookie settings</button><button type="button" class="footer-back-to-top">↑ Back to top</button></div></div></div></footer></div><script>const HEADLINE = "Posts in Motion";
+</main><footer class="interactive-footer"><div class="wrap"><div class="footer-newsletter-box"><div class="footer-newsletter-info"><h3>Start with a post idea</h3><p>Explore your Brand Kit, curated prompts, and the publishing schedule in one workspace.</p></div><a class="footer-newsletter-btn" href="/signup">Create an account</a></div><div class="footer-grid"><div><a class="logo" style="color:#fff;display:inline-flex;align-items:center;gap:10px" href="#top"><span class="mark" style="background:transparent;border:none;width:auto;height:auto;display:inline-flex;align-items:center"><svg width="32" height="32" viewbox="0 0 96 96" role="img" aria-label="Zorvyn AI Round Z badge logo mark" class="" style="display:inline-block;vertical-align:middle"><circle cx="48" cy="48" r="48" fill="#F97316"></circle><path d="M26 36 H60 L26 70 H64" fill="none" stroke="#FFF7ED" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M72 14 C73 21 75 23 82 24 C75 25 73 27 72 34 C71 27 69 25 62 24 C69 23 71 21 72 14Z" fill="#14141A"></path></svg></span><div style="display:flex;align-items:center;gap:6px;line-height:1"><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:22px;color:#FFFFFF;letter-spacing:-0.5px">Zorvyn</span><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:12px;color:#14141A;background:#F97316;padding:2px 7px;border-radius:6px">AI</span></div></a><p class="footer-brand-bio">Create, review, and schedule social media posts from one workspace.</p><div class="footer-social-row"><a href="https://linkedin.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow Zorvyn AI on LinkedIn"><svg width="16" height="16" viewbox="0 0 24 24" class="" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="5" fill="#0A66C2"></rect><path d="M19 19v-5.2c0-2.6-1.4-3.8-3.3-3.8-1.5 0-2.2.8-2.6 1.4v-1.2h-3v8.8h3v-4.9c0-1.3.2-2.5 1.9-2.5 1.6 0 1.6 1.5 1.6 2.6V19h2.4zM5.5 8.3c1 0 1.8-.8 1.8-1.8s-.8-1.8-1.8-1.8S3.7 5.5 3.7 6.5s.8 1.8 1.8 1.8zM4 19h3v-8.8H4V19z" fill="#ffffff"></path></svg></a><a href="https://instagram.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow on Instagram"><svg width="16" height="16" viewbox="0 0 24 24" class="" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><radialgradient id="ig-rg" cx="10%" cy="100%" r="120%"><stop offset="0%" stop-color="#fdf497"></stop><stop offset="10%" stop-color="#fdf497"></stop><stop offset="50%" stop-color="#fd5949"></stop><stop offset="70%" stop-color="#d6249f"></stop><stop offset="100%" stop-color="#285AEB"></stop></radialgradient></defs><rect width="24" height="24" rx="6" fill="url(#ig-rg)"></rect><rect x="5" y="5" width="14" height="14" rx="4" stroke="#ffffff" stroke-width="1.8" fill="none"></rect><circle cx="12" cy="12" r="3.5" stroke="#ffffff" stroke-width="1.8" fill="none"></circle><circle cx="16" cy="8" r="0.9" fill="#ffffff"></circle></svg></a><a href="https://facebook.com" target="_blank" rel="noreferrer" class="footer-social-icon-btn" title="Follow on Facebook"><svg width="16" height="16" viewbox="0 0 24 24" class="" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#1877F2"></circle><path d="M15.5 12h-2.5v8h-3.3v-8H7.5V9.3h2.2V7.4c0-2.2 1.3-3.4 3.3-3.4 1 0 2 .1 2 .1v2.3h-1.1c-1.1 0-1.4.7-1.4 1.4v1.5h2.6l-.6 2.7z" fill="#ffffff"></path></svg></a></div></div><div class="footer-col"><h4>Product</h4><ul><li><a href="#channels">Publishing channels</a></li><li><a href="#studio">Image Studio</a></li><li><a href="#autopilot">Post Scheduler</a></li><li><a href="#languages">Caption examples</a></li><li><a href="#brands">Brand knowledge</a></li><li><a href="/dashboard?tab=admin">Enterprise Admin Console</a></li></ul></div><div class="footer-col"><h4>Solutions</h4><ul><li><a href="#channels">DTC &amp; E-Commerce Brands</a></li><li><a href="#channels">Agencies &amp; Creative Studios</a></li><li><a href="#channels">Creator Brand Studios</a></li><li><a href="#channels">B2B Thought Leadership</a></li><li><a href="#brands">Seasonal prompts</a></li><li><a href="#brands">Category-based prompts</a></li></ul></div><div class="footer-col"><h4>Resources</h4><ul><li><a href="https://zorvyn.metrova.in/docs" target="_blank" rel="noreferrer">Interactive FastAPI Docs</a></li><li><a href="#faq">Platform FAQ</a></li><li><a href="#studio">Creative examples</a></li><li><a href="#brands">Brand Kit guide</a></li><li><a href="#autopilot">Draft approval and scheduling</a></li><li><a href="/login">Studio Account Sign In</a></li></ul></div><div class="footer-col"><h4>Company</h4><ul><li><a href="#top">About Zorvyn AI</a></li><li><a href="mailto:hello@metrova.com">Contact Concierge</a></li></ul></div></div><div class="footer-bottom-bar"><div><span>© 2026 Zorvyn AI. All rights reserved.</span></div><div class="zv-footer-location"><svg viewBox="0 0 30 20" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path fill="#FF9933" d="M0 0h30v6.667H0z"/><path fill="#fff" d="M0 6.667h30v6.666H0z"/><path fill="#138808" d="M0 13.333h30V20H0z"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".4"/><g stroke="#000080" stroke-width=".24"><path d="M15 10v-2.6" transform="rotate(0 15 10)"/><path d="M15 10v-2.6" transform="rotate(15 15 10)"/><path d="M15 10v-2.6" transform="rotate(30 15 10)"/><path d="M15 10v-2.6" transform="rotate(45 15 10)"/><path d="M15 10v-2.6" transform="rotate(60 15 10)"/><path d="M15 10v-2.6" transform="rotate(75 15 10)"/><path d="M15 10v-2.6" transform="rotate(90 15 10)"/><path d="M15 10v-2.6" transform="rotate(105 15 10)"/><path d="M15 10v-2.6" transform="rotate(120 15 10)"/><path d="M15 10v-2.6" transform="rotate(135 15 10)"/><path d="M15 10v-2.6" transform="rotate(150 15 10)"/><path d="M15 10v-2.6" transform="rotate(165 15 10)"/><path d="M15 10v-2.6" transform="rotate(180 15 10)"/><path d="M15 10v-2.6" transform="rotate(195 15 10)"/><path d="M15 10v-2.6" transform="rotate(210 15 10)"/><path d="M15 10v-2.6" transform="rotate(225 15 10)"/><path d="M15 10v-2.6" transform="rotate(240 15 10)"/><path d="M15 10v-2.6" transform="rotate(255 15 10)"/><path d="M15 10v-2.6" transform="rotate(270 15 10)"/><path d="M15 10v-2.6" transform="rotate(285 15 10)"/><path d="M15 10v-2.6" transform="rotate(300 15 10)"/><path d="M15 10v-2.6" transform="rotate(315 15 10)"/><path d="M15 10v-2.6" transform="rotate(330 15 10)"/><path d="M15 10v-2.6" transform="rotate(345 15 10)"/></g><circle cx="15" cy="10" r=".45" fill="#000080"/></svg><span>India</span></div></div></div></footer></div><aside class="zv-storage-notice" aria-labelledby="zv-storage-title" hidden><h2 id="zv-storage-title">Cookies &amp; privacy</h2><p>We use essential browser storage to support site functionality and remember your preferences.</p><button type="button" data-zv-notice-dismiss>Got it</button></aside><script>const HEADLINE = "Posts in Motion";
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const range = (p, a, b) => clamp((p - a) / (b - a));
@@ -16893,5 +16952,20 @@ function catmull(p, t) {
   });
   drawer.addEventListener('close', () => { if (!drawer.open) { document.documentElement.classList.remove('zv-menu-open'); trigger.classList.remove('open'); trigger.setAttribute('aria-expanded','false'); trigger.setAttribute('aria-label','Open navigation menu'); } });
   desktop.addEventListener('change', e => { if (e.matches) close(true,false); });
+})();
+
+(function () {
+  const notice = document.querySelector('.zv-storage-notice');
+  if (!notice) return;
+  const key = 'zorvyn-privacy-notice-v1';
+  const read = name => { try { return window[name].getItem(key) === 'acknowledged'; } catch { return false; } };
+  if (read('localStorage') || read('sessionStorage')) return;
+  notice.hidden = false;
+  notice.querySelector('[data-zv-notice-dismiss]').addEventListener('click', () => {
+    for (const name of ['localStorage', 'sessionStorage']) {
+      try { window[name].setItem(key, 'acknowledged'); } catch {}
+    }
+    notice.hidden = true;
+  }, { once:true });
 })();
 </script><script src="/zorvyn-landing/lower.js"></script></body></html>
