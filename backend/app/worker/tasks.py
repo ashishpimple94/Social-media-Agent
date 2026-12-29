@@ -59,6 +59,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
                     creative_style=meta.get("creative_style"),
                     brand_colors=meta.get("brand_colors") or [],
                     channels=job.channels,
+                    language=meta.get("language") or "en",
                     cta=meta.get("cta"),
                     creative_strategy=meta.get("creative_strategy"),
                     brand_knowledge=meta.get("brand_context"),

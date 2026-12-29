@@ -1,5 +1,7 @@
 export interface BrandKitData {
   brandName: string;
+  website?: string;
+  products?: string[];
   tagline: string;
   logoUrl?: string | null;
   primaryColor: string;

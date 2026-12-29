@@ -3,7 +3,8 @@ import logging
 import re
 import urllib.parse
 from typing import Any, Optional
-import httpx
+import asyncio
+from app.services.public_website import fetch_public_html, normalize_website
 
 logger = logging.getLogger(__name__)
 
@@ -24,79 +25,16 @@ class BrandScannerService:
 
     async def scan_website(self, raw_url: str) -> dict[str, Any]:
         """Scan a website URL and return a structured brand profile."""
-        url = self._normalize_url(raw_url)
-        domain = self._extract_domain(url)
-
-        # Default fallback structure in case site is blocked, protected, or timeout
-        brand_name = self._domain_to_brand_name(domain)
-        profile: dict[str, Any] = {
-            "brand_name": brand_name,
-            "website": url,
-            "domain": domain,
-            "tagline": f"Official digital hub for {brand_name}",
-            "description": f"Comprehensive brand experience and offerings from {brand_name}.",
-            "tone": "Warm, expert",
-            "colors": ["#1e293b", "#3b82f6", "#ffffff", "#0284c7"],
-            "logo_url": None,
-            "favicon_url": f"https://www.google.com/s2/favicons?domain={domain}&sz=128",
-            "products": [
-                f"{brand_name} Core Solutions",
-                f"{brand_name} Premium Products",
-                "Customer Experience & Support",
-            ],
-            "suggested_hashtags": [
-                f"#{brand_name.replace(' ', '')}",
-                "#BrandExcellence",
-                "#QualityFirst",
-                "#Innovation",
-            ],
-            "products_count": 3,
-            "status": "success",
-            "scanned_live": False,
-        }
-
-        # Attempt live HTTP request
+        url = normalize_website(raw_url)
         try:
-            async with httpx.AsyncClient(
-                timeout=8.0,
-                follow_redirects=True,
-                headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/124.0.0.0 Safari/537.36"
-                    ),
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    "Accept-Language": "en-US,en;q=0.9",
-                },
-            ) as client:
-                resp = await client.get(url)
-                if resp.status_code < 400 and resp.text:
-                    html_content = resp.text
-                    extracted = self._parse_html(html_content, str(resp.url), domain)
-                    profile.update(extracted)
-                    profile["scanned_live"] = True
-                    logger.info(f"Successfully parsed live brand profile for {url}: {profile['brand_name']}")
+            source, final_url = await asyncio.wait_for(asyncio.to_thread(fetch_public_html, url), timeout=25)
         except Exception as exc:
-            logger.warning(f"Could not reach {url} directly ({exc}). Using domain-informed intelligence fallback.")
-            # Enhance fallback based on domain naming
-            profile["tone"] = self._heuristic_tone(domain)
-            profile["products"] = [
-                f"{brand_name} Featured Collection",
-                f"{brand_name} Signature Offerings",
-                "Digital Catalog & Services",
-            ]
-            profile["products_count"] = len(profile["products"])
-
+            logger.info("Website scan unavailable: %s", type(exc).__name__)
+            raise ValueError("Could not read the public website. Check the URL or enter your brand manually.") from exc
+        domain = self._extract_domain(final_url)
+        profile = self._parse_html(source, final_url, domain)
+        profile.update(website=final_url, domain=domain, status="success", scanned_live=True)
         return profile
-
-    def _normalize_url(self, raw: str) -> str:
-        trimmed = (raw or "").strip()
-        if not trimmed:
-            return "https://example.com"
-        if not trimmed.startswith("http://") and not trimmed.startswith("https://"):
-            trimmed = "https://" + trimmed
-        return trimmed
 
     def _extract_domain(self, url: str) -> str:
         try:
@@ -140,18 +78,13 @@ class BrandScannerService:
         description = (
             self._find_meta(html_text, "name", "description")
             or self._find_meta(html_text, "property", "og:description")
-            or (raw_title if len(raw_title) > len(brand_name) else f"Official digital hub for {brand_name}")
+            or (raw_title if len(raw_title) > len(brand_name) else "")
         )
         result["description"] = html.unescape(description[:280])
-        result["tagline"] = html.unescape(raw_title[:120]) if raw_title else f"{brand_name} — Excellence Delivered"
+        result["tagline"] = html.unescape(raw_title[:120]) if raw_title else ""
 
         # 3. Logo & Favicon
         logo_url = None
-        # Check og:image first
-        og_image = self._find_meta(html_text, "property", "og:image")
-        if og_image:
-            logo_url = urllib.parse.urljoin(current_url, og_image)
-
         # Check explicit logo tags in HTML
         logo_img_match = re.search(
             r"""<img[^>]+(?:class|id|alt)=["'][^"']*(?:logo|brand)[^"']*["'][^>]+src=["']([^"']+)["']""",
@@ -182,23 +115,15 @@ class BrandScannerService:
         else:
             favicon_url = f"https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
-        result["logo_url"] = logo_url or favicon_url
+        result["logo_url"] = logo_url if logo_url and urllib.parse.urlsplit(logo_url).scheme in ("http", "https") else None
         result["favicon_url"] = favicon_url
 
         # 4. Color Palette
         theme_color = self._find_meta(html_text, "name", "theme-color")
         extracted_colors = self._extract_css_colors(html_text)
-        if theme_color and theme_color.startswith("#"):
+        if theme_color and re.fullmatch(r"#[0-9a-fA-F]{6}", theme_color):
             if theme_color not in extracted_colors:
                 extracted_colors.insert(0, theme_color)
-
-        if len(extracted_colors) < 4:
-            # Fallback to a harmonious palette derived from domain
-            palette_idx = abs(hash(domain)) % len(DEFAULT_PALETTES)
-            fallback_pal = DEFAULT_PALETTES[palette_idx]
-            for c in fallback_pal:
-                if c not in extracted_colors:
-                    extracted_colors.append(c)
 
         result["colors"] = extracted_colors[:5]
 
@@ -298,15 +223,6 @@ class BrandScannerService:
                 if not any(b in low for b in blacklist) and not low.startswith("http"):
                     if clean not in candidates:
                         candidates.append(clean)
-
-        if not candidates:
-            # Fallback based on brand name
-            candidates = [
-                f"{brand_name} Flagship Offering",
-                f"{brand_name} Signature Line",
-                f"{brand_name} Premium Collection",
-                "Customer Care & Global Delivery",
-            ]
 
         return candidates
 

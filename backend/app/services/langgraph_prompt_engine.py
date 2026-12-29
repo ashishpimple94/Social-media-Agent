@@ -311,6 +311,7 @@ def flux_prompt_synthesizer_node(state: PromptGraphState) -> dict[str, Any]:
     raw = state["user_prompt"].strip()
     hints = {
         "/festive": "Create a culturally appropriate festive design for the specified occasion.",
+        "/festival": "Create a culturally appropriate festive design for the specified occasion.",
         "/3dbillboard": "Use perspective-correct anamorphic depth and believable display geometry.",
         "/metaad": "Use clear visual hierarchy suited to a social advertising placement.",
         "/premiumshowcase": "Emphasize the specified product with deliberate premium art direction.",

@@ -76,6 +76,7 @@ export interface GenerationRequest {
   seed?: number | null;
   num_images: number;
   enhance_prompt?: boolean;
+  language?: string;
 
   // Social Media Agent Fields
   channels?: string[];

@@ -258,6 +258,7 @@ class Job(Base):
             user_id=uid,
             status=JobStatus(status_val),
             request=GenerationRequest(
+                language=meta.get("language") or "en",
                 prompt=self.prompt,
                 negative_prompt=self.negative_prompt,
                 width=self.width,

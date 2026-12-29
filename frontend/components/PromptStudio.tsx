@@ -196,6 +196,10 @@ export function PromptStudio({
           try {
             const res = await enhancePromptApi(prompt, [isCustomSize ? customPlatform : selectedPreset.platform], {
               brand_name: brandKit.brandName,
+              brand_tone: brandKit.brandTone,
+              industry: brandKit.industry,
+              target_audience: brandKit.targetAudience,
+              product_service: (brandKit.products || []).join("; ").slice(0, 800),
               objective: selectedObjective,
               creative_style: selectedStyle,
               brand_colors: useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
@@ -248,13 +252,16 @@ export function PromptStudio({
       social_format: isCustomSize ? (width === height ? "square" : width > height ? "landscape" : "portrait") : selectedPreset.formatKey,
       campaign_name: hiring ? `Hiring: ${hiring.role}` : brandVisual?.title ?? `${selectedCategory.name} - ${selectedSubcategory.name} Campaign`,
       brand_name: hiring?.company ?? (brandKit.brandName || "Your brand"),
+      tone_of_voice: useBrandKit ? brandKit.brandTone : undefined,
+      industry: useBrandKit ? brandKit.industry : undefined,
+      target_audience: useBrandKit ? brandKit.targetAudience : undefined,
       objective: selectedObjective,
       creative_style: selectedStyle,
       brand_colors: useBrandKit && useVisualPalette ? [brandKit.primaryColor, brandKit.secondaryColor, brandKit.accentColor] : undefined,
       cta: undefined,
       hiring: hiring ? { ...hiring, use_brand_kit: useBrandKit } : undefined,
       brand_visual_format: brandVisual?.format,
-      product_service: brandVisual?.subject,
+      product_service: brandVisual?.subject || (useBrandKit ? (brandKit.products || []).join("; ").slice(0, 800) : undefined),
     };
 
     await onSubmit(requestPayload);
