@@ -79,7 +79,9 @@ export function EnterpriseNavbar({
       <div className="navbar-center-search">
         <button
           type="button"
-          className="quick-search-trigger-btn"
+          className="quick-search-trigger-btn workspace-expand-search"
+          data-command-search-trigger=""
+          aria-haspopup="dialog"
           onClick={onOpenCommandSearch}
           aria-label="Search topics, prompts, and templates"
           title="Quick search topics, prompts, templates (Ctrl+K)"
@@ -113,7 +115,7 @@ export function EnterpriseNavbar({
             <Bell size={18} />
           </button>
           {activityOpen && (
-            <div id="navbar-activity-links" className="notifications-dropdown-menu navbar-activity-menu">
+            <div id="navbar-activity-links" className="notifications-dropdown-menu navbar-activity-menu workspace-origin-menu">
               <p className="card-title">Activity</p>
               <button type="button" onClick={() => { setActivityOpen(false); onSelectTab?.("history"); }}>Generation history</button>
               <button type="button" onClick={() => { setActivityOpen(false); onSelectTab?.("schedule"); }}>Publishing schedule</button>

@@ -183,7 +183,7 @@ export function UserNav({ onSelectTab }: UserNavProps) {
 
       {/* Animated Dropdown Menu with Glassmorphism & Custom Scrollbar */}
       {isOpen && (
-        <div className="profile-dropdown-panel" role="menu">
+        <div className="profile-dropdown-panel workspace-origin-menu" role="menu">
           {/* Dropdown User Header */}
           <div className="profile-drop-header">
             <div className="profile-drop-avatar-wrap">

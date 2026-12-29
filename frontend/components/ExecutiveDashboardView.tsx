@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { magneticMove, resetMagnet } from "../hooks/useWorkspaceMotion";
 import { Activity, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, LayoutTemplate, Plus, Star, Tag, Wand2, X, Zap, Settings, Image as ImageIcon } from "./Icons";
 import type { JobResponse, JobStatus } from "../lib/api";
 import { DashboardSocialManager } from "./DashboardSocialManager";
@@ -140,7 +141,7 @@ export function ExecutiveDashboardView({
             <ArrowRight size={15} />
           </Link>
           <button type="button" className="action-btn" onClick={() => onNavigateTab("schedule")}><Calendar size={17} /> Schedule</button>
-          <button type="button" className="action-btn primary" onClick={() => onNavigateTab("create")}><Plus size={18} /> Create post</button>
+          <button type="button" className="action-btn primary workspace-magnetic" onPointerMove={magneticMove} onPointerLeave={resetMagnet} onClick={() => onNavigateTab("create")}><Plus size={18} /> Create post</button>
         </div>
       </div>
       <div className="pro-overview-toolbar">
@@ -153,6 +154,7 @@ export function ExecutiveDashboardView({
             <label key={id}>
               <input
                 type="checkbox"
+                className="workspace-switch"
                 checked={!hidden.includes(id)}
                 onChange={(event) => updateWidgets(event.target.checked ? hidden.filter((item) => item !== id) : [...hidden, id])}
               />
@@ -169,8 +171,8 @@ export function ExecutiveDashboardView({
       {!hidden.includes("drafts") && (
             <section className="overview-widget" aria-labelledby="draft-pipeline-title">
               <h2 id="draft-pipeline-title" className="pro-metric-title">Draft pipeline</h2>
-              {historyLoading ? <p role="status">Loading draft counts…</p> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
-                <div className="overview-widget-grid">
+              {historyLoading ? <div className="overview-widget-grid" role="status" aria-label="Loading draft counts">{DRAFT_STAGES.map(({status}) => <div key={status} className="overview-widget-card workspace-skeleton-card" aria-hidden="true"><span className="workspace-skeleton skeleton-icon"/><span className="workspace-skeleton skeleton-line"/></div>)}</div> : historyError ? <p role="status">Draft counts are unavailable.</p> : (
+                <div className="overview-widget-grid workspace-handoff">
                   {DRAFT_STAGES.map(({ status: stage, label, icon: Icon }) => (
                     <button
                       key={stage}
@@ -211,8 +213,8 @@ export function ExecutiveDashboardView({
                   <button type="button" className="btn-outline-sm" onClick={() => onNavigateTab("history")}>View all</button>
                 </div>
               </header>
-              {recent.length ? (
-                <ul className="overview-drafts">
+              {historyLoading && !recent.length ? <div className="workspace-draft-skeletons" role="status" aria-label="Loading drafts">{[0,1,2].map(i => <div key={i} className="workspace-draft-skeleton" aria-hidden="true"><span className="workspace-skeleton skeleton-icon"/><span className="workspace-skeleton skeleton-line"/></div>)}</div> : recent.length ? (
+                <ul className="overview-drafts workspace-handoff">
                   {recent.map((job) => (
                     <li key={job.id}>
                       <button type="button" className="overview-draft" disabled={generationBusy || job.status === "queued" || job.status === "running"} onClick={() => onOpenDraft(job)}>

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { LiquidHeart } from "./LiquidHeart";
+import { usePillGlide } from "../hooks/useWorkspaceMotion";
 import { JobResponse } from "../lib/api";
 import { generatedCaption, type ApprovalSelection, type CaptionTone } from "../lib/approvalCaption";
 import { saveImageToFavorites, isImageSaved, removeImageFromFavorites } from "../lib/favoritesStorage";
@@ -49,6 +51,7 @@ export function ImagePreviewCanvas({
   // Multi-variation index
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [activeViewTab, setActiveViewTab] = useState<"image" | "instagram" | "linkedin" | "facebook" | "twitter">("image");
+  const pillRef = usePillGlide(activeViewTab);
   const [activePlatformTab, setActivePlatformTab] = useState<"instagram" | "linkedin" | "facebook" | "twitter">("facebook");
   const [activeCaptionTone, setActiveCaptionTone] = useState<CaptionTone>("engaging");
   const [copiedState, setCopiedState] = useState<string | null>(null);
@@ -245,7 +248,7 @@ export function ImagePreviewCanvas({
         </div>
 
         {/* Master View Switcher: Generate Image | Facebook View | Instagram View | LinkedIn View | X View */}
-        <div className="master-view-switcher-bar" role="tablist" aria-label="Social Mockup & Image Views">
+        <div className="master-view-switcher-bar workspace-pill-glide" ref={pillRef} role="tablist" aria-label="Social Mockup & Image Views">
           <button
             type="button"
             role="tab"
@@ -308,11 +311,12 @@ export function ImagePreviewCanvas({
           <div className="preview-actions-bar">
             <button
               type="button"
-              className="action-btn secondary"
+              className="action-btn secondary workspace-liquid-heart"
+              aria-pressed={isSavedFavorite}
               onClick={handleToggleFavorite}
               title="Save to Personal Gallery"
             >
-              <Star size={14} color={isSavedFavorite ? "#ca8a04" : "#64748b"} />
+              <LiquidHeart saved={isSavedFavorite} />
               <span>{isSavedFavorite ? "Saved" : "Save"}</span>
             </button>
 
@@ -373,20 +377,20 @@ export function ImagePreviewCanvas({
         <>
           <div className="canvas-display-viewport" id="studio-canvas-section">
             {busy ? (
-              <div className="generation-skeleton-box">
+              <div className="generation-skeleton-box workspace-generation-skeleton" role="status" aria-live="polite">
                 <div className="skeleton-spinner-halo">
                   <span className="spinner-large" />
                 </div>
                 <h4 className="skeleton-title">Synthesizing Studio Visual...</h4>
                 <p className="skeleton-desc">
-                  Running multi-stage neural diffusion via FLUX.1. Watermark-free 8K output.
+                  Generating your draft. The image will appear here when it is ready.
                 </p>
                 <div className="skeleton-progress-bar">
                   <div className="skeleton-progress-fill" />
                 </div>
               </div>
             ) : currentImageUrl ? (
-              <div className="image-hero-frame">
+              <div className="image-hero-frame workspace-image-handoff" key={currentImageUrl}>
                 <img
                   src={currentImageUrl}
                   alt={job?.request.prompt || "Generated Social Creative"}
@@ -394,6 +398,7 @@ export function ImagePreviewCanvas({
                   decoding="async"
                   fetchPriority="high"
                   onLoad={(e) => (e.target as HTMLImageElement).classList.add("loaded")}
+                  onError={(e) => { e.currentTarget.classList.add("image-unavailable"); e.currentTarget.parentElement?.classList.add("image-unavailable-frame"); }}
                   onClick={() => setInspectModalOpen(true)}
                 />
                 <button

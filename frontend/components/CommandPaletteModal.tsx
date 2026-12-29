@@ -24,7 +24,17 @@ export function CommandPaletteModal({
   useEffect(() => {
     if (isOpen) {
       const dialog = dialogRef.current;
-      if (dialog && !dialog.open) dialog.showModal();
+      if (dialog && !dialog.open) {
+        const origin = document.querySelector<HTMLElement>("[data-command-search-trigger]");
+        const rect = origin?.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          const center = rect.left + rect.width / 2;
+          dialog.style.setProperty("--search-origin-x", center + "px");
+          dialog.style.setProperty("--search-origin-y", rect.top + "px");
+          dialog.style.setProperty("--search-start-scale", String(Math.min(1, rect.width / 620)));
+        }
+        dialog.showModal();
+      }
       inputRef.current?.focus();
       return () => { dialog?.close(); };
     } else {
@@ -53,13 +63,13 @@ export function CommandPaletteModal({
   });
 
   return (
-    <dialog ref={dialogRef} className="workspace-command-dialog" aria-label="Search workspace" onCancel={(event) => {
+    <dialog ref={dialogRef} className="workspace-command-dialog workspace-search-expand-dialog" aria-label="Search workspace" onCancel={(event) => {
       event.preventDefault();
       onClose();
     }}>
     <div className="command-palette-backdrop" onClick={onClose}>
       <div
-        className="command-palette-modal"
+        className="command-palette-modal workspace-search-expand-panel"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}

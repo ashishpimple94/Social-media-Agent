@@ -746,15 +746,18 @@ export function PromptStudio({
         <div className="advanced-toggle-row">
           <button
             type="button"
-            className="btn-link-advanced"
+            className="btn-link-advanced workspace-toggle-squash"
+            aria-expanded={showAdvanced}
+            aria-controls="studio-advanced-settings"
             onClick={() => setShowAdvanced(!showAdvanced)}
           >
-            {showAdvanced ? "▲ Hide Advanced Settings" : "▼ Advanced Settings (Seed, Steps, Guidance)"}
+            <span className="workspace-toggle-track" aria-hidden="true"><span /></span>
+            <span>{showAdvanced ? "Hide advanced settings" : "Advanced settings"}</span>
           </button>
         </div>
 
         {showAdvanced && (
-          <div className="advanced-settings-panel">
+          <div className="advanced-settings-panel workspace-handoff" id="studio-advanced-settings">
             <div className="grid-3-col">
               <div>
                 <label className="input-label-sm">Seed (Optional):</label>
@@ -831,13 +834,14 @@ export function PromptStudio({
         )}
         <button
           type="submit"
-          className="btn-primary-generate"
+          className={`btn-primary-generate workspace-button-progress ${busy ? "is-progress" : ""}`}
+          aria-busy={busy}
           disabled={busy || !prompt.trim() || invalidSize || tokensRemaining < generationCost}
         >
           {busy ? (
             <span className="btn-loading-flex">
               <span className="spinner-icon" />
-              <span>Synthesizing {numVariations} Studio Visual{numVariations > 1 ? "s" : ""} via Zorvyn AI Studio...</span>
+              <span role="status">Generating {numVariations} draft{numVariations > 1 ? "s" : ""}…</span>
             </span>
           ) : (
             <span className="btn-content-flex">

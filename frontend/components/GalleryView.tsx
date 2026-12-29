@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { JobResponse } from "../lib/api";
+import { usePillGlide, velocityTilt, resetTilt } from "../hooks/useWorkspaceMotion";
+import { LiquidHeart } from "./LiquidHeart";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import {
   loadSavedImages,
@@ -191,6 +193,7 @@ export function GalleryView({
   const [assetToRemove, setAssetToRemove] = useState<DisplayAsset | null>(null);
 
   // Interactive Action States
+  const pillRef = usePillGlide(filterMode);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadSuccessId, setDownloadSuccessId] = useState<string | null>(null);
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
@@ -431,6 +434,7 @@ export function GalleryView({
         title="Remove this image?"
         description={<>“{assetToRemove.category}” will be hidden from this gallery view and removed from Favorites if saved.</>}
         confirmLabel="Remove image"
+        holdToConfirm
         dismissLabel="Keep image"
         onDismiss={() => setAssetToRemove(null)}
         onConfirm={() => handleDeleteAsset(assetToRemove)}
@@ -460,11 +464,11 @@ export function GalleryView({
         </div>
 
         {/* Mode Switcher Tabs */}
-        <div className="gallery-mode-switch">
+        <div className="gallery-mode-switch workspace-pill-glide" ref={pillRef}>
           <button
             type="button"
             className={`gallery-mode-btn ${filterMode === "all" ? "active" : ""}`}
-            onClick={() => setFilterMode("all")}
+            aria-pressed={filterMode === "all"} onClick={() => setFilterMode("all")}
           >
             <Layers size={14} />
             <span>All Generations ({allAssets.length})</span>
@@ -472,7 +476,7 @@ export function GalleryView({
           <button
             type="button"
             className={`gallery-mode-btn ${filterMode === "favorites" ? "active" : ""}`}
-            onClick={() => setFilterMode("favorites")}
+            aria-pressed={filterMode === "favorites"} onClick={() => setFilterMode("favorites")}
           >
             <Star size={14} color={filterMode === "favorites" ? "#f59e0b" : "currentColor"} />
             <span>Favorites ({savedItems.length})</span>
@@ -484,7 +488,7 @@ export function GalleryView({
       <div className="gallery-toolbar-card">
         <div className="gallery-search-row">
           {/* Search Box with SVG Icons */}
-          <div className="gallery-search-box">
+          <div className="gallery-search-box workspace-expand-search">
             <Search size={16} color="#94a3b8" />
             <input
               type="text"
@@ -567,7 +571,8 @@ export function GalleryView({
               <div key={asset.id} className="gallery-asset-card">
                 {/* Media Viewport with Floating Badges and Hover Overlay */}
                 <div
-                  className="gallery-media-frame"
+                  className="gallery-media-frame workspace-velocity-tilt"
+                  onPointerMove={velocityTilt} onPointerLeave={resetTilt}
                   onClick={() => setSelectedInspectAsset(asset)}
                 >
                   <img
@@ -582,8 +587,8 @@ export function GalleryView({
                       (e.target as HTMLImageElement).classList.add("loaded");
                     }}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/images/thanksgiving_verified.png";
-                      (e.target as HTMLImageElement).classList.add("loaded");
+                      (e.target as HTMLImageElement).classList.add("image-unavailable");
+                      (e.target as HTMLImageElement).parentElement?.classList.add("image-unavailable-frame");
                     }}
                   />
 
@@ -604,18 +609,16 @@ export function GalleryView({
                     <div className="hover-top-row">
                       <button
                         type="button"
-                        className={`btn-hover-icon-circle ${isFav ? "active-fav" : ""}`}
+                        className={`btn-hover-icon-circle workspace-liquid-heart ${isFav ? "active-fav" : ""}`}
+                        aria-pressed={isFav}
+                        aria-label={isFav ? "Remove favorite" : "Save to favorites"}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleToggleFavorite(asset);
                         }}
                         title={isFav ? "Remove Favorite" : "Save to Favorites"}
                       >
-                        <Heart
-                          size={15}
-                          color={isFav ? "#e11d48" : "#ffffff"}
-                          fill={isFav ? "#e11d48" : "none"}
-                        />
+                        <LiquidHeart saved={isFav} size={16} />
                       </button>
 
                       <button
