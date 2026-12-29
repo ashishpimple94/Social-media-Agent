@@ -166,7 +166,7 @@ export function ImagePreviewCanvas({
       const sanitizedTopic = job?.campaign_name
         ? job.campaign_name.toLowerCase().replace(/[^a-z0-9]/g, "_")
         : "commercial_creative";
-      a.download = `postpulse_${sanitizedTopic}_${Date.now()}.${format}`;
+      a.download = `zorvyn_${sanitizedTopic}_${Date.now()}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -178,7 +178,7 @@ export function ImagePreviewCanvas({
       console.warn("Direct blob download failed, falling back to direct anchor:", err);
       const a = document.createElement("a");
       a.href = currentImageUrl;
-      a.download = `postpulse_${Date.now()}.${format}`;
+      a.download = `zorvyn_${Date.now()}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -740,7 +740,7 @@ export function ImagePreviewCanvas({
 
                       <div className="fb-cta-banner">
                         <div className="fb-cta-text-wrap">
-                          <span className="fb-domain">POSTPULSE.AI</span>
+                          <span className="fb-domain">ZORVYN AI</span>
                           <div className="fb-cta-title">Autonomous AI Creative Studio</div>
                         </div>
                         <button type="button" className="fb-cta-btn">Learn More</button>
