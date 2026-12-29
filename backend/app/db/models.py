@@ -301,6 +301,8 @@ class Job(Base):
             recommended_time=meta.get("recommended_time"),
             platform_captions=meta.get("platform_captions") or {},
             knowledge_sources=meta.get("knowledge_sources") or [],
+            learned_style=meta.get("learned_style"),
+            agent_feedback=meta.get("agent_feedback"),
             platform_hashtags=meta.get("platform_hashtags") or {},
             content_variations=meta.get("content_variations") or [],
             created_at=self.created_at,

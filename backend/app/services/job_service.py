@@ -8,6 +8,7 @@ from arq.connections import ArqRedis
 from app.db.repository import JobRepository, UserRepository
 from app.schemas import GenerationRequest, JobListResponse, JobResponse
 from app.services.brand_knowledge import retrieve_brand_context
+from app.services.agent_memory import resolve_style
 from app.services.cache import GenerationCache, compute_prompt_hash
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,12 @@ class JobService:
             if not request.hashtags:
                 request.hashtags = synth_tags
 
+        style, learned_style = await resolve_style(
+            self.repo.session, user_id, request.brand_name, request.creative_style,
+            allow_memory=bool(request.enhance_prompt and not request.hiring and not request.brand_visual_format),
+        )
+        if style != request.creative_style:
+            request = request.model_copy(update={"creative_style": style})
         prompt_hash = compute_prompt_hash(request)
         brand_context = None
         if user_id is not None and (not request.hiring or request.hiring.use_brand_kit):
@@ -94,7 +101,7 @@ class JobService:
             )
 
         # 1. Check cache (deterministic only if seed is provided)
-        cached_urls = None if brand_context or request.hiring or request.brand_visual_format else await self.cache.get(request)
+        cached_urls = None if learned_style or brand_context or request.hiring or request.brand_visual_format else await self.cache.get(request)
         if cached_urls:
             logger.info(f"Cache hit for prompt hash {prompt_hash}. Skipping queue.")
             job = await self.repo.create(
@@ -104,7 +111,8 @@ class JobService:
 
         # 2. Insert queued job record in database
         job = await self.repo.create(
-            request, prompt_hash, user_id=user_id, brand_context=brand_context, reserve_credits=True
+            request, prompt_hash, user_id=user_id, brand_context=brand_context, reserve_credits=True,
+            **({"learned_style": learned_style} if learned_style else {}),
         )
         logger.info(f"Created social post job {job.id} (user={user_id}) in state QUEUED.")
 

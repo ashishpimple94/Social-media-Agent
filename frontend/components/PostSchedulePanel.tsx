@@ -10,6 +10,7 @@ import {
   ScheduledPost,
 } from "../lib/api";
 import { SocialConnectModal } from "./SocialConnectModal";
+import { DraftMemoryFeedback } from "./AgentMemory";
 
 interface PostSchedulePanelProps {
   job: JobResponse | null;
@@ -168,5 +169,5 @@ function DraftReview({ job, onNavigateSchedule }: { job: JobResponse; onNavigate
 
 export function PostSchedulePanel({ job, onNavigateSchedule }: PostSchedulePanelProps) {
   if (job?.status !== "done" || !job.image_urls.length) return null;
-  return <DraftReview key={job.id} job={job} onNavigateSchedule={onNavigateSchedule} />;
+  return <><DraftMemoryFeedback key={`memory-${job.id}`} job={job} /><DraftReview key={job.id} job={job} onNavigateSchedule={onNavigateSchedule} /></>;
 }

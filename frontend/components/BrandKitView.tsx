@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { LogoUploadSection } from "./LogoUploadSection";
 import { WebsiteBrandImport } from "./WebsiteBrandImport";
 import { BrandKnowledgeEditor } from "./BrandKnowledgeEditor";
+import { BrandMemoryPanel } from "./AgentMemory";
 
 interface BrandKitViewProps {
   onApplyToStudio: () => void;
@@ -255,6 +256,7 @@ export function BrandKitView({ onApplyToStudio }: BrandKitViewProps) {
         </div>
       </form>
       <BrandKnowledgeEditor />
+      <BrandMemoryPanel key={user?.id} brandName={user?.brand_profile?.brandName || "Your brand"} />
     </div>
   );
 }

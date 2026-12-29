@@ -17,9 +17,10 @@ from app.core.redis import get_redis
 from app.db.models import User
 from app.db.repository import InsufficientGenerationCredits, JobRepository, UserRepository
 from app.db.session import get_session
-from app.schemas import BrandProfileResponse, BrandScanRequest, GenerationRequest, JobListResponse, JobResponse
+from app.schemas import BrandProfileResponse, BrandScanRequest, DraftFeedback, GenerationRequest, JobListResponse, JobResponse
 from app.services.brand_scanner import brand_scanner_service
 from app.services.brand_knowledge import MAX_SOURCE_LENGTH, retrieve_brand_context
+from app.services.agent_memory import get_brand_memory, resolve_style, set_draft_feedback
 from app.services.cache import GenerationCache
 from app.services.job_service import JobService
 from pydantic import BaseModel, Field
@@ -91,6 +92,31 @@ async def save_brand_knowledge(
     user.product_faq = request.product_faq.strip() or None
     await session.commit()
     return BrandKnowledgeDocument(brand_guide=user.brand_guide or "", product_faq=user.product_faq or "")
+
+
+@router.get("/brand/memory")
+async def read_brand_memory(
+    brand_name: str = Query(default="Zorvyn AI", min_length=1, max_length=200),
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return await get_brand_memory(session, user.id, brand_name)
+
+
+@router.put("/generations/{job_id}/feedback", response_model=JobResponse)
+async def save_draft_feedback(
+    job_id: UUID,
+    request: DraftFeedback,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> JobResponse:
+    try:
+        job = await set_draft_feedback(session, user.id, job_id, request.rating, request.style)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    if job is None:
+        raise HTTPException(status_code=404, detail="Completed draft not found.")
+    return job.to_response()
 
 
 async def get_job_service(
@@ -191,11 +217,13 @@ async def list_generations(
 async def enhance_prompt_endpoint(
     req: EnhancePromptRequest,
     user: Optional[User] = Depends(get_optional_current_user),
+    session: AsyncSession = Depends(get_session),
 ) -> EnhancePromptResponse:
     """Transform brief or slash command into high-end commercial 8k diffusion prompt with LangGraph fine-tuning."""
     from app.services.langgraph_prompt_engine import run_langgraph_prompt_pipeline
 
     knowledge = retrieve_brand_context(user, f"{req.prompt} {req.product_service or ''}")
+    style, _ = await resolve_style(session, user.id if user else None, req.brand_name, req.creative_style)
     try:
         graph_res = await run_langgraph_prompt_pipeline(
             prompt=req.prompt,
@@ -206,7 +234,7 @@ async def enhance_prompt_endpoint(
             target_audience=req.target_audience,
             industry=req.industry,
             brand_tone=req.brand_tone,
-            creative_style=req.creative_style,
+            creative_style=style,
             brand_colors=req.brand_colors,
             channels=req.channels,
             language=req.language or "en",

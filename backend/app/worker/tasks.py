@@ -166,7 +166,7 @@ async def generate_image(ctx: dict[str, Any], job_id: str | UUID) -> None:
             logger.warning(f"Post-generation SSE event failed (job still DONE): {e}")
 
         try:
-            if cache is not None and not (meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format")):
+            if cache is not None and not (meta.get("learned_style") or meta.get("brand_context") or meta.get("hiring") or meta.get("brand_visual_format")):
                 await cache.set(req, image_urls)
         except Exception as e:
             logger.warning(f"Cache set failed (job still DONE): {e}")

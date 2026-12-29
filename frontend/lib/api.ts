@@ -103,6 +103,19 @@ export interface GenerationRequest {
   brand_visual_format?: "catalog" | "billboard" | "billboard3d" | "lifestyle" | null;
 }
 
+export interface DraftFeedback {
+  rating: "like" | "dislike" | null;
+  style?: string | null;
+  rated_at?: string | null;
+}
+
+export interface BrandMemory {
+  preferred_style: string | null;
+  feedback_count: number;
+  scores: { style: string; likes: number; dislikes: number; score: number }[];
+  feedback: (DraftFeedback & { job_id: string })[];
+}
+
 export interface JobResponse {
   id: string;
   user_id?: string | null;
@@ -131,6 +144,8 @@ export interface JobResponse {
   recommended_time?: string | null;
   platform_captions?: Record<string, string>;
   knowledge_sources?: string[];
+  learned_style?: string | null;
+  agent_feedback?: DraftFeedback | null;
   platform_hashtags?: Record<string, string>;
   content_variations?: ContentVariation[];
 }
@@ -335,6 +350,23 @@ export async function createGeneration(data: GenerationRequest): Promise<JobResp
     throw new ApiError(errorMessage, response.status);
   }
 
+  return response.json();
+}
+
+export async function apiSaveDraftFeedback(id: string, rating: "like" | "dislike" | null, style: string | null): Promise<JobResponse> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/generations/${encodeURIComponent(id)}/feedback`, {
+    method: "PUT", headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ rating, style }),
+  });
+  if (!response.ok) throw new ApiError("Could not save your draft feedback.", response.status);
+  return response.json();
+}
+
+export async function apiBrandMemory(brandName: string): Promise<BrandMemory> {
+  const response = await fetch(`${getBaseUrl()}/api/v1/brand/memory?brand_name=${encodeURIComponent(brandName)}`, {
+    headers: getAuthHeaders(), cache: "no-store",
+  });
+  if (!response.ok) throw new ApiError("Could not load your brand memory.", response.status);
   return response.json();
 }
 

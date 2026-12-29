@@ -145,6 +145,7 @@ class JobRepository:
         brand_context: Optional[dict] = None,
         reserve_credits: bool = False,
         cached_urls: Optional[list[str]] = None,
+        learned_style: Optional[str] = None,
     ) -> Job:
         """Create and persist a new generation job in queued status."""
         meta = {
@@ -162,6 +163,8 @@ class JobRepository:
         }
         if brand_context:
             meta["brand_context"] = brand_context
+        if learned_style:
+            meta["learned_style"] = learned_style
         if request.hiring:
             meta["hiring"] = request.hiring.model_dump(mode="json")
         if request.brand_visual_format:

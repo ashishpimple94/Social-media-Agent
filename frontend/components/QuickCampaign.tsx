@@ -72,7 +72,7 @@ export function QuickCampaign({ busy, onReview, onJobsChanged }: {
             width: channel.width, height: channel.height, steps: 20, guidance_scale: 7.5,
             num_images: 1, enhance_prompt: true, channels: [channel.id], social_format: channel.format,
             language: language === "English" ? "en" : language,
-            brand_name: brand.brandName, product_service: (brand.products || []).join("; ").slice(0, 800) || undefined,
+            brand_name: brand.brandName, creative_style: "AI Memory", product_service: (brand.products || []).join("; ").slice(0, 800) || undefined,
             industry: brand.industry, target_audience: brand.targetAudience,
             tone_of_voice: brand.brandTone + "; " + channel.tone,
             brand_colors: [brand.primaryColor, brand.secondaryColor, brand.accentColor],

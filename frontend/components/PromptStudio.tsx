@@ -93,7 +93,7 @@ export function PromptStudio({
   const invalidSize = isCustomSize && [customWidth, customHeight].some((size) => size < 256 || size > 1024 || size % 64 !== 0);
 
   // Style & Objective
-  const [selectedStyle, setSelectedStyle] = useState<string>("Luxury Commercial");
+  const [selectedStyle, setSelectedStyle] = useState<string>("AI Memory");
   const [selectedObjective, setSelectedObjective] = useState<string>("Brand Awareness");
   const [numVariations, setNumVariations] = useState<number>(1);
   const generationCost = 10 * numVariations;
@@ -216,7 +216,7 @@ export function PromptStudio({
           }
         }
         // Client-side intelligent rule transform
-        const transformed = transformPromptClientSide(prompt, action, brandKit, selectedStyle);
+        const transformed = transformPromptClientSide(prompt, action, brandKit, selectedStyle === "AI Memory" ? "" : selectedStyle);
         setPrompt(transformed);
       }
     } finally {
@@ -459,6 +459,7 @@ export function PromptStudio({
                   className="select-custom"
                   aria-label="Select Visual Style"
                 >
+                  <option value="AI Memory">AI Memory · Adaptive style</option>
                   {VISUAL_STYLES.map((st) => (
                     <option key={st.id} value={st.id}>
                       {st.name}

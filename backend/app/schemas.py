@@ -271,6 +271,12 @@ class GenerationRequest(BaseModel):
         return value
 
 
+class DraftFeedback(BaseModel):
+    rating: Literal["like", "dislike"] | None = None
+    style: str | None = Field(default=None, max_length=80)
+    rated_at: str | None = None
+
+
 class JobResponse(BaseModel):
     """Public representation of a social media generation & scheduling job."""
 
@@ -297,6 +303,8 @@ class JobResponse(BaseModel):
     recommended_time: Optional[str] = None
     platform_captions: Optional[dict[str, str]] = Field(default_factory=dict)
     knowledge_sources: list[str] = Field(default_factory=list)
+    learned_style: str | None = None
+    agent_feedback: DraftFeedback | None = None
     platform_hashtags: Optional[dict[str, str]] = Field(default_factory=dict)
     content_variations: Optional[list[dict]] = Field(default_factory=list)
 
